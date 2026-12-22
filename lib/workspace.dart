@@ -12,6 +12,7 @@ import 'live_browser.dart';
 import 'notifications.dart';
 import 'vcs.dart';
 import 'vcs_panel.dart';
+import 'vibe_sync.dart';
 import 'worker_info.dart';
 
 class Workspace extends StatefulWidget {
@@ -22,17 +23,20 @@ class Workspace extends StatefulWidget {
     this.toggleTheme, {
     super.key,
     this.device,
+    this.serverSettings,
   });
   final SharedPreferences prefs;
   final Api? api;
   final Connect connect;
   final VoidCallback toggleTheme;
+  final Widget? serverSettings;
   final PushDevice? device;
   @override
   State<Workspace> createState() => _WorkspaceState();
 }
 
 class _WorkspaceState extends State<Workspace> {
+  late final vibe = VibeSyncClient(widget.api);
   late final vcs = VcsClient(widget.api);
   late final store = Conversations(widget.prefs, widget.api);
   late final unread = Unread(widget.prefs, 'unread:${store.scope}');
@@ -343,6 +347,7 @@ class _WorkspaceState extends State<Workspace> {
         trailing: Badge.count(count: unread.total),
         onTap: unread.clear,
       ),
+      ?widget.serverSettings,
       if (widget.api != null)
         OutlinedButton(
           onPressed: leaving || push?.busy == true ? null : () => leave(true),
@@ -441,6 +446,14 @@ class _WorkspaceState extends State<Workspace> {
         .toList();
     return Column(
       children: [
+        if (thread == null)
+          VibeContextBar(
+            vibe,
+            widget.prefs,
+            chat.id,
+            items,
+            key: ValueKey(chat.id),
+          ),
         if (thread != null)
           ListTile(
             title: const Text('Thread'),
@@ -484,7 +497,14 @@ class _WorkspaceState extends State<Workspace> {
           if (!sending.add(chat.id)) return false;
           update();
           try {
-            await store.send(chat, text, thread, model, voice);
+            await store.send(
+              chat,
+              text,
+              thread,
+              model,
+              voice,
+              vibeProjectId: widget.prefs.getString(vibe.linkKey(chat.id)),
+            );
             if (mounted) await refresh(chat.id);
             return true;
           } catch (e) {

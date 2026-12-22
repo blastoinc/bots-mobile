@@ -122,13 +122,15 @@ class Conversations {
     String text,
     String? parent,
     Model? model,
-    Model? voice,
-  ) async {
+    Model? voice, {
+    String? vibeProjectId,
+  }) async {
     if (api != null) {
       final result = await api!.call(
         path(chat.id),
         data: {
           'text': text,
+          'vibeProjectId': ?vibeProjectId,
           'parent_id': ?parent,
           if (model != null) 'model': model.name,
           if (voice != null) 'voice_model': voice.name,
