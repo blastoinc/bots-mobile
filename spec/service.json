@@ -2,6 +2,18 @@
   "version": 5,
   "name": "Blasto Bots",
   "repository": "blastoinc/bots-app",
+  "help": {
+    "service": "bots",
+    "optional_endpoints": [
+      {"method": "GET", "path": "/api/help/docs", "query": ["lang"], "response": ["app_version", "language", "articles"]},
+      {"method": "POST", "path": "/api/help/ask", "request": ["messages", "language", "platform", "page"], "response": ["answer", "citations", "ai_configured", "provider", "model"]}
+    ],
+    "platform": "mobile",
+    "languages": ["en", "es"],
+    "article_ids": ["getting-started", "core-ai", "shared-spaces", "browser-control", "mobile-desktop", "troubleshooting"],
+    "history": "Memory only for the current Help screen and session. At most 24 messages of 4000 Unicode code points each.",
+    "fallback": "Use the bundled articles in Preview and for missing or incompatible server docs. Resolve citations locally and rank frozen excerpts when the assistant is unavailable."
+  },
   "carVoice": {
     "channel": "dev.blasto.bots_app/car_voice",
     "clients": ["phone", "carPlay", "siri", "androidAuto"],

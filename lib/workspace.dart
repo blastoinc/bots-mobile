@@ -9,6 +9,7 @@ import 'composer.dart';
 import 'conversations.dart';
 import 'domain.dart';
 import 'editor.dart';
+import 'help_screen.dart';
 import 'live_browser.dart';
 import 'localization.dart';
 import 'notifications.dart';
@@ -357,6 +358,16 @@ class _WorkspaceState extends State<Workspace> {
             leading: count(unread.total, const Icon(Icons.done_all)),
             title: Text(context.l10n.markRead),
             onTap: unread.clear,
+          ),
+          ListTile(
+            leading: const Icon(Icons.help_outline),
+            title: Text(context.l10n.helpTitle),
+            onTap: leaving ? null : () {
+              scaffold.currentState?.closeDrawer();
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => HelpScreen(widget.api)),
+              );
+            },
           ),
           ListTile(
             leading: const Icon(Icons.settings_outlined),

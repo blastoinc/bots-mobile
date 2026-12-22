@@ -66,3 +66,11 @@ Use only: Blasto, Blasto Core, Blasto Vibe, Blasto Bots, Blasto Inc, blastoinc, 
 - Never commit secrets.
 - Never run Playwright or browser smoke tests locally; rely on GitHub Actions CI.
 - Work on a separate branch and open a ready-for-review PR. Never push directly to `main`.
+
+## Mobile help
+
+Keep the six frozen guides in both ARB catalogs aligned with the app release
+and the Bots article IDs in `spec/service.json`. Accept server docs only for
+the matching API version. Route questions through Bots, keep history in memory
+for the current Help screen and session, and preserve offline citations.
+Cover both languages in `test/help_test.dart`.

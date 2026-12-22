@@ -17,3 +17,11 @@ tests aligned with spec/service.json and docs/CAR_VOICE.md.
 @AGENTS.md
 
 Read `spec/service.json` before making any change.
+
+## Mobile help
+
+Keep the six frozen guides in both ARB catalogs aligned with the app release
+and the Bots article IDs in `spec/service.json`. Accept server docs only for
+the matching API version. Route questions through Bots, keep history in memory
+for the current Help screen and session, and preserve offline citations.
+Cover both languages in `test/help_test.dart`.
