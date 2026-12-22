@@ -1,9 +1,21 @@
+# Blasto Bots mobile
+
+Keep phone, Apple CarPlay, Siri AppIntents and Android Auto commands in parity.
+Ship English and Spanish prompts, labels and localized shortcut phrases together.
+Follow spec/service.json and docs/CAR_VOICE.md. Require a fresh, explicit spoken
+confirmation for every approval, pause or resume. Never accept a caller-supplied
+confirmation or queue offline writes. Cover both languages in test/car_voice_test.dart.
+Keep replies within two sentences and 220 characters.
+
+Use existing Flutter dependencies. Leave Flutter, Dart, Xcode and Gradle
+execution to CI. Check native registration and localization with source changes.
+
 # Blasto Bots localization
 
 - Follow `spec/i18n.json` on every PR. Use generated `AppLocalizations` for all UI copy. Add non-empty English and Spanish translations with identical keys and placeholders in both `lib/l10n/app_*.arb` catalogs.
 - Format all displayed dates and times with `lib/core/i18n/date_time_format.dart` and the active locale. Never hardcode English formats, month names, AM/PM or raw ISO output.
 - Preserve explicit preferences and device or weighted Accept-Language negotiation with English fallback. Keep API language fields optional and additive.
-- Run `flutter gen-l10n`, `flutter analyze` and `flutter test`. The parity and date checks in `test/i18n_test.dart` must pass.
+- Run `flutter gen-l10n`, `flutter analyze` and `flutter test` in CI. The parity and date checks in `test/i18n_test.dart` must pass.
 
 # Blasto Bots mobile: agent guide
 

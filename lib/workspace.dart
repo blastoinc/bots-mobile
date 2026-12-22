@@ -4,6 +4,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'car_voice.dart';
 import 'composer.dart';
 import 'conversations.dart';
 import 'domain.dart';
@@ -42,6 +43,7 @@ class Workspace extends StatefulWidget {
 }
 
 class _WorkspaceState extends State<Workspace> {
+  late final voice = CarVoiceController(widget.prefs, widget.api);
   late final contextClient = SystemContextClient(widget.api);
   late final worksheets = WorksheetClient(widget.api);
   late final vibe = VibeSyncClient(widget.api);
@@ -74,6 +76,12 @@ class _WorkspaceState extends State<Workspace> {
     load();
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    voice.useAppLanguage(context.l10n.localeName);
+  }
+
   void update() {
     if (mounted) setState(() {});
   }
@@ -82,6 +90,7 @@ class _WorkspaceState extends State<Workspace> {
   void dispose() {
     timer?.cancel();
     lifecycle?.dispose();
+    voice.dispose();
     unread.dispose();
     push?.dispose();
     super.dispose();
@@ -421,6 +430,13 @@ class _WorkspaceState extends State<Workspace> {
               ? (enabled) => changeScope(bot, enabled)
               : null,
         ),
+      ListTile(
+        leading: const Icon(Icons.directions_car_outlined),
+        title: Text(context.l10n.carTitle),
+        onTap: () => Navigator.of(context).push<void>(
+          MaterialPageRoute(builder: (_) => CarVoiceModeScreen(voice)),
+        ),
+      ),
       ?widget.serverSettings,
       if (widget.api != null)
         OutlinedButton(
@@ -786,4 +802,73 @@ class _WorkspaceState extends State<Workspace> {
       ),
     );
   }
+}
+
+class CarVoiceModeScreen extends StatelessWidget {
+  const CarVoiceModeScreen(this.voice, {super.key});
+
+  final CarVoiceController voice;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: voice,
+    builder: (context, child) {
+      final strings = voice.strings;
+      final status = switch (voice.state) {
+        CarVoiceState.idle => strings.carReady,
+        CarVoiceState.listening => strings.carListening,
+        CarVoiceState.thinking => strings.carThinking,
+        CarVoiceState.speaking => strings.carSpeaking,
+        CarVoiceState.error => strings.carError,
+      };
+      return Scaffold(
+        appBar: AppBar(title: Text(voice.title)),
+        body: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            ListTile(
+              leading: const Icon(Icons.settings_voice_outlined),
+              title: Text(status),
+              subtitle: Text(
+                voice.platform.isEmpty
+                    ? strings.carBridgeUnavailable
+                    : voice.platform,
+              ),
+            ),
+            SegmentedButton<String>(
+              segments: [
+                ButtonSegment(value: 'en', label: Text(strings.carEnglish)),
+                ButtonSegment(value: 'es', label: Text(strings.carSpanish)),
+              ],
+              selected: {voice.locale},
+              onSelectionChanged: voice.busy
+                  ? null
+                  : (values) => voice.language(values.single),
+            ),
+            SwitchListTile(
+              title: Text(strings.carReadAloud),
+              value: voice.autoRead,
+              onChanged: voice.readout,
+            ),
+            FilledButton.icon(
+              icon: const Icon(Icons.mic),
+              onPressed: voice.busy ? null : () => voice.run('listen'),
+              label: Text(strings.carSpeak),
+            ),
+            if (voice.reply.isNotEmpty)
+              Card(child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Text(voice.reply),
+              )),
+            for (final item in voice.labels.entries)
+              ListTile(
+                title: Text(item.value),
+                trailing: const Icon(Icons.play_arrow_outlined),
+                onTap: voice.busy ? null : () => voice.run(item.key),
+              ),
+          ],
+        ),
+      );
+    },
+  );
 }

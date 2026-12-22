@@ -26,3 +26,7 @@ In **Settings**, inspect fleet health and request a remote recovery check.
 **Remote Server Storage Config** edits mode, backend, isolation and retention
 label on the connected Blasto Bots server. The app is a thin client. Database access
 and cloud credentials stay on the server. Preview actions use sample data.
+
+Open **Settings → Voice & Car Mode** to try spoken bot commands in English or
+Spanish. See [CarPlay, Siri and Android Auto setup](docs/CAR_VOICE.md) for
+preview mode, server requirements and platform testing.

@@ -1,0 +1,3 @@
+"NSMicrophoneUsageDescription" = "Habla con tus bots por el micrófono.";
+"NSSiriUsageDescription" = "Consulta el estado y las aprobaciones con Siri.";
+"NSSpeechRecognitionUsageDescription" = "Reconoce comandos y confirmaciones de voz.";

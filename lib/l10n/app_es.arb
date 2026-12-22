@@ -799,5 +799,58 @@
         "type": "Object"
       }
     }
+  },
+  "carTitle": "Voz y modo coche",
+  "carAsk": "Preguntar a mi bot",
+  "carStatus": "Leer estado de bots activos",
+  "carApprovals": "Revisar aprobaciones pendientes",
+  "carPause": "Pausar bot",
+  "carResume": "Reanudar bot",
+  "carWait": "Espera un momento.",
+  "carCommandPrompt": "¿Qué necesitas?",
+  "carQuestionPrompt": "Haz tu pregunta.",
+  "carUnknown": "No reconocí el comando.",
+  "carOffline": "Sin conexión. Demo: Atlas está activo.",
+  "carUnavailable": "Voz no disponible. Revisa el permiso del micrófono.",
+  "carDemoHeard": "Demo. Atlas te escuchó.",
+  "carDemoEmpty": "Demo. Sin aprobaciones pendientes.",
+  "carDemoPaused": "Demo. Atlas está en pausa.",
+  "carDemoActive": "Demo. Atlas está activo.",
+  "carBuild": "compilación de Atlas",
+  "carApproveVerb": "Aprobar",
+  "carPauseVerb": "Pausar",
+  "carResumeVerb": "Reanudar",
+  "carConfirm": "confirmar",
+  "carCancelled": "Cancelado.",
+  "carOutcomeUnknown": "Resultado desconocido. Revisa el teléfono al estacionar.",
+  "carDemoConfirmed": "Demo. Acción confirmada.",
+  "carReady": "Listo",
+  "carListening": "Escuchando",
+  "carThinking": "Pensando",
+  "carSpeaking": "Hablando",
+  "carError": "Error de voz",
+  "carBridgeUnavailable": "Conexión no disponible",
+  "carEnglish": "Inglés",
+  "carSpanish": "Español",
+  "carReadAloud": "Leer respuestas en voz alta",
+  "carSpeak": "Di un comando",
+  "carConfirmation": "¿{verb} {target}? Di confirmar para continuar.",
+  "@carConfirmation": {
+    "placeholders": {
+      "verb": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "carDemoPrompt": "Demo — {prompt}",
+  "@carDemoPrompt": {
+    "placeholders": {
+      "prompt": {
+        "type": "String"
+      }
+    }
   }
 }

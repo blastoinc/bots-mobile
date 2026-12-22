@@ -799,5 +799,58 @@
         "type": "Object"
       }
     }
+  },
+  "carTitle": "Voice & Car Mode",
+  "carAsk": "Ask my bot",
+  "carStatus": "Read active bot status",
+  "carApprovals": "Check pending approvals",
+  "carPause": "Pause bot",
+  "carResume": "Resume bot",
+  "carWait": "Please wait.",
+  "carCommandPrompt": "What do you need?",
+  "carQuestionPrompt": "Ask your question.",
+  "carUnknown": "Command not recognized.",
+  "carOffline": "Offline. Demo: Atlas is active.",
+  "carUnavailable": "Voice unavailable. Check microphone access.",
+  "carDemoHeard": "Demo. Atlas heard you.",
+  "carDemoEmpty": "Demo. No pending approvals.",
+  "carDemoPaused": "Demo. Atlas is paused.",
+  "carDemoActive": "Demo. Atlas is active.",
+  "carBuild": "Atlas build",
+  "carApproveVerb": "Approve",
+  "carPauseVerb": "Pause",
+  "carResumeVerb": "Resume",
+  "carConfirm": "confirm",
+  "carCancelled": "Cancelled.",
+  "carOutcomeUnknown": "Outcome unknown. Check on your phone when parked.",
+  "carDemoConfirmed": "Demo. Action confirmed.",
+  "carReady": "Ready",
+  "carListening": "Listening",
+  "carThinking": "Thinking",
+  "carSpeaking": "Speaking",
+  "carError": "Voice error",
+  "carBridgeUnavailable": "Bridge unavailable",
+  "carEnglish": "English",
+  "carSpanish": "Spanish",
+  "carReadAloud": "Read replies aloud",
+  "carSpeak": "Speak a command",
+  "carConfirmation": "{verb} {target}? Say confirm to proceed.",
+  "@carConfirmation": {
+    "placeholders": {
+      "verb": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "carDemoPrompt": "Demo — {prompt}",
+  "@carDemoPrompt": {
+    "placeholders": {
+      "prompt": {
+        "type": "String"
+      }
+    }
   }
 }
