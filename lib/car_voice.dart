@@ -1,8 +1,12 @@
+import 'dart:ui' show Locale;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'core/i18n/languages.dart';
 import 'domain.dart';
+import 'l10n/app_localizations.dart';
 
 enum CarVoiceState { idle, listening, thinking, speaking, error }
 
@@ -63,7 +67,7 @@ class CarVoiceBridge {
 
 class CarVoiceController extends ChangeNotifier {
   CarVoiceController(this.prefs, this.api, {this.bridge = const CarVoiceBridge()})
-    : locale = prefs.getString('voice.locale') == 'es' ? 'es' : 'en',
+    : locale = normalizeLanguage(prefs.getString('voice.locale')) ?? defaultLanguage,
       autoRead = prefs.getBool('voice.read') ?? true;
 
   final SharedPreferences prefs;
@@ -78,19 +82,33 @@ class CarVoiceController extends ChangeNotifier {
   bool _paused = false;
   bool _approved = false;
   bool get busy => state != CarVoiceState.idle && state != CarVoiceState.error;
-  String tr(String en, String es) => locale == 'es' ? es : en;
-  String get title => tr('Voice & Car Mode', 'Voz y modo coche');
+  AppLocalizations get strings => lookupAppLocalizations(Locale(locale));
+  String get title => strings.carTitle;
   Map<String, String> get labels => {
-    'ask': tr('Ask my bot', 'Preguntar a mi bot'),
-    'status': tr('Read active bot status', 'Leer estado de bots activos'),
-    'approvals': tr('Check pending approvals', 'Revisar aprobaciones pendientes'),
-    'pause': tr('Pause bot', 'Pausar bot'),
-    'resume': tr('Resume bot', 'Reanudar bot'),
+    'ask': strings.carAsk,
+    'status': strings.carStatus,
+    'approvals': strings.carApprovals,
+    'pause': strings.carPause,
+    'resume': strings.carResume,
   };
   List<Json> get items => [
     for (final entry in labels.entries)
       {'command': entry.key, 'title': entry.value, 'locale': locale},
   ];
+
+  String? _appLanguage;
+
+  void useAppLanguage(String value) {
+    final first = _appLanguage == null;
+    _appLanguage = normalizeLanguage(value) ?? defaultLanguage;
+    // Keep the prompt and confirmation in the same language throughout a command.
+    if (busy) return;
+    final next = normalizeLanguage(prefs.getString('voice.locale')) ?? _appLanguage!;
+    if (!first && next == locale) return;
+    locale = next;
+    reply = '';
+    start();
+  }
 
   Future<void> start() async {
     platform = await bridge.start(this);
@@ -133,13 +151,13 @@ class CarVoiceController extends ChangeNotifier {
   }
 
   Future<String> run(String input, {String source = 'phone'}) async {
-    if (busy || _closed) return tr('Please wait.', 'Espera un momento.');
+    if (busy || _closed) return strings.carWait;
     _transition(CarVoiceState.thinking);
     var failed = false;
     var finalReply = false;
     try {
       final words = input == 'listen'
-          ? await _listen(tr('What do you need?', '¿Qué necesitas?'))
+          ? await _listen(strings.carCommandPrompt)
           : input;
       final command = words.trim().toLowerCase().replaceFirst(RegExp(r'[.!?]+$'), '');
       var key = command;
@@ -153,18 +171,17 @@ class CarVoiceController extends ChangeNotifier {
         }
       }
       if (key == 'ask' && question.isEmpty) {
-        question = await _listen(tr('Ask your question.', 'Haz tu pregunta.'));
+        question = await _listen(strings.carQuestionPrompt);
       }
       if (!labels.containsKey(key) || (key == 'ask' && question.isEmpty)) {
-        reply = tr('Command not recognized.', 'No reconocí el comando.');
+        reply = strings.carUnknown;
         failed = true;
       } else {
         try {
           reply = drivingReply(await _request(key, question));
         } on _Unavailable {
           failed = true;
-          reply = tr('Offline. Demo: Atlas is active.',
-              'Sin conexión. Demo: Atlas está activo.');
+          reply = strings.carOffline;
         }
       }
       finalReply = true;
@@ -172,12 +189,12 @@ class CarVoiceController extends ChangeNotifier {
     } catch (_) {
       failed = true;
       if (!finalReply) {
-        reply = tr('Voice unavailable. Check microphone access.',
-            'Voz no disponible. Revisa el permiso del micrófono.');
+        reply = strings.carUnavailable;
       }
     } finally {
       if (!_closed) {
         _transition(failed ? CarVoiceState.error : CarVoiceState.idle);
+        if (_appLanguage case final language?) useAppLanguage(language);
       }
     }
     return reply;
@@ -208,17 +225,17 @@ class CarVoiceController extends ChangeNotifier {
         (key == 'approvals' && (demo ? _approved : result['token'] == null))) {
       if (!demo) return _answer(result);
       return switch (key) {
-        'ask' => tr('Demo. Atlas heard you.', 'Demo. Atlas te escuchó.'),
-        'approvals' => tr('Demo. No pending approvals.', 'Demo. Sin aprobaciones pendientes.'),
+        'ask' => strings.carDemoHeard,
+        'approvals' => strings.carDemoEmpty,
         _ => _paused
-            ? tr('Demo. Atlas is paused.', 'Demo. Atlas está en pausa.')
-            : tr('Demo. Atlas is active.', 'Demo. Atlas está activo.'),
+            ? strings.carDemoPaused
+            : strings.carDemoActive,
       };
     }
 
     final action = key == 'approvals' ? 'approve' : key;
     final target = demo
-        ? (action == 'approve' ? tr('Atlas build', 'compilación de Atlas') : 'Atlas')
+        ? (action == 'approve' ? strings.carBuild : 'Atlas')
         : result['target'];
     final token = result['token'];
     if (target is! String || target.trim().isEmpty || target.length > 64 ||
@@ -227,25 +244,21 @@ class CarVoiceController extends ChangeNotifier {
       throw const _Unavailable();
     }
     final verb = switch (action) {
-      'approve' => tr('Approve', 'Aprobar'),
-      'pause' => tr('Pause', 'Pausar'),
-      _ => tr('Resume', 'Reanudar'),
+      'approve' => strings.carApproveVerb,
+      'pause' => strings.carPauseVerb,
+      _ => strings.carResumeVerb,
     };
-    final prefix = demo ? 'Demo — ' : '';
-    final answer = await _listen(tr(
-      '$prefix$verb $target? Say confirm to proceed.',
-      '$prefix¿$verb $target? Di confirmar para continuar.',
-    ));
+    final prompt = strings.carConfirmation(verb, target);
+    final answer = await _listen(demo ? strings.carDemoPrompt(prompt) : prompt);
     if (answer.toLowerCase().replaceFirst(RegExp(r'[.!]$'), '') !=
-        tr('confirm', 'confirmar')) {
-      return tr('Cancelled.', 'Cancelado.');
+        strings.carConfirm) {
+      return strings.carCancelled;
     }
     if (!demo) {
       try {
         return _answer(await _post({'command': action, 'confirmToken': token}));
       } on _Unavailable {
-        return tr('Outcome unknown. Check on your phone when parked.',
-            'Resultado desconocido. Revisa el teléfono al estacionar.');
+        return strings.carOutcomeUnknown;
       }
     }
     if (action == 'approve') {
@@ -253,7 +266,7 @@ class CarVoiceController extends ChangeNotifier {
     } else {
       _paused = action == 'pause';
     }
-    return tr('Demo. Action confirmed.', 'Demo. Acción confirmada.');
+    return strings.carDemoConfirmed;
   }
 
   String _answer(Json result) {

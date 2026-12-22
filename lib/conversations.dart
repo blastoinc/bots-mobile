@@ -9,6 +9,10 @@ class Conversations {
   final SharedPreferences prefs;
   final Api? api;
   String get scope => api?.url ?? 'demo';
+  String? userId;
+  bool owns(Chat bot) =>
+      bot.isOwner ??
+      (api == null || (userId != null && userId == bot.ownerUserId));
   List<Chat> chats = [];
   final messages = <String, List<Message>>{};
   final parents = <String, String>{};
@@ -41,6 +45,23 @@ class Conversations {
         ];
       }
       if (local.isEmpty) {
+        history('nova').add(
+          Message(
+            'style',
+            'Nova',
+            '',
+            null,
+            StructuredQuestion.read({
+              'question': 'Which writing style should I use?',
+              'input_type': 'select',
+              'allow_custom': true,
+              'options': [
+                {'value': 'concise', 'label': 'Concise', 'recommended': true},
+                {'value': 'detailed', 'label': 'Detailed'},
+              ],
+            }),
+          ),
+        );
         history('atlas').add(
           Message('hello', 'Atlas', 'What would you like to explore today?'),
         );
@@ -48,10 +69,15 @@ class Conversations {
     } else {
       parents.addAll(Map<String, String>.from(saved['parents'] ?? {}));
       final state = await api!.call('state');
+      final user = state['user'] ?? state['current_user'];
+      userId =
+          state['user_id'] ??
+          state['current_user_id'] ??
+          (user is Json ? user['id'] : null);
       chats = [
         for (final j in [...state['bots'], ...state['rooms']])
           Chat.read({
-            ...?local.where((c) => c.id == j['id']).firstOrNull?.json,
+            ...?local.where((c) => c.id == j['id']).firstOrNull?.editData,
             ...j,
           }),
       ];
@@ -75,7 +101,7 @@ class Conversations {
       final result = await api!.call(
         create ? collection : '$collection/${chat.id}',
         update: !create,
-        data: chat.json,
+        data: chat.editData,
       );
       chat = Chat.read({...chat.json, ...result});
     }
@@ -111,7 +137,9 @@ class Conversations {
         parents[m.id] = p;
         changed = true;
       }
-      history.add(Message(m.id, m.sender, m.text, p));
+      history.add(
+        Message(m.id, m.sender, m.text, p, m.question, m.worksheetId),
+      );
     }
     messages[chat] = history;
     if (changed) save();

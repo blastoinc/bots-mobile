@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:bots_app/conversations.dart';
 import 'package:bots_app/domain.dart';
+import 'package:bots_app/l10n/app_localizations.dart';
 import 'package:bots_app/main.dart';
 import 'package:bots_app/vibe_sync.dart';
 // ignore: deprecated_member_use
@@ -128,13 +129,19 @@ void main() {
   );
 
   testWidgets('fleet recovery refreshes health from the server', (t) async {
-    await t.pumpWidget(MaterialApp(home: Scaffold(body: ServerSettings(api))));
+    await t.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(body: ServerSettings(api)),
+      ),
+    );
     await tap(t, 'Fleet Health & Recovery');
     for (final label in [
       'Status · Healthy',
       'Healthy nodes · 2/3',
       'Auto-recovery · On',
-      'Last heartbeat · 12:34',
+      'Last heartbeat · 12:34\u202fPM',
     ]) {
       expect(find.text(label), findsOneWidget);
     }
@@ -151,7 +158,11 @@ void main() {
     'storage edits only send allowed fields and never persist locally',
     (t) async {
       await t.pumpWidget(
-        MaterialApp(home: Scaffold(body: ServerSettings(api))),
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: ServerSettings(api)),
+        ),
       );
       await tap(t, 'Remote Server Storage Config');
       expect(find.text('private'), findsNothing);

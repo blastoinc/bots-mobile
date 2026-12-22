@@ -85,6 +85,15 @@ void main() {
     });
   }
 
+  test('voice follows the app until a voice language is selected', () {
+    voice.useAppLanguage('es-MX');
+    expect(voice.title, 'Voz y modo coche');
+    expect(prefs.containsKey('voice.locale'), isFalse);
+    voice.language('en');
+    voice.useAppLanguage('es');
+    expect(voice.title, 'Voice & Car Mode');
+  });
+
   test('microphone captures Spanish questions and visits each session state', () async {
     final states = <CarVoiceState>[];
     voice.addListener(() => states.add(voice.state));
@@ -186,6 +195,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Voice & Car Mode'));
     await tester.tap(find.text('Voice & Car Mode'));
     await tester.pumpAndSettle();
     expect(find.text('Voice & Car Mode'), findsOneWidget);
