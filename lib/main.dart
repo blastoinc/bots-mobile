@@ -89,10 +89,17 @@ class _BotsState extends State<Bots> {
     debugShowCheckedModeBanner: false,
     theme: theme(dark),
     home: preview || api != null
-        ? Workspace(prefs, api, connect, () {
-            setState(() => dark = !dark);
-            prefs.setBool('dark', dark);
-          }, key: ValueKey(api))
+        ? Workspace(
+            prefs,
+            api,
+            connect,
+            () {
+              setState(() => dark = !dark);
+              prefs.setBool('dark', dark);
+            },
+            key: ValueKey(api),
+            serverSettings: ServerSettings(api),
+          )
         : Setup(prefs, connect),
   );
 }
@@ -358,6 +365,215 @@ class _SetupState extends State<Setup> {
           ),
         ),
       ),
+    );
+  }
+}
+
+const storageFields = {
+  'mode': 'Mode',
+  'backend': 'Backend',
+  'isolation': 'Isolation',
+  'retentionLabel': 'Retention label',
+};
+
+class ServerOps {
+  ServerOps(this.api);
+  final Api? api;
+  Map<String, String> _previewStorage = {
+    'mode': 'managed',
+    'backend': 'SQLite',
+    'isolation': 'workspace',
+    'retentionLabel': '30 days',
+  };
+
+  Future<Json> fleet() async {
+    final response =
+        await api?.call('health/fleet') ??
+        {
+          'status': 'Healthy',
+          'healthyNodes': 3,
+          'totalNodes': 3,
+          'autoRecovery': true,
+          'lastHeartbeat': DateTime.now().toIso8601String(),
+        };
+    return response['fleet'] ?? response;
+  }
+
+  Future<void> recover() async {
+    await api?.call('health/fleet/recover', data: {});
+  }
+
+  Future<Map<String, String>> storageConfig() async {
+    if (api == null) return Map.of(_previewStorage);
+    final response = await api!.call('storage/config');
+    final Json config = response['config'] ?? response;
+    return {
+      for (final key in storageFields.keys) key: config[key] as String? ?? '',
+    };
+  }
+
+  Future<void> saveStorage(Map<String, String> values) async {
+    final data = {
+      for (final key in storageFields.keys) key: values[key]!.trim(),
+    };
+    if (api == null) {
+      _previewStorage = data;
+    } else {
+      await api!.call('storage/config', data: data, update: true);
+    }
+  }
+}
+
+enum _Section {
+  fleet('Fleet Health & Recovery'),
+  storage('Remote Server Storage Config');
+
+  const _Section(this.title);
+  final String title;
+}
+
+class ServerSettings extends StatefulWidget {
+  const ServerSettings(this.api, {super.key});
+  final Api? api;
+  @override
+  State<ServerSettings> createState() => _ServerSettingsState();
+}
+
+class _ServerSettingsState extends State<ServerSettings> {
+  late final ops = ServerOps(widget.api);
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      for (final section in _Section.values)
+        ListTile(
+          title: Text(section.title),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => showDialog<void>(
+            context: context,
+            builder: (_) => _ServerDialog(ops, section),
+          ),
+        ),
+    ],
+  );
+}
+
+class _ServerDialog extends StatefulWidget {
+  const _ServerDialog(this.ops, this.section);
+  final ServerOps ops;
+  final _Section section;
+  @override
+  State<_ServerDialog> createState() => _ServerDialogState();
+}
+
+class _ServerDialogState extends State<_ServerDialog> {
+  bool get fleet => widget.section == _Section.fleet;
+  final form = GlobalKey<FormState>();
+  Json? health;
+  Map<String, String>? config;
+  bool busy = false;
+  String? status;
+  @override
+  void initState() {
+    super.initState();
+    request();
+  }
+
+  Future<void> request({bool submit = false}) async {
+    if (submit && !fleet && !form.currentState!.validate()) return;
+    setState(() {
+      busy = true;
+      status = null;
+    });
+    try {
+      if (fleet) {
+        if (submit) await widget.ops.recover();
+        health = await widget.ops.fleet();
+        if (submit) status = 'Recovery check requested';
+      } else if (submit) {
+        await widget.ops.saveStorage(config!);
+        status = 'Storage configuration saved';
+      } else {
+        config = await widget.ops.storageConfig();
+      }
+    } catch (_) {
+      status = 'Server request failed. Try again.';
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final h = health;
+    final loaded = h != null || config != null;
+    return AlertDialog(
+      scrollable: true,
+      title: Text(widget.section.title),
+      content: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(widget.ops.api?.url ?? 'Local preview · No server changes'),
+          if (h != null) ...[
+            Text('Status · ${h['status'] ?? 'Unknown'}'),
+            Text(
+              'Healthy nodes · ${h['healthyNodes'] ?? h['healthy'] ?? '?'}/${h['totalNodes'] ?? h['total'] ?? '?'}',
+            ),
+            Text(
+              "Auto-recovery · ${switch (h['autoRecovery'] ?? h['autoRecoveryEnabled']) {
+                true => 'On',
+                false => 'Off',
+                _ => 'Unknown',
+              }}",
+            ),
+            Text(
+              'Last heartbeat · ${h['lastHeartbeat'] ?? h['lastHeartbeatAt'] ?? 'Unknown'}',
+            ),
+          ],
+          if (config != null) ...[
+            const Text(
+              'These settings affect the server. Enter labels only. Keep credentials on the server.',
+            ),
+            Form(
+              key: form,
+              child: Column(
+                children: [
+                  for (final field in storageFields.entries)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: TextFormField(
+                        enabled: !busy,
+                        initialValue: config![field.key],
+                        decoration: InputDecoration(labelText: field.value),
+                        validator: (value) =>
+                            value!.trim().isEmpty ? 'Required' : null,
+                        onChanged: (value) => config![field.key] = value,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+          if (busy) const LinearProgressIndicator(),
+          if (status != null) Text(status!),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Close'),
+        ),
+        FilledButton(
+          onPressed: busy ? null : () => request(submit: loaded),
+          child: Text(
+            !loaded
+                ? 'Retry'
+                : fleet
+                ? 'Run recovery check'
+                : 'Save configuration',
+          ),
+        ),
+      ],
     );
   }
 }

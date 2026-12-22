@@ -140,6 +140,13 @@ void main() {
       expect(find.text('queued'), findsNothing);
       await tap(t, find.text('Re-run').first);
       expect(find.text('queued'), findsOneWidget);
+      // ensureVisible on Re-run can evict the selectors from the lazy list.
+      await t.scrollUntilVisible(
+        find.text('GitHub'),
+        -200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await t.pumpAndSettle();
     }
     await tap(t, find.text('blastoinc/bots').first);
     await tap(t, find.text('blastoinc/vibe').last);
