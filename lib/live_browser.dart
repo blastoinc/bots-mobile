@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' show ClientException;
 
 import 'domain.dart';
+import 'localization.dart';
 import 'ops_panel.dart';
 
 class BrowserSession {
@@ -167,8 +168,8 @@ class _LiveBrowserPanelState extends State<LiveBrowserPanel> {
         poll = Timer(const Duration(seconds: 2), () => load(silent: true));
       }
     } catch (_) {
-      if (request != revision) return;
-      error = 'Could not verify browser state. Refresh to retry.';
+      if (!mounted || request != revision) return;
+      error = context.l10n.browserError;
     } finally {
       if (mounted && request == revision) setState(() => busy = false);
     }
@@ -181,11 +182,19 @@ class _LiveBrowserPanelState extends State<LiveBrowserPanel> {
         children: [
           const Icon(Icons.language, size: 32),
           Text(
-            s.title.isEmpty ? s.url : s.title,
+            s.title.isEmpty
+                ? s.url
+                : client.preview
+                ? context.l10n.sample(s.title)
+                : s.title,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
-          Text(s.status),
+          Text(
+            client.preview
+                ? context.l10n.sample(s.status)
+                : context.l10n.label(s.status),
+          ),
         ],
       ),
     );
@@ -242,12 +251,11 @@ class _LiveBrowserPanelState extends State<LiveBrowserPanel> {
     final colors = Theme.of(context).colorScheme;
     final s = session;
     final enabled = s?.controlled == true && !busy && error == null;
-    return OpsPanel('Live Browser', busy ? null : () => load(), [
-      if (client.preview) const Text('Preview · Actions stay on this device'),
+    return OpsPanel(context.l10n.liveBrowser, busy ? null : () => load(), [
+      if (client.preview) Text(context.l10n.previewActions),
       if (error != null) Text(error!, style: TextStyle(color: colors.error)),
       if (s == null && busy) const LinearProgressIndicator(),
-      if (s == null && !busy && error == null)
-        const Text('No active browser session'),
+      if (s == null && !busy && error == null) Text(context.l10n.noSession),
       if (s != null) ...[
         Text(
           s.url,
@@ -262,7 +270,7 @@ class _LiveBrowserPanelState extends State<LiveBrowserPanel> {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             StatusPill(
-              s.controlled ? 'You have control' : 'AI controlling',
+              s.controlled ? context.l10n.userControl : context.l10n.aiControl,
               s.controlled ? colors.tertiary : colors.secondary,
             ),
             FilledButton(
@@ -272,7 +280,11 @@ class _LiveBrowserPanelState extends State<LiveBrowserPanel> {
                       action: () =>
                           s.controlled ? client.release(s) : client.takeover(s),
                     ),
-              child: Text(s.controlled ? 'Hand back to AI' : 'Take control'),
+              child: Text(
+                s.controlled
+                    ? context.l10n.returnControl
+                    : context.l10n.takeControl,
+              ),
             ),
           ],
         ),
@@ -301,7 +313,7 @@ class _LiveBrowserPanelState extends State<LiveBrowserPanel> {
                                 .clamp(0, s.viewportHeight - 1);
                         load(
                           action: () => client.tap(s, x, y),
-                          feedback: 'Last tap · $x, $y',
+                          feedback: context.l10n.lastTap(x, y),
                         );
                       },
                 child: frame(s),
@@ -312,16 +324,16 @@ class _LiveBrowserPanelState extends State<LiveBrowserPanel> {
         const SizedBox(height: 12),
         Text(
           s.controlled
-              ? lastTap ?? 'Tap the frame to interact'
-              : 'Take control to navigate, tap or type.',
+              ? lastTap ?? context.l10n.tapFrame
+              : context.l10n.controlHint,
         ),
         const SizedBox(height: 12),
-        bar(address, 'URL', 'Go', enabled, () {
+        bar(address, 'URL', context.l10n.go, enabled, () {
           final url = address.text.trim();
           if (url.isNotEmpty) load(action: () => client.navigate(s, url));
         }),
         const SizedBox(height: 12),
-        bar(input, 'Text', 'Send', enabled, () {
+        bar(input, context.l10n.textLabel, context.l10n.send, enabled, () {
           if (input.text.isEmpty) return;
           load(
             action: () async {

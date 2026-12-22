@@ -1,0 +1,393 @@
+{
+  "@@locale": "es",
+  "connectWorkspace": "Conecta tu espacio de trabajo",
+  "signIn": "Iniciar sesión",
+  "enterUrl": "Introduce la URL de Cloudflare donde alojas Bots.",
+  "serverUrl": "URL del servidor",
+  "testConnection": "Probar conexión",
+  "tryPreview": "Probar vista previa",
+  "authCode": "Código de autenticación de 6 dígitos",
+  "apiToken": "Token de API",
+  "username": "Nombre de usuario",
+  "password": "Contraseña",
+  "usePassword": "Usar contraseña",
+  "useToken": "Usar token de API",
+  "verify": "Verificar",
+  "connectionFailed": "No se pudo conectar. Comprueba el servidor y vuelve a intentarlo.",
+  "connected": "Servidor conectado",
+  "reachable": "Servidor disponible · Inicia sesión",
+  "tokenRequired": "Se necesita un token de sesión.",
+  "browserFailed": "No se pudo abrir el navegador",
+  "pasteToken": "Pega el token de tu proveedor para continuar.",
+  "recoveryRequested": "Comprobación de recuperación solicitada",
+  "storageSaved": "Configuración de almacenamiento guardada",
+  "requestFailed": "Error en la solicitud al servidor. Vuelve a intentarlo.",
+  "previewServer": "Vista previa local · Sin cambios en el servidor",
+  "storageNotice": "Estos ajustes afectan al servidor. Introduce solo etiquetas. Guarda las credenciales en el servidor.",
+  "requiredField": "Obligatorio",
+  "close": "Cerrar",
+  "retry": "Reintentar",
+  "recover": "Comprobar recuperación",
+  "saveConfig": "Guardar configuración",
+  "unreachable": "No se pudo contactar con el servidor. Vuelve a intentarlo.",
+  "conversationUnavailable": "Conversación no disponible",
+  "unregisterFailed": "El servidor no pudo dar de baja este dispositivo. Podrías seguir recibiendo alertas.",
+  "newGroup": "Nuevo grupo",
+  "newBot": "Nuevo bot",
+  "thread": "Hilo",
+  "localPreview": "Vista previa local",
+  "pinned": "Fijados",
+  "bots": "Bots",
+  "groups": "Grupos",
+  "markRead": "Marcar todo como leído",
+  "settings": "Ajustes",
+  "server": "Servidor",
+  "switchServer": "Cambiar de servidor",
+  "darkTheme": "Tema oscuro",
+  "pushNotifications": "Notificaciones push",
+  "previewUnavailable": "No disponible en la vista previa",
+  "register": "Solicitar permiso y registrar",
+  "signOut": "Cerrar sesión",
+  "reply": "Responder",
+  "back": "Volver",
+  "closeThread": "Cerrar hilo",
+  "originalUnavailable": "Mensaje original no disponible",
+  "menu": "Menú",
+  "liveBrowser": "Navegador en directo",
+  "workerInfo": "Información del sistema del trabajador",
+  "vcs": "Control de versiones (VCS)",
+  "refresh": "Actualizar",
+  "edit": "Editar",
+  "micPermission": "Se necesita permiso para usar el micrófono",
+  "voiceUnavailable": "Entrada de voz no disponible",
+  "voiceModel": "Modelo de voz",
+  "model": "Modelo",
+  "messageMention": "Mensaje o @mención",
+  "message": "Mensaje",
+  "conversationMode": "Modo de conversación",
+  "send": "Enviar",
+  "voicePreview": "Vista previa de voz",
+  "transcribe": "Detener y transcribir",
+  "speak": "Hablar",
+  "imageError": "Elige una imagen que se pueda leer.",
+  "nameLabel": "Nombre",
+  "description": "Descripción",
+  "role": "Función",
+  "selectBots": "Selecciona al menos dos bots",
+  "instructions": "Instrucciones del sistema",
+  "iconPrompt": "Descripción del icono",
+  "chooseImage": "Elegir imagen",
+  "cancel": "Cancelar",
+  "save": "Guardar",
+  "browserError": "No se pudo verificar el estado del navegador. Actualiza para reintentar.",
+  "previewActions": "Vista previa · Las acciones se limitan a este dispositivo",
+  "noSession": "No hay ninguna sesión de navegador activa",
+  "userControl": "Tienes el control",
+  "aiControl": "La IA tiene el control",
+  "returnControl": "Devolver el control a la IA",
+  "takeControl": "Tomar el control",
+  "tapFrame": "Toca la pantalla para interactuar",
+  "controlHint": "Toma el control para navegar, tocar o escribir.",
+  "go": "Ir",
+  "textLabel": "Texto",
+  "disk": "Disco",
+  "workersError": "No se pudieron cargar los trabajadores. Actualiza para reintentar.",
+  "previewWorkers": "Vista previa · Datos de ejemplo de los trabajadores",
+  "noWorkers": "No se encontraron trabajadores",
+  "vcsError": "No se pudo cargar el control de versiones. Comprueba el repositorio y la conexión.",
+  "resultError": "No se pudo verificar el resultado. Actualiza antes de reintentar.",
+  "strategy": "Estrategia de fusión",
+  "confirmMerge": "Confirmar fusión",
+  "reviewComments": "Comentarios de revisión",
+  "resolved": "Resuelto",
+  "unresolved": "Pendiente",
+  "merge": "Fusionar...",
+  "sourceControl": "Control de versiones",
+  "previewChanges": "Vista previa · Los cambios se guardan en este dispositivo",
+  "repository": "Repositorio",
+  "pipelines": "Acciones / Flujos de trabajo",
+  "noRuns": "No hay ejecuciones recientes",
+  "rerun": "Volver a ejecutar",
+  "pullRequests": "Solicitudes de incorporación",
+  "noPulls": "No hay solicitudes de incorporación",
+  "vibeError": "Falló la solicitud a Vibe. Vuelve a intentarlo.",
+  "titleLabel": "Título",
+  "enterTitle": "Introduce un título",
+  "create": "Crear",
+  "created": "Creado en Vibe",
+  "retryProjects": "Reintentar la carga de proyectos de Vibe",
+  "noProjects": "No hay proyectos de Vibe disponibles",
+  "linkProject": "Vincular proyecto de Vibe",
+  "unlinkProject": "Desvincular proyecto de Vibe",
+  "unlinked": "Sin vincular",
+  "synced": "Sincronizado",
+  "linked": "Vinculado",
+  "createVibe": "Crear en Vibe",
+  "contextSynced": "Contexto sincronizado",
+  "syncContext": "Sincronizar contexto",
+  "language": "Idioma",
+  "systemDefault": "Predeterminado del sistema",
+  "english": "English",
+  "spanish": "Español",
+  "invalidUrl": "Introduce una URL HTTPS válida para el servidor",
+  "httpError": "El servidor devolvió HTTP {code}",
+  "@httpError": {
+    "placeholders": {
+      "code": {
+        "type": "Object"
+      }
+    }
+  },
+  "changeServer": "Cambiar de servidor · {url}",
+  "@changeServer": {
+    "placeholders": {
+      "url": {
+        "type": "Object"
+      }
+    }
+  },
+  "securityKey": "Llave de seguridad / Clave de acceso ({method})",
+  "@securityKey": {
+    "placeholders": {
+      "method": {
+        "type": "Object"
+      }
+    }
+  },
+  "mode": "Modo",
+  "backend": "Servidor de datos",
+  "isolation": "Aislamiento",
+  "retentionLabel": "Etiqueta de retención",
+  "fleet": "Estado y recuperación de la flota",
+  "storageConfig": "Almacenamiento del servidor remoto",
+  "statusLabel": "Estado · {status}",
+  "@statusLabel": {
+    "placeholders": {
+      "status": {
+        "type": "Object"
+      }
+    }
+  },
+  "healthyNodes": "Nodos en buen estado · {healthy}/{total}",
+  "@healthyNodes": {
+    "placeholders": {
+      "healthy": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "autoRecovery": "Recuperación automática · {status}",
+  "@autoRecovery": {
+    "placeholders": {
+      "status": {
+        "type": "Object"
+      }
+    }
+  },
+  "heartbeat": "Última señal · {time}",
+  "@heartbeat": {
+    "placeholders": {
+      "time": {
+        "type": "Object"
+      }
+    }
+  },
+  "onLabel": "Activada",
+  "unknown": "Desconocido",
+  "pin": "Fijar {name}",
+  "@pin": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "unpin": "Desfijar {name}",
+  "@unpin": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "you": "Tú",
+  "oneReply": "1 respuesta",
+  "replies": "{count} respuestas",
+  "@replies": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "workspaceError": "No se pudo cargar el espacio de trabajo. Comprueba el servidor o inicia sesión de nuevo. Reintentar",
+  "editGroup": "Editar grupo",
+  "editBot": "Editar bot",
+  "groupTitle": "Nuevo grupo",
+  "botTitle": "Nuevo bot",
+  "lastTap": "Último toque · {x}, {y}",
+  "@lastTap": {
+    "placeholders": {
+      "x": {
+        "type": "Object"
+      },
+      "y": {
+        "type": "Object"
+      }
+    }
+  },
+  "capacity": "{label} · {free} / {total} disponibles",
+  "@capacity": {
+    "placeholders": {
+      "label": {
+        "type": "Object"
+      },
+      "free": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "uptime": "{os} / {arch} · Tiempo de actividad {duration}",
+  "@uptime": {
+    "placeholders": {
+      "os": {
+        "type": "Object"
+      },
+      "arch": {
+        "type": "Object"
+      },
+      "duration": {
+        "type": "Object"
+      }
+    }
+  },
+  "cpu": "CPU {usage}% · {cores} núcleos · Carga (1 min) {load}",
+  "@cpu": {
+    "placeholders": {
+      "usage": {
+        "type": "Object"
+      },
+      "cores": {
+        "type": "Object"
+      },
+      "load": {
+        "type": "Object"
+      }
+    }
+  },
+  "mergeTitle": "¿Fusionar #{number}?",
+  "@mergeTitle": {
+    "placeholders": {
+      "number": {
+        "type": "Object"
+      }
+    }
+  },
+  "checks": "Comprobaciones: {status}",
+  "@checks": {
+    "placeholders": {
+      "status": {
+        "type": "Object"
+      }
+    }
+  },
+  "warning": "Aviso: {count} comentarios de revisión pendientes",
+  "@warning": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "oneWarning": "Aviso: 1 comentario de revisión pendiente",
+  "reviewSummary": "Resueltos: {done} · Pendientes: {pending}",
+  "@reviewSummary": {
+    "placeholders": {
+      "done": {
+        "type": "Object"
+      },
+      "pending": {
+        "type": "Object"
+      }
+    }
+  },
+  "previewResult": "Vista previa · {result}",
+  "@previewResult": {
+    "placeholders": {
+      "result": {
+        "type": "Object"
+      }
+    }
+  },
+  "createIn": "Crear en {project}",
+  "@createIn": {
+    "placeholders": {
+      "project": {
+        "type": "Object"
+      }
+    }
+  },
+  "received": "Vista previa · Recibí «{text}»",
+  "@received": {
+    "placeholders": {
+      "text": {
+        "type": "Object"
+      }
+    }
+  },
+  "auto": "Automático",
+  "upload": "Subir",
+  "prompt": "Descripción",
+  "balanced": "Equilibrado",
+  "deep": "Profundo",
+  "fast": "Rápido",
+  "realtime": "Tiempo real",
+  "healthy": "En buen estado",
+  "offLabel": "Desactivada",
+  "registered": "Registrado",
+  "notificationsUnavailable": "Notificaciones no disponibles",
+  "firebaseUnavailable": "Firebase no disponible",
+  "permissionDenied": "Permiso denegado",
+  "tokenUnavailable": "Token del dispositivo no disponible",
+  "registrationFailed": "No se pudo actualizar el registro. Vuelve a intentarlo.",
+  "online": "en línea",
+  "busy": "ocupado",
+  "offline": "sin conexión",
+  "unknownStatus": "desconocido",
+  "active": "activo",
+  "queued": "en cola",
+  "passed": "correcto",
+  "failed": "fallido",
+  "running": "en curso",
+  "open": "abierta",
+  "draft": "borrador",
+  "merged": "fusionada",
+  "closed": "cerrada",
+  "squash": "Combinar commits",
+  "mergeCommit": "Commit de fusión",
+  "rebase": "Reorganizar commits",
+  "worker": "Trabajador",
+  "previewWorker": "Trabajador de prueba",
+  "example": "Página de ejemplo",
+  "preview": "Vista previa",
+  "tests": "Pruebas",
+  "buildRun": "Compilación",
+  "limitRetries": "Limitar reintentos",
+  "offlineCache": "Añadir caché sin conexión",
+  "setupGuide": "Actualizar guía de configuración",
+  "timeouts": "¿Podemos probar los tiempos de espera?",
+  "backoff": "Gracias por añadir la espera entre reintentos.",
+  "research": "Investigación y planificación",
+  "writing": "Escritura e ideas",
+  "creative": "Equipo creativo",
+  "welcome": "¿Qué te gustaría explorar hoy?",
+  "managed": "gestionado",
+  "workspaceLabel": "espacio de trabajo",
+  "retentionExample": "30 días"
+}

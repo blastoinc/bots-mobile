@@ -1,0 +1,6 @@
+# Blasto Bots localization
+
+- Follow `spec/i18n.json` on every PR. Use generated `AppLocalizations` for all UI copy. Add non-empty English and Spanish translations with identical keys and placeholders in both `lib/l10n/app_*.arb` catalogs.
+- Format all displayed dates and times with `lib/core/i18n/date_time_format.dart` and the active locale. Never hardcode English formats, month names, AM/PM or raw ISO output.
+- Preserve explicit preferences and device or weighted Accept-Language negotiation with English fallback. Keep API language fields optional and additive.
+- Run `flutter gen-l10n`, `flutter analyze` and `flutter test`. The parity and date checks in `test/i18n_test.dart` must pass.

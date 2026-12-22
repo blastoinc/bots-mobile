@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
 import 'domain.dart';
+import 'localization.dart';
 
 class Avatar extends StatelessWidget {
   const Avatar(this.chat, {super.key});
@@ -56,7 +57,14 @@ class Mark extends CustomPainter {
 }
 
 class Editor extends StatefulWidget {
-  const Editor(this.group, this.bots, this.old, {super.key});
+  const Editor(
+    this.group,
+    this.bots,
+    this.old, {
+    this.preview = false,
+    super.key,
+  });
+  final bool preview;
   final bool group;
   final List<Chat> bots;
   final Chat? old;
@@ -67,7 +75,9 @@ class Editor extends StatefulWidget {
 class _EditorState extends State<Editor> {
   Chat? get old => widget.old;
   late String name = old?.name ?? '',
-      role = old?.role ?? '',
+      role = widget.preview
+          ? context.l10n.sample(old?.role ?? '')
+          : old?.role ?? '',
       instructions = old?.instructions ?? '',
       prompt = old?.prompt ?? '';
   late final members = [...?old?.members];
@@ -100,7 +110,8 @@ class _EditorState extends State<Editor> {
         tint = color;
       }
     } catch (_) {
-      error = 'Choose a readable image.';
+      if (!mounted) return;
+      error = context.l10n.imageError;
     } finally {
       if (mounted) setState(() => loading = false);
     }
@@ -140,7 +151,11 @@ class _EditorState extends State<Editor> {
                       mode == 'Prompt' && prompt.isNotEmpty ||
                       mode == 'Upload' && bytes != null));
     return AlertDialog(
-      title: Text('${old == null ? 'New' : 'Edit'} ${group ? 'Group' : 'Bot'}'),
+      title: Text(
+        group
+            ? (old == null ? context.l10n.groupTitle : context.l10n.editGroup)
+            : (old == null ? context.l10n.botTitle : context.l10n.editBot),
+      ),
       scrollable: true,
       content: SizedBox(
         width: 360,
@@ -148,10 +163,14 @@ class _EditorState extends State<Editor> {
           spacing: 12,
           children: [
             Avatar(chat),
-            field('Name', name, (s) => name = s),
-            field(group ? 'Description' : 'Role', role, (s) => role = s),
+            field(context.l10n.nameLabel, name, (s) => name = s),
+            field(
+              group ? context.l10n.description : context.l10n.role,
+              role,
+              (s) => role = s,
+            ),
             if (group) ...[
-              const Text('Select at least two bots'),
+              Text(context.l10n.selectBots),
               for (final b in widget.bots)
                 CheckboxListTile(
                   value: members.contains(b.id),
@@ -166,7 +185,7 @@ class _EditorState extends State<Editor> {
                 ),
             ] else ...[
               field(
-                'System instructions',
+                context.l10n.instructions,
                 instructions,
                 (s) => instructions = s,
               ),
@@ -175,23 +194,23 @@ class _EditorState extends State<Editor> {
                 children: [
                   for (final m in ['Auto', 'Upload', 'Prompt'])
                     ChoiceChip(
-                      label: Text(m),
+                      label: Text(context.l10n.label(m)),
                       selected: m == mode,
                       onSelected: (_) => setState(() => mode = m),
                     ),
                 ],
               ),
               if (mode == 'Prompt')
-                field('Icon prompt', prompt, (s) => prompt = s),
+                field(context.l10n.iconPrompt, prompt, (s) => prompt = s),
               if (mode == 'Upload')
                 TextButton(
                   onPressed: loading ? null : pick,
-                  child: const Text('Choose image'),
+                  child: Text(context.l10n.chooseImage),
                 ),
               if (error != null) Text(error!),
             ],
             SwitchListTile(
-              title: const Text('Pinned'),
+              title: Text(context.l10n.pinned),
               value: pin,
               onChanged: (v) => setState(() => pin = v),
             ),
@@ -201,11 +220,11 @@ class _EditorState extends State<Editor> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text(context.l10n.cancel),
         ),
         FilledButton(
           onPressed: valid ? () => Navigator.pop(context, chat) : null,
-          child: const Text('Save'),
+          child: Text(context.l10n.save),
         ),
       ],
     );

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:bots_app/domain.dart';
+import 'package:bots_app/l10n/app_localizations.dart';
 import 'package:bots_app/notifications.dart';
 import 'package:bots_app/workspace.dart';
 // ignore: deprecated_member_use
@@ -156,6 +157,8 @@ void main() {
     );
     await t.pumpWidget(
       MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         home: Workspace(prefs, api, (_, _) {}, () {}, device: device),
       ),
     );

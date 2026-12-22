@@ -1,14 +1,20 @@
-import "package:url_launcher/url_launcher.dart";
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import 'core/i18n/date_time_format.dart';
+import 'core/i18n/languages.dart';
+import 'core/i18n/locale_controller.dart';
 import 'domain.dart';
+import 'l10n/app_localizations.dart';
+import 'localization.dart';
 import 'workspace.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await initializeDateFormats();
   final prefs = await SharedPreferences.getInstance();
   final url = prefs.getString('url');
   Api? api;
@@ -75,7 +81,16 @@ class _BotsState extends State<Bots> {
   late bool dark = prefs.getBool('dark') ?? false,
       preview = prefs.getBool('preview') ?? false;
   late Api? api = widget.initial;
+  late final locales = LocaleController(prefs, api);
+
+  @override
+  void dispose() {
+    locales.dispose();
+    super.dispose();
+  }
+
   void connect(Api? next, bool demo) {
+    locales.connect(next);
     prefs.setBool('preview', demo);
     setState(() {
       preview = demo;
@@ -84,28 +99,39 @@ class _BotsState extends State<Bots> {
   }
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
-    title: 'Blasto Bots',
-    debugShowCheckedModeBanner: false,
-    theme: theme(dark),
-    home: preview || api != null
-        ? Workspace(
-            prefs,
-            api,
-            connect,
-            () {
-              setState(() => dark = !dark);
-              prefs.setBool('dark', dark);
-            },
-            key: ValueKey(api),
-            serverSettings: ServerSettings(api),
-          )
-        : Setup(prefs, connect),
+  Widget build(BuildContext context) => ValueListenableBuilder<Locale?>(
+    valueListenable: locales,
+    builder: (_, locale, _) => MaterialApp(
+      locale: locale,
+      localeListResolutionCallback: (devices, _) =>
+          Locale(deviceLanguage((devices ?? []).map((l) => l.languageCode))),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      title: 'Blasto Bots',
+      debugShowCheckedModeBanner: false,
+      theme: theme(dark),
+      home: preview || api != null
+          ? Workspace(
+              prefs,
+              api,
+              connect,
+              () {
+                setState(() => dark = !dark);
+                prefs.setBool('dark', dark);
+              },
+              key: ValueKey(api),
+              serverSettings: ServerSettings(api, locales: locales),
+            )
+          : Setup(prefs, connect, locales: locales),
+    ),
   );
 }
 
+enum _SetupError { tokenRequired, browserFailed }
+
 class Setup extends StatefulWidget {
-  const Setup(this.prefs, this.connect, {super.key});
+  const Setup(this.prefs, this.connect, {this.locales, super.key});
+  final LocaleController? locales;
   final SharedPreferences prefs;
   final Connect connect;
   @override
@@ -140,9 +166,14 @@ class _SetupState extends State<Setup> {
     try {
       await action();
     } catch (e) {
-      status = e is FormatException
-          ? e.message
-          : 'Unable to connect. Check the server and try again.';
+      if (!mounted) return;
+      status = switch (e) {
+        ApiException(:final statusCode) => context.l10n.httpError(statusCode),
+        InvalidServerUrl() => context.l10n.invalidUrl,
+        _SetupError.tokenRequired => context.l10n.tokenRequired,
+        _SetupError.browserFailed => context.l10n.browserFailed,
+        _ => context.l10n.connectionFailed,
+      };
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -151,18 +182,18 @@ class _SetupState extends State<Setup> {
   Future<void> check() async {
     final server = normalize(url.text);
     final client = Api(server);
+    final controller = widget.locales;
+    if (controller != null) client.language = () => controller.language;
     try {
       await client.call('state');
-      status = 'Server connected';
-    } on FormatException catch (e) {
-      if (![
-        'Server returned HTTP 401',
-        'Server returned HTTP 403',
-        'Server returned HTTP 302',
-      ].contains(e.message)) {
+      if (!mounted) return;
+      status = context.l10n.connected;
+    } on ApiException catch (e) {
+      if (![401, 403, 302].contains(e.statusCode)) {
         rethrow;
       }
-      status = 'Server reachable · Sign in required';
+      if (!mounted) return;
+      status = context.l10n.reachable;
     }
     if (!servers.contains(server)) servers.add(server);
     await widget.prefs.setStringList('servers', servers);
@@ -190,7 +221,7 @@ class _SetupState extends State<Setup> {
       }
     }
     if (a.session.isEmpty || a.session == 'Bearer ') {
-      throw const FormatException('A session token is required.');
+      throw _SetupError.tokenRequired;
     }
     await a.call('state');
     await storage.write(key: a.url, value: a.session);
@@ -211,11 +242,12 @@ class _SetupState extends State<Setup> {
         Uri.parse('${api!.url}$path'),
         mode: LaunchMode.externalApplication,
       )) {
-        throw const FormatException('Could not open browser');
+        throw _SetupError.browserFailed;
       }
       bearer = true;
       challenge = null;
-      status = 'Paste the token from your provider to continue.';
+      if (!mounted) return;
+      status = context.l10n.pasteToken;
       ok = true;
     }),
     child: Text(label),
@@ -255,7 +287,9 @@ class _SetupState extends State<Setup> {
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      api == null ? 'Connect your workspace' : 'Sign in',
+                      api == null
+                          ? context.l10n.connectWorkspace
+                          : context.l10n.signIn,
                       style: const TextStyle(
                         fontSize: 30,
                         fontWeight: FontWeight.bold,
@@ -263,21 +297,19 @@ class _SetupState extends State<Setup> {
                       ),
                     ),
                     if (api == null) ...[
-                      const Text(
-                        'Enter the Cloudflare URL where you host Bots.',
-                      ),
+                      Text(context.l10n.enterUrl),
                       TextField(
                         controller: url,
                         keyboardType: TextInputType.url,
                         autocorrect: false,
-                        decoration: const InputDecoration(
-                          labelText: 'Server URL',
+                        decoration: InputDecoration(
+                          labelText: context.l10n.serverUrl,
                           hintText: 'https://bots.blasto.dev',
                         ),
                       ),
                       FilledButton(
                         onPressed: () => run(check),
-                        child: const Text('Test connection'),
+                        child: Text(context.l10n.testConnection),
                       ),
                       for (final s in servers)
                         ListTile(
@@ -292,7 +324,7 @@ class _SetupState extends State<Setup> {
                       OutlinedButton.icon(
                         onPressed: () => widget.connect(null, true),
                         icon: const Icon(Icons.explore_outlined),
-                        label: const Text('Try preview'),
+                        label: Text(context.l10n.tryPreview),
                       ),
                     ] else ...[
                       TextButton(
@@ -304,7 +336,7 @@ class _SetupState extends State<Setup> {
                           token.clear();
                           code.clear();
                         }),
-                        child: Text('Change server · ${api!.url}'),
+                        child: Text(context.l10n.changeServer(api!.url)),
                       ),
                       if (challenge != null) ...[
                         if (methods.contains('totp'))
@@ -316,26 +348,28 @@ class _SetupState extends State<Setup> {
                               LengthLimitingTextInputFormatter(6),
                             ],
                             onChanged: (_) => setState(() {}),
-                            decoration: const InputDecoration(
-                              labelText: '6-digit authenticator code',
+                            decoration: InputDecoration(
+                              labelText: context.l10n.authCode,
                             ),
                           ),
                         for (final m in methods.where((m) => m != 'totp'))
                           hook(
-                            'Security key / Passkey ($m)',
+                            context.l10n.securityKey(m),
                             '/auth/${Uri.encodeComponent(m)}?challenge=${Uri.encodeComponent(challenge!)}',
                           ),
                       ] else ...[
                         if (bearer)
-                          field('API token', token, secret: true)
+                          field(context.l10n.apiToken, token, secret: true)
                         else ...[
-                          field('Username', user),
-                          field('Password', password, secret: true),
+                          field(context.l10n.username, user),
+                          field(context.l10n.password, password, secret: true),
                         ],
                         TextButton(
                           onPressed: () => setState(() => bearer = !bearer),
                           child: Text(
-                            bearer ? 'Use password' : 'Use API token',
+                            bearer
+                                ? context.l10n.usePassword
+                                : context.l10n.useToken,
                           ),
                         ),
                       ],
@@ -343,7 +377,11 @@ class _SetupState extends State<Setup> {
                         onPressed: challenge != null && code.text.length != 6
                             ? null
                             : () => run(login),
-                        child: Text(challenge == null ? 'Sign in' : 'Verify'),
+                        child: Text(
+                          challenge == null
+                              ? context.l10n.signIn
+                              : context.l10n.verify,
+                        ),
                       ),
                       if (challenge == null) ...[
                         hook('GitHub', '/auth/github/login'),
@@ -369,12 +407,7 @@ class _SetupState extends State<Setup> {
   }
 }
 
-const storageFields = {
-  'mode': 'Mode',
-  'backend': 'Backend',
-  'isolation': 'Isolation',
-  'retentionLabel': 'Retention label',
-};
+const storageFields = ['mode', 'backend', 'isolation', 'retentionLabel'];
 
 class ServerOps {
   ServerOps(this.api);
@@ -407,15 +440,11 @@ class ServerOps {
     if (api == null) return Map.of(_previewStorage);
     final response = await api!.call('storage/config');
     final Json config = response['config'] ?? response;
-    return {
-      for (final key in storageFields.keys) key: config[key] as String? ?? '',
-    };
+    return {for (final key in storageFields) key: config[key] as String? ?? ''};
   }
 
   Future<void> saveStorage(Map<String, String> values) async {
-    final data = {
-      for (final key in storageFields.keys) key: values[key]!.trim(),
-    };
+    final data = {for (final key in storageFields) key: values[key]!.trim()};
     if (api == null) {
       _previewStorage = data;
     } else {
@@ -425,15 +454,16 @@ class ServerOps {
 }
 
 enum _Section {
-  fleet('Fleet Health & Recovery'),
-  storage('Remote Server Storage Config');
+  fleet,
+  storage;
 
-  const _Section(this.title);
-  final String title;
+  String title(BuildContext context) =>
+      this == fleet ? context.l10n.fleet : context.l10n.storageConfig;
 }
 
 class ServerSettings extends StatefulWidget {
-  const ServerSettings(this.api, {super.key});
+  const ServerSettings(this.api, {this.locales, super.key});
+  final LocaleController? locales;
   final Api? api;
   @override
   State<ServerSettings> createState() => _ServerSettingsState();
@@ -444,9 +474,28 @@ class _ServerSettingsState extends State<ServerSettings> {
   @override
   Widget build(BuildContext context) => Column(
     children: [
+      if (widget.locales case final controller?)
+        ListTile(
+          title: Text(context.l10n.language),
+          subtitle: DropdownButton<String>(
+            isExpanded: true,
+            value: controller.value?.languageCode ?? '',
+            items: [
+              DropdownMenuItem(
+                value: '',
+                child: Text(context.l10n.systemDefault),
+              ),
+              DropdownMenuItem(value: 'en', child: Text(context.l10n.english)),
+              DropdownMenuItem(value: 'es', child: Text(context.l10n.spanish)),
+            ],
+            onChanged: (code) {
+              if (code != null) controller.select(code);
+            },
+          ),
+        ),
       for (final section in _Section.values)
         ListTile(
-          title: Text(section.title),
+          title: Text(section.title(context)),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => showDialog<void>(
             context: context,
@@ -488,15 +537,17 @@ class _ServerDialogState extends State<_ServerDialog> {
       if (fleet) {
         if (submit) await widget.ops.recover();
         health = await widget.ops.fleet();
-        if (submit) status = 'Recovery check requested';
+        if (submit && mounted) status = context.l10n.recoveryRequested;
       } else if (submit) {
         await widget.ops.saveStorage(config!);
-        status = 'Storage configuration saved';
+        if (!mounted) return;
+        status = context.l10n.storageSaved;
       } else {
         config = await widget.ops.storageConfig();
       }
     } catch (_) {
-      status = 'Server request failed. Try again.';
+      if (!mounted) return;
+      status = context.l10n.requestFailed;
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -508,46 +559,68 @@ class _ServerDialogState extends State<_ServerDialog> {
     final loaded = h != null || config != null;
     return AlertDialog(
       scrollable: true,
-      title: Text(widget.section.title),
+      title: Text(widget.section.title(context)),
       content: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(widget.ops.api?.url ?? 'Local preview · No server changes'),
+          Text(widget.ops.api?.url ?? context.l10n.previewServer),
           if (h != null) ...[
-            Text('Status · ${h['status'] ?? 'Unknown'}'),
             Text(
-              'Healthy nodes · ${h['healthyNodes'] ?? h['healthy'] ?? '?'}/${h['totalNodes'] ?? h['total'] ?? '?'}',
+              context.l10n.statusLabel(
+                context.l10n.label(h['status'] ?? context.l10n.unknown),
+              ),
             ),
             Text(
-              "Auto-recovery · ${switch (h['autoRecovery'] ?? h['autoRecoveryEnabled']) {
-                true => 'On',
-                false => 'Off',
-                _ => 'Unknown',
-              }}",
+              context.l10n.healthyNodes(
+                h['healthyNodes'] ?? h['healthy'] ?? '?',
+                h['totalNodes'] ?? h['total'] ?? '?',
+              ),
             ),
             Text(
-              'Last heartbeat · ${h['lastHeartbeat'] ?? h['lastHeartbeatAt'] ?? 'Unknown'}',
+              context.l10n.autoRecovery(switch (h['autoRecovery'] ??
+                  h['autoRecoveryEnabled']) {
+                true => context.l10n.onLabel,
+                false => context.l10n.offLabel,
+                _ => context.l10n.unknown,
+              }),
+            ),
+            Text(
+              context.l10n.heartbeat(
+                formatTimestamp(
+                      h['lastHeartbeat'] ?? h['lastHeartbeatAt'],
+                      context.l10n.localeName,
+                    ) ??
+                    context.l10n.unknown,
+              ),
             ),
           ],
           if (config != null) ...[
-            const Text(
-              'These settings affect the server. Enter labels only. Keep credentials on the server.',
-            ),
+            Text(context.l10n.storageNotice),
             Form(
               key: form,
               child: Column(
                 children: [
-                  for (final field in storageFields.entries)
+                  for (final field in storageFields)
                     Padding(
                       padding: const EdgeInsets.only(top: 12),
                       child: TextFormField(
                         enabled: !busy,
-                        initialValue: config![field.key],
-                        decoration: InputDecoration(labelText: field.value),
-                        validator: (value) =>
-                            value!.trim().isEmpty ? 'Required' : null,
-                        onChanged: (value) => config![field.key] = value,
+                        initialValue: widget.ops.api == null
+                            ? context.l10n.sample(config![field]!)
+                            : config![field],
+                        decoration: InputDecoration(
+                          labelText: switch (field) {
+                            'mode' => context.l10n.mode,
+                            'backend' => context.l10n.backend,
+                            'isolation' => context.l10n.isolation,
+                            _ => context.l10n.retentionLabel,
+                          },
+                        ),
+                        validator: (value) => value!.trim().isEmpty
+                            ? context.l10n.requiredField
+                            : null,
+                        onChanged: (value) => config![field] = value,
                       ),
                     ),
                 ],
@@ -561,16 +634,16 @@ class _ServerDialogState extends State<_ServerDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Close'),
+          child: Text(context.l10n.close),
         ),
         FilledButton(
           onPressed: busy ? null : () => request(submit: loaded),
           child: Text(
             !loaded
-                ? 'Retry'
+                ? context.l10n.retry
                 : fleet
-                ? 'Run recovery check'
-                : 'Save configuration',
+                ? context.l10n.recover
+                : context.l10n.saveConfig,
           ),
         ),
       ],

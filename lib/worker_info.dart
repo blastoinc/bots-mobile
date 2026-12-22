@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' show ClientException;
 
 import 'domain.dart';
+import 'localization.dart';
 import 'ops_panel.dart';
 
 String formatBytes(int bytes) {
@@ -133,7 +134,11 @@ class _WorkerInfoPanelState extends State<WorkerInfoPanel> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '$label · ${formatBytes(available)} / ${formatBytes(total)} available',
+          context.l10n.capacity(
+            label,
+            formatBytes(available),
+            formatBytes(total),
+          ),
         ),
         const SizedBox(height: 6),
         LinearProgressIndicator(value: (available / total).clamp(0, 1)),
@@ -159,18 +164,31 @@ class _WorkerInfoPanelState extends State<WorkerInfoPanel> {
             Row(
               children: [
                 Expanded(
-                  child: Text(w.name, style: theme.textTheme.titleMedium),
+                  child: Text(
+                    widget.client.preview || w.name == "Worker"
+                        ? context.l10n.sample(w.name)
+                        : w.name,
+                    style: theme.textTheme.titleMedium,
+                  ),
                 ),
-                StatusPill(w.status, statusColor),
+                StatusPill(context.l10n.label(w.status), statusColor),
               ],
             ),
             Text(
-              '${w.os} / ${w.arch} · Uptime ${w.uptimeSeconds == null ? "—" : formatUptime(w.uptimeSeconds!)}',
+              context.l10n.uptime(
+                w.os,
+                w.arch,
+                w.uptimeSeconds == null ? "—" : formatUptime(w.uptimeSeconds!),
+              ),
             ),
-            capacity('Disk', w.diskAvailableBytes, w.diskTotalBytes),
+            capacity(context.l10n.disk, w.diskAvailableBytes, w.diskTotalBytes),
             capacity('RAM', w.ramAvailableBytes, w.ramTotalBytes),
             Text(
-              'CPU ${w.cpuUsagePercent ?? "—"}% · ${w.cpuCores ?? "—"} cores · Load (1m) ${w.cpuLoad1m ?? "—"}',
+              context.l10n.cpu(
+                w.cpuUsagePercent ?? "—",
+                w.cpuCores ?? "—",
+                w.cpuLoad1m ?? "—",
+              ),
             ),
             if (w.toolchains.isNotEmpty)
               Wrap(
@@ -192,7 +210,7 @@ class _WorkerInfoPanelState extends State<WorkerInfoPanel> {
     builder: (context, snapshot) {
       final loading = snapshot.connectionState != ConnectionState.done;
       return OpsPanel(
-        'Worker System Info',
+        context.l10n.workerInfo,
         loading
             ? null
             : () => setState(() {
@@ -202,11 +220,10 @@ class _WorkerInfoPanelState extends State<WorkerInfoPanel> {
           if (loading)
             const LinearProgressIndicator()
           else if (snapshot.hasError)
-            const Text('Could not load workers. Refresh to retry.')
+            Text(context.l10n.workersError)
           else ...[
-            if (widget.client.preview)
-              const Text('Preview · Sample worker data'),
-            if (snapshot.requireData.isEmpty) const Text('No workers found'),
+            if (widget.client.preview) Text(context.l10n.previewWorkers),
+            if (snapshot.requireData.isEmpty) Text(context.l10n.noWorkers),
             for (final worker in snapshot.requireData) card(worker),
           ],
         ],

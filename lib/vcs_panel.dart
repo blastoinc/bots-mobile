@@ -1,6 +1,8 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import 'core/i18n/date_time_format.dart';
+import 'localization.dart';
 import 'vcs.dart';
 
 class VcsPanel extends StatefulWidget {
@@ -11,6 +13,8 @@ class VcsPanel extends StatefulWidget {
 }
 
 class _VcsPanelState extends State<VcsPanel> {
+  String content(String value) =>
+      widget.client.api == null ? context.l10n.sample(value) : value;
   VcsProvider provider = VcsProvider.github;
   String repository = 'blastoinc/bots';
   List<PipelineRun> runs = [];
@@ -41,9 +45,8 @@ class _VcsPanelState extends State<VcsPanel> {
       runs = result.$1;
       pulls = result.$2;
     } catch (_) {
-      error = action == null
-          ? 'Could not load source control. Check the repository and connection.'
-          : 'Could not verify the result. Refresh before trying again.';
+      if (!mounted) return;
+      error = action == null ? context.l10n.vcsError : context.l10n.resultError;
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -56,29 +59,37 @@ class _VcsPanelState extends State<VcsPanel> {
       context: context,
       builder: (context) => AlertDialog(
         scrollable: true,
-        title: Text('Merge #${pr.number}?'),
+        title: Text(context.l10n.mergeTitle(pr.number)),
         content: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
             Text('${scope.provider.label} · ${scope.repository}'),
             const SizedBox(height: 12),
-            Text(pr.title, style: Theme.of(context).textTheme.titleMedium),
+            Text(
+              content(pr.title),
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
             Text('${pr.sourceBranch} → ${pr.targetBranch}'),
-            Text('Checks: ${pr.checksStatus.name}'),
+            Text(context.l10n.checks(context.l10n.label(pr.checksStatus.name))),
             if (pr.unresolved > 0)
               Text(
-                'Warning: ${pr.unresolved} unresolved review ${pr.unresolved == 1 ? "comment" : "comments"}',
+                pr.unresolved == 1
+                    ? context.l10n.oneWarning
+                    : context.l10n.warning(pr.unresolved),
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
               ),
             const SizedBox(height: 16),
             DropdownButtonFormField<MergeMethod>(
-              decoration: const InputDecoration(labelText: 'Merge strategy'),
+              decoration: InputDecoration(labelText: context.l10n.strategy),
               isExpanded: true,
               initialValue: method,
               items: [
                 for (final m in MergeMethod.values)
-                  DropdownMenuItem(value: m, child: Text(m.label)),
+                  DropdownMenuItem(
+                    value: m,
+                    child: Text(context.l10n.label(m.label)),
+                  ),
               ],
               onChanged: (value) => method = value!,
             ),
@@ -87,11 +98,11 @@ class _VcsPanelState extends State<VcsPanel> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: Text(context.l10n.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, method),
-            child: const Text('Confirm Merge'),
+            child: Text(context.l10n.confirmMerge),
           ),
         ],
       ),
@@ -121,7 +132,7 @@ class _VcsPanelState extends State<VcsPanel> {
         color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(20),
       ),
-      child: Text(status, style: TextStyle(color: color)),
+      child: Text(context.l10n.label(status), style: TextStyle(color: color)),
     );
   }
 
@@ -130,28 +141,33 @@ class _VcsPanelState extends State<VcsPanel> {
     child: Column(
       children: [
         ListTile(
-          title: Text('#${pr.number} · ${pr.title}'),
+          title: Text('#${pr.number} · ${content(pr.title)}'),
           subtitle: Text(
-            '${pr.sourceBranch} → ${pr.targetBranch}\nChecks: ${pr.checksStatus.name}',
+            '${pr.sourceBranch} → ${pr.targetBranch}\n${context.l10n.checks(context.l10n.label(pr.checksStatus.name))}',
           ),
           trailing: badge(pr.status.name),
         ),
         if (pr.comments.isNotEmpty)
           ExpansionTile(
-            title: const Text('Review comments'),
+            title: Text(context.l10n.reviewComments),
             subtitle: Text(
-              '${pr.comments.length - pr.unresolved} resolved · ${pr.unresolved} unresolved',
+              context.l10n.reviewSummary(
+                pr.comments.length - pr.unresolved,
+                pr.unresolved,
+              ),
             ),
             children: [
               for (final c in pr.comments)
                 ListTile(
-                  title: Text(c.body),
+                  title: Text(content(c.body)),
                   subtitle: Text('${c.author} · ${c.filePath}'),
                   trailing: Icon(
                     c.resolved
                         ? Icons.check_circle_outline
                         : Icons.chat_bubble_outline,
-                    semanticLabel: c.resolved ? 'Resolved' : 'Unresolved',
+                    semanticLabel: c.resolved
+                        ? context.l10n.resolved
+                        : context.l10n.unresolved,
                   ),
                 ),
             ],
@@ -163,7 +179,7 @@ class _VcsPanelState extends State<VcsPanel> {
               padding: const EdgeInsets.all(8),
               child: FilledButton.tonal(
                 onPressed: pr.mergeable ? () => confirm(pr) : null,
-                child: const Text('Merge...'),
+                child: Text(context.l10n.merge),
               ),
             ),
           ),
@@ -176,10 +192,10 @@ class _VcsPanelState extends State<VcsPanel> {
     final heading = Theme.of(context).textTheme.titleMedium;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Source Control'),
+        title: Text(context.l10n.sourceControl),
         actions: [
           IconButton(
-            tooltip: 'Refresh',
+            tooltip: context.l10n.refresh,
             onPressed: busy ? null : () => load(),
             icon: const Icon(Icons.refresh),
           ),
@@ -189,8 +205,7 @@ class _VcsPanelState extends State<VcsPanel> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            if (widget.client.api == null)
-              const Text('Preview · Changes stay on this device'),
+            if (widget.client.api == null) Text(context.l10n.previewChanges),
             Wrap(
               spacing: 8,
               children: [
@@ -210,7 +225,7 @@ class _VcsPanelState extends State<VcsPanel> {
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
               initialValue: repository,
-              decoration: const InputDecoration(labelText: 'Repository'),
+              decoration: InputDecoration(labelText: context.l10n.repository),
               items: [
                 for (final name in [
                   'blastoinc/bots',
@@ -235,18 +250,24 @@ class _VcsPanelState extends State<VcsPanel> {
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
               )
             else ...[
-              Text('Actions / Pipelines', style: heading),
-              if (runs.isEmpty) const Text('No recent runs'),
+              Text(context.l10n.pipelines, style: heading),
+              if (runs.isEmpty) Text(context.l10n.noRuns),
               for (final run in runs)
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: Text(run.name),
+                  title: Text(content(run.name)),
                   subtitle: Wrap(
                     spacing: 8,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       badge(run.status.name),
                       Text('${run.branch} · ${run.commitSha}'),
+                      Text(
+                        formatDateTime(
+                          run.updatedAt.toLocal(),
+                          context.l10n.localeName,
+                        ),
+                      ),
                     ],
                   ),
                   trailing: TextButton(
@@ -255,12 +276,12 @@ class _VcsPanelState extends State<VcsPanel> {
                             run.status == PipelineStatus.running
                         ? null
                         : () => load(() => widget.client.rerun(config, run.id)),
-                    child: const Text('Re-run'),
+                    child: Text(context.l10n.rerun),
                   ),
                 ),
               const Divider(height: 32),
-              Text('Pull Requests', style: heading),
-              if (pulls.isEmpty) const Text('No pull requests'),
+              Text(context.l10n.pullRequests, style: heading),
+              if (pulls.isEmpty) Text(context.l10n.noPulls),
               for (final pr in pulls) pullCard(pr),
             ],
           ],
