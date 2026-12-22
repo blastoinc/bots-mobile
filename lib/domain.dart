@@ -48,13 +48,27 @@ class Api {
   final http.Client? client;
   final String url;
   String session;
-  Future<Json> call(String path, {Json? data, bool update = false}) async {
+  Future<void> setBotScope(String id, String scope) async {
+    await call(
+      'bots/${Uri.encodeComponent(id)}/scope',
+      method: 'PATCH',
+      data: {'visibility_scope': scope},
+    );
+  }
+
+  Future<Json> call(
+    String path, {
+    Json? data,
+    bool update = false,
+    String? method,
+  }) async {
     final req = http.Request(
-      data == null
-          ? 'GET'
-          : update
-          ? 'PUT'
-          : 'POST',
+      method ??
+          (data == null
+              ? 'GET'
+              : update
+              ? 'PUT'
+              : 'POST'),
       Uri.parse('$url/api/$path'),
     )..followRedirects = false;
     if (session.isNotEmpty) {
@@ -159,6 +173,10 @@ class Chat {
     this.id,
     this.name,
     this.role, {
+    this.visibilityScope = 'workspace',
+    this.workspaceId = 'default',
+    this.ownerUserId,
+    this.isOwner,
     this.instructions = '',
     this.members,
     this.pin = false,
@@ -167,6 +185,10 @@ class Chat {
     this.tint,
   });
   final String id, name, role, instructions, prompt;
+  String visibilityScope;
+  final String workspaceId;
+  final String? ownerUserId;
+  final bool? isOwner;
   final List<String>? members;
   bool pin;
   final Uint8List? bytes;
@@ -175,6 +197,13 @@ class Chat {
   Color get color =>
       tint ?? seed(prompt.isEmpty ? '$name$instructions' : prompt);
   Json get json => {
+    ...editData,
+    if (!group) 'visibility_scope': visibilityScope,
+    'workspace_id': workspaceId,
+    'owner_user_id': ?ownerUserId,
+    'is_owner': ?isOwner,
+  };
+  Json get editData => {
     'id': id,
     'name': name,
     'role': role,
@@ -190,6 +219,12 @@ class Chat {
     j['id'],
     j['name'],
     j['role'] ?? j['description'] ?? '',
+    visibilityScope: j['visibility_scope'] == 'system_wide'
+        ? 'system_wide'
+        : 'workspace',
+    workspaceId: j['workspace_id'] ?? 'default',
+    ownerUserId: j['owner_user_id'] ?? j['user_id'],
+    isOwner: j['is_owner'],
     instructions: j['system_instructions'] ?? '',
     members: (j['members'] as List?)?.cast<String>(),
     pin: j['pin'] ?? false,
