@@ -63,9 +63,15 @@ void main() {
         }
         expect(placeholders(es[key]), placeholders(en[key]), reason: key);
       }
-      final reference = RegExp(r'\.l10n\s*\.\s*(\w+)');
+      final reference = RegExp(r'(?:\.l10n|\bstrings)\s*\.\s*(\w+)');
       for (final file in sources) {
-        for (final ref in reference.allMatches(file.readAsStringSync())) {
+        final source = file.readAsStringSync();
+        expect(
+          source,
+          isNot(matches(RegExp(r'''\bText\(\s*['"]'''))),
+          reason: file.path,
+        );
+        for (final ref in reference.allMatches(source)) {
           final key = ref[1]!;
           if (const {'label', 'sample', 'localeName'}.contains(key)) continue;
           expect(

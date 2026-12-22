@@ -128,7 +128,7 @@ class _WorkerInfoPanelState extends State<WorkerInfoPanel> {
 
   Widget capacity(String label, int? available, int? total) {
     if (available == null || total == null || total <= 0) {
-      return Text('$label · —');
+      return Text(context.l10n.missingValue(label));
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -195,7 +195,13 @@ class _WorkerInfoPanelState extends State<WorkerInfoPanel> {
                 spacing: 6,
                 children: [
                   for (final tool in w.toolchains)
-                    Chip(label: Text('${tool.name} ${tool.version}'.trim())),
+                    Chip(
+                      label: Text(
+                        context.l10n
+                            .spaceSeparated(tool.name, tool.version)
+                            .trim(),
+                      ),
+                    ),
                 ],
               ),
           ],

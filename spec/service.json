@@ -1,0 +1,342 @@
+{
+  "version": 5,
+  "kind": "service",
+  "service": "bots-app",
+  "repo": "blastoinc/bots-app",
+  "revision": 1,
+  "purpose": "Blasto Bots mobile: the thin Flutter client for iOS and Android. Chat, voice, operations, planning, learned context and collaboration through the Blasto Bots Worker API.",
+  "runtime": [
+    "flutter",
+    "dart",
+    "ios",
+    "android"
+  ],
+  "compatibility": {
+    "policy": "additive-only",
+    "min_client_api_version": "v1",
+    "supports_unupdated_clients": true,
+    "rules": [
+      "Ignore unknown additive response fields safely",
+      "Never require backend fields without graceful fallback",
+      "Support offline Preview mode when disconnected"
+    ]
+  },
+  "architecture": {
+    "boundaries": [
+      "Thin Flutter mobile client for Blasto Bots.",
+      "Delegates all durable DB and blob storage, VCS credentials, live browser sessions and AI execution to the Blasto Bots Worker API."
+    ],
+    "storage": {
+      "durable_backends": [
+        "delegated_to_bots_worker"
+      ],
+      "blob_backends": [
+        "delegated_to_bots_worker"
+      ],
+      "worker_local_rules": [
+        "Thin-client storage delegation: never connect directly to D1, Hyperdrive, R2, S3, Azure Blob, or GCS",
+        "Only local preferences and preview caches live on device"
+      ]
+    },
+    "auth": {
+      "mechanisms": [
+        "bearer",
+        "session"
+      ],
+      "rbac_scopes": [
+        "workspace",
+        "bots"
+      ],
+      "mfa_methods": [
+        "totp",
+        "webauthn",
+        "passkey"
+      ],
+      "invariants": [
+        "Authenticate all workspace API calls through the signed-in Blasto Bots Worker"
+      ]
+    },
+    "vcs_providers": [
+      "github",
+      "bitbucket",
+      "origin"
+    ],
+    "client_parity": {
+      "counterpart_repo": "blastoinc/bots",
+      "rules": [
+        "Keep Flutter screens and API clients in sync with Blasto Bots web features whenever features or APIs change",
+        "Always display resolved model, family, speed, and clear human vs. bot identity badges"
+      ]
+    }
+  },
+  "invariants": [
+    {
+      "id": "thin-client-storage-delegation",
+      "rule": "Durable and blob storage, VCS credentials, live browser sessions and AI execution stay behind the Blasto Bots Worker; the app never connects to storage backends directly.",
+      "severity": "must"
+    },
+    {
+      "id": "backward-compatible-parsing",
+      "rule": "JSON parsing ignores unknown fields and defaults missing ones, so un-updated apps keep working.",
+      "severity": "must"
+    },
+    {
+      "id": "live-browser-handoff",
+      "rule": "The user can take over the live browser and hand it back to the AI; who holds control is always shown.",
+      "severity": "must"
+    },
+    {
+      "id": "vcs-confirm-merge",
+      "rule": "No pull request is merged without the user's explicit Confirm Merge.",
+      "severity": "must"
+    },
+    {
+      "id": "shared-space-identity",
+      "rule": "Shared spaces show clearly who is human and who is a bot.",
+      "severity": "must"
+    },
+    {
+      "id": "planning-worksheets-parity",
+      "rule": "Clarifying prompts and Planning Worksheets, including jump navigation and one-click apply, stay in parity with Blasto Bots web.",
+      "severity": "must"
+    },
+    {
+      "id": "guided-setup-and-email-preferences",
+      "rule": "The app offers guided setup walkthroughs and lets users manage their own email preferences.",
+      "severity": "must"
+    },
+    {
+      "id": "blasto-branding",
+      "rule": "User-facing surfaces use consistent Blasto Bots and Blasto branding only.",
+      "severity": "must"
+    }
+  ],
+  "provides": [],
+  "consumes": [
+    {
+      "service": "bots",
+      "interface": "bots.chat.v1",
+      "api_version": "v1",
+      "required_capabilities": [
+        "health",
+        "bot_icons",
+        "bubble_colors",
+        "model_picker",
+        "voice_ws",
+        "threads",
+        "groups",
+        "pins",
+        "push_notifications"
+      ],
+      "required_endpoints": [
+        {
+          "method": "GET",
+          "path": "/api/health"
+        },
+        {
+          "method": "GET",
+          "path": "/api/capabilities"
+        },
+        {
+          "method": "GET",
+          "path": "/api/bots"
+        },
+        {
+          "method": "GET",
+          "path": "/api/conversations"
+        },
+        {
+          "method": "POST",
+          "path": "/api/conversations/{id}/messages"
+        },
+        {
+          "method": "GET",
+          "path": "/api/threads"
+        },
+        {
+          "method": "GET",
+          "path": "/api/groups"
+        },
+        {
+          "method": "POST",
+          "path": "/api/pins"
+        },
+        {
+          "method": "WS",
+          "path": "/api/voice"
+        },
+        {
+          "method": "POST",
+          "path": "/api/push/register"
+        },
+        {
+          "method": "POST",
+          "path": "/api/push/unregister"
+        }
+      ],
+      "fallback_behavior": "Offline Preview mode with sample data when disconnected; unavailable capabilities are hidden or disabled."
+    },
+    {
+      "service": "bots",
+      "interface": "bots.ops.v1",
+      "api_version": "v1",
+      "required_capabilities": [
+        "live_browser",
+        "worker_telemetry",
+        "vcs_github",
+        "vcs_bitbucket",
+        "vcs_origin",
+        "vibe_bridge"
+      ],
+      "required_endpoints": [
+        {
+          "method": "GET",
+          "path": "/api/browser/session"
+        },
+        {
+          "method": "POST",
+          "path": "/api/browser/session"
+        },
+        {
+          "method": "GET",
+          "path": "/api/workers/telemetry"
+        },
+        {
+          "method": "GET",
+          "path": "/api/vcs/{provider}/repos/{owner}/{repo}/pipelines"
+        },
+        {
+          "method": "POST",
+          "path": "/api/vcs/{provider}/repos/{owner}/{repo}/pipelines/{runId}/rerun"
+        },
+        {
+          "method": "GET",
+          "path": "/api/vcs/{provider}/repos/{owner}/{repo}/pulls"
+        },
+        {
+          "method": "POST",
+          "path": "/api/vcs/{provider}/repos/{owner}/{repo}/pulls/{number}/comments"
+        },
+        {
+          "method": "POST",
+          "path": "/api/vcs/{provider}/repos/{owner}/{repo}/pulls/{number}/merge"
+        }
+      ],
+      "fallback_behavior": "Preview mode uses in-memory sample data; connected sessions report errors and never fake a successful write."
+    },
+    {
+      "service": "bots",
+      "interface": "bots.planning.v1",
+      "api_version": "v1",
+      "required_capabilities": [
+        "structured_clarifying_prompts",
+        "planning_worksheets",
+        "worksheet_jump_nav",
+        "worksheet_one_click_apply"
+      ],
+      "required_endpoints": [
+        {
+          "method": "POST",
+          "path": "/api/prompts/clarify"
+        },
+        {
+          "method": "GET",
+          "path": "/api/worksheets"
+        },
+        {
+          "method": "GET",
+          "path": "/api/worksheets/{id}"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/worksheets/{id}"
+        },
+        {
+          "method": "POST",
+          "path": "/api/worksheets/{id}/apply"
+        }
+      ],
+      "fallback_behavior": "Plain chat stays usable when planning is unavailable."
+    },
+    {
+      "service": "bots",
+      "interface": "bots.context.v1",
+      "api_version": "v1",
+      "required_capabilities": [
+        "system_learned_context",
+        "bidirectional_sync",
+        "context_pin",
+        "context_forget"
+      ],
+      "required_endpoints": [
+        {
+          "method": "GET",
+          "path": "/api/context/system"
+        },
+        {
+          "method": "PUT",
+          "path": "/api/context/system"
+        },
+        {
+          "method": "POST",
+          "path": "/api/context/system/{id}/pin"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/context/system/{id}"
+        }
+      ],
+      "fallback_behavior": "Learned context is shown as unavailable; pin and forget are never reported as done without server confirmation."
+    },
+    {
+      "service": "bots",
+      "interface": "bots.collaboration.v1",
+      "api_version": "v1",
+      "required_capabilities": [
+        "per_user_tenant_isolation",
+        "opt_in_system_wide_bot_scope",
+        "shared_human_bot_spaces",
+        "human_bot_identity_badges",
+        "bot_activity_updates",
+        "bot_item_marking",
+        "guided_setup_wizard",
+        "email_preferences"
+      ],
+      "required_endpoints": [
+        {
+          "method": "GET",
+          "path": "/api/spaces"
+        },
+        {
+          "method": "POST",
+          "path": "/api/spaces"
+        },
+        {
+          "method": "PUT",
+          "path": "/api/bots/{id}/scope"
+        },
+        {
+          "method": "POST",
+          "path": "/api/vibe/activity"
+        },
+        {
+          "method": "POST",
+          "path": "/api/vibe/marks"
+        },
+        {
+          "method": "GET",
+          "path": "/api/onboarding/status"
+        },
+        {
+          "method": "GET",
+          "path": "/api/email/preferences"
+        },
+        {
+          "method": "PUT",
+          "path": "/api/email/preferences"
+        }
+      ],
+      "fallback_behavior": "Collaboration features are hidden when unavailable; bot scope is never widened by default."
+    }
+  ]
+}

@@ -64,13 +64,15 @@ class _VcsPanelState extends State<VcsPanel> {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('${scope.provider.label} · ${scope.repository}'),
+            Text(
+              context.l10n.detailPair(scope.provider.label, scope.repository),
+            ),
             const SizedBox(height: 12),
             Text(
               content(pr.title),
               style: Theme.of(context).textTheme.titleMedium,
             ),
-            Text('${pr.sourceBranch} → ${pr.targetBranch}'),
+            Text(context.l10n.branches(pr.sourceBranch, pr.targetBranch)),
             Text(context.l10n.checks(context.l10n.label(pr.checksStatus.name))),
             if (pr.unresolved > 0)
               Text(
@@ -141,9 +143,12 @@ class _VcsPanelState extends State<VcsPanel> {
     child: Column(
       children: [
         ListTile(
-          title: Text('#${pr.number} · ${content(pr.title)}'),
+          title: Text(context.l10n.pullHeading(pr.number, content(pr.title))),
           subtitle: Text(
-            '${pr.sourceBranch} → ${pr.targetBranch}\n${context.l10n.checks(context.l10n.label(pr.checksStatus.name))}',
+            context.l10n.twoLines(
+              context.l10n.branches(pr.sourceBranch, pr.targetBranch),
+              context.l10n.checks(context.l10n.label(pr.checksStatus.name)),
+            ),
           ),
           trailing: badge(pr.status.name),
         ),
@@ -160,7 +165,7 @@ class _VcsPanelState extends State<VcsPanel> {
               for (final c in pr.comments)
                 ListTile(
                   title: Text(content(c.body)),
-                  subtitle: Text('${c.author} · ${c.filePath}'),
+                  subtitle: Text(context.l10n.detailPair(c.author, c.filePath)),
                   trailing: Icon(
                     c.resolved
                         ? Icons.check_circle_outline
@@ -261,7 +266,7 @@ class _VcsPanelState extends State<VcsPanel> {
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       badge(run.status.name),
-                      Text('${run.branch} · ${run.commitSha}'),
+                      Text(context.l10n.detailPair(run.branch, run.commitSha)),
                       Text(
                         formatDateTime(
                           run.updatedAt.toLocal(),

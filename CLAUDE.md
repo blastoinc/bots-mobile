@@ -4,3 +4,9 @@
 - Format all displayed dates and times with `lib/core/i18n/date_time_format.dart` and the active locale. Never hardcode English formats, month names, AM/PM or raw ISO output.
 - Preserve explicit preferences and device or weighted Accept-Language negotiation with English fallback. Keep API language fields optional and additive.
 - Run `flutter gen-l10n`, `flutter analyze` and `flutter test`. The parity and date checks in `test/i18n_test.dart` must pass.
+
+# Blasto Bots mobile
+
+@AGENTS.md
+
+Read `spec/service.json` before making any change.

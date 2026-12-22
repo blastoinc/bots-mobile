@@ -7,9 +7,12 @@ import 'package:url_launcher/url_launcher.dart';
 import 'core/i18n/date_time_format.dart';
 import 'core/i18n/languages.dart';
 import 'core/i18n/locale_controller.dart';
+import 'credentials_sheet.dart';
 import 'domain.dart';
 import 'l10n/app_localizations.dart';
 import 'localization.dart';
+import 'remote_control.dart';
+import 'setup_email_panel.dart';
 import 'workspace.dart';
 
 Future<void> main() async {
@@ -60,7 +63,7 @@ ThemeData theme(bool dark) {
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        backgroundColor: c(0xac4628, 0xf29a75),
+        backgroundColor: colors.primary,
         foregroundColor: dark ? bg : card,
         minimumSize: const Size(48, 48),
       ),
@@ -107,7 +110,7 @@ class _BotsState extends State<Bots> {
           Locale(deviceLanguage((devices ?? []).map((l) => l.languageCode))),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      title: 'Blasto Bots',
+      onGenerateTitle: (context) => context.l10n.appTitle,
       debugShowCheckedModeBanner: false,
       theme: theme(dark),
       home: preview || api != null
@@ -275,8 +278,8 @@ class _SetupState extends State<Setup> {
                           color: colors.primary,
                           size: 36,
                         ),
-                        const Text(
-                          'Blasto Bots',
+                        Text(
+                          context.l10n.appTitle,
                           style: TextStyle(
                             fontSize: 23,
                             fontWeight: FontWeight.w800,
@@ -384,10 +387,23 @@ class _SetupState extends State<Setup> {
                         ),
                       ),
                       if (challenge == null) ...[
+                        for (final panel in [
+                          AccountPanel.forgot,
+                          AccountPanel.reset,
+                          AccountPanel.verify,
+                        ])
+                          TextButton(
+                            onPressed: () => panel.open(context, api),
+                            child: Text(panel.title(context)),
+                          ),
                         hook('GitHub', '/auth/github/login'),
                         hook('Cloudflare Access', '/cdn-cgi/access/login'),
                       ],
                     ],
+                    TextButton(
+                      onPressed: () => AccountPanel.setup.open(context, api),
+                      child: Text(AccountPanel.setup.title(context)),
+                    ),
                     if (busy) const LinearProgressIndicator(),
                     if (status != null)
                       Text(
@@ -501,6 +517,27 @@ class _ServerSettingsState extends State<ServerSettings> {
             context: context,
             builder: (_) => _ServerDialog(ops, section),
           ),
+        ),
+      ListTile(
+        title: Text(context.l10n.secretsSettings),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute<void>(
+            builder: (_) => SecretsSettings(RemoteControlClient(widget.api)),
+          ),
+        ),
+      ),
+      for (final panel in [
+        AccountPanel.setup,
+        AccountPanel.verify,
+        AccountPanel.preferences,
+        AccountPanel.admin,
+      ])
+        ListTile(
+          title: Text(panel.title(context)),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => panel.open(context, widget.api),
         ),
     ],
   );

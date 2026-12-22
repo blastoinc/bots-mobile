@@ -11,10 +11,15 @@ import 'editor.dart';
 import 'live_browser.dart';
 import 'localization.dart';
 import 'notifications.dart';
+import 'questions.dart';
+import 'shared_panel.dart';
+import 'shared_spaces.dart';
+import 'system_context.dart';
 import 'vcs.dart';
 import 'vcs_panel.dart';
 import 'vibe_sync.dart';
 import 'worker_info.dart';
+import 'worksheets.dart';
 
 class Workspace extends StatefulWidget {
   const Workspace(
@@ -37,6 +42,8 @@ class Workspace extends StatefulWidget {
 }
 
 class _WorkspaceState extends State<Workspace> {
+  late final contextClient = SystemContextClient(widget.api);
+  late final worksheets = WorksheetClient(widget.api);
   late final vibe = VibeSyncClient(widget.api);
   late final vcs = VcsClient(widget.api);
   late final store = Conversations(widget.prefs, widget.api);
@@ -184,6 +191,25 @@ class _WorkspaceState extends State<Workspace> {
     }
   }
 
+  final changingScope = <String>{};
+
+  Future<void> changeScope(Chat bot, bool enabled) async {
+    if (!store.owns(bot) || !changingScope.add(bot.id)) return;
+    update();
+    final scope = enabled ? 'system_wide' : 'workspace';
+    try {
+      await widget.api?.setBotScope(bot.id, scope);
+      if (!mounted) return;
+      store.find(bot.id)?.visibilityScope = scope;
+      store.save();
+    } catch (e) {
+      fail(e);
+    } finally {
+      changingScope.remove(bot.id);
+      update();
+    }
+  }
+
   Future<void> leave(bool logout) async {
     setState(() => leaving = true);
     try {
@@ -235,6 +261,7 @@ class _WorkspaceState extends State<Workspace> {
               .withValues(alpha: .08),
           leading: count(unread.conversation(c.id), Avatar(c)),
           title: Text(c.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+          subtitle: c.group ? null : scopeBadge(context, c.visibilityScope),
           onTap: () => open(c.id),
           trailing: IconButton(
             tooltip: c.pin
@@ -283,8 +310,8 @@ class _WorkspaceState extends State<Workspace> {
         children: [
           ListTile(
             leading: const Icon(Icons.bolt),
-            title: const Text(
-              'Blasto Bots',
+            title: Text(
+              context.l10n.appTitle,
               style: TextStyle(fontWeight: FontWeight.bold),
             ),
             subtitle: Text(
@@ -294,6 +321,21 @@ class _WorkspaceState extends State<Workspace> {
             ),
           ),
           const Divider(),
+          if (widget.api != null)
+            ListTile(
+              leading: const Icon(Icons.workspaces_outline),
+              title: Text(context.l10n.personalWorkspace),
+              subtitle: Text(context.l10n.sharedSpaces),
+              trailing: const Icon(Icons.swap_horiz),
+              onTap: () {
+                scaffold.currentState?.closeDrawer();
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => SharedSpacesPage(SpacesClient(widget.api!)),
+                  ),
+                );
+              },
+            ),
           section(context.l10n.pinned, store.chats.where((c) => c.pin)),
           section(context.l10n.bots, store.bots, group: false),
           section(
@@ -362,6 +404,23 @@ class _WorkspaceState extends State<Workspace> {
         trailing: Badge.count(count: unread.total),
         onTap: unread.clear,
       ),
+      ListTile(
+        title: Text(context.l10n.learnedContext),
+        onTap: () => openPanel(SystemContextPanel(contextClient)),
+      ),
+      ListTile(
+        title: Text(context.l10n.planningWorksheets),
+        onTap: () => openPanel(WorksheetsPanel(worksheets)),
+      ),
+      for (final bot in store.bots)
+        SwitchListTile(
+          title: Text(bot.name),
+          subtitle: Text(context.l10n.systemVisibility),
+          value: bot.visibilityScope == 'system_wide',
+          onChanged: store.owns(bot) && !changingScope.contains(bot.id)
+              ? (enabled) => changeScope(bot, enabled)
+              : null,
+        ),
       ?widget.serverSettings,
       if (widget.api != null)
         OutlinedButton(
@@ -377,12 +436,15 @@ class _WorkspaceState extends State<Workspace> {
       bot?.color ?? theme.colorScheme.secondary,
       theme.brightness == Brightness.dark,
     );
-    final replies = store
-        .history(chat.id)
-        .where((v) => v.parent == m.id)
-        .length;
+    final thread = store.history(chat.id).where((v) => v.parent == m.id);
+    final replies = thread.length;
+    final question = m.sender == 'You' ? null : m.question;
+    final response = question == null
+        ? null
+        : thread.where((v) => v.sender == 'You').firstOrNull;
     final n = unread.count((chat: chat.id, parent: m.id));
     return Align(
+      key: ValueKey(m.id),
       alignment: m.sender == 'You'
           ? Alignment.centerRight
           : Alignment.centerLeft,
@@ -411,10 +473,30 @@ class _WorkspaceState extends State<Workspace> {
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                Text(
-                  context.messageText(m, widget.api == null),
-                  style: TextStyle(color: colors.text),
-                ),
+                if (m.text.isNotEmpty && m.text != question?.question)
+                  Text(
+                    context.messageText(m, widget.api == null),
+                    style: TextStyle(color: colors.text),
+                  ),
+                if (question != null && response != null) ...[
+                  Text(context.l10n.sample(question.question)),
+                  Text(
+                    context.l10n.yourAnswer(response.text),
+                    style: theme.textTheme.labelLarge,
+                  ),
+                ] else if (question != null)
+                  QuestionCard(
+                    question,
+                    (text) => send(chat, m.id, text, null, null),
+                    key: ValueKey(m.id),
+                  ),
+                if (m.worksheetId != null)
+                  OutlinedButton(
+                    onPressed: () => openPanel(
+                      WorksheetsPanel(worksheets, id: m.worksheetId),
+                    ),
+                    child: Text(context.l10n.openWorksheet),
+                  ),
                 if (!root)
                   Padding(
                     padding: const EdgeInsets.only(top: 8, right: 8),
@@ -472,6 +554,7 @@ class _WorkspaceState extends State<Workspace> {
             widget.prefs,
             chat.id,
             items,
+            bot: chat.group ? null : chat,
             key: ValueKey(chat.id),
           ),
         if (thread != null)
@@ -516,29 +599,39 @@ class _WorkspaceState extends State<Workspace> {
         if (store.thinking.contains(chat.id) || sending.contains(chat.id))
           const LinearProgressIndicator(),
         Composer(widget.api, chat.group, (text, model, voice) async {
-          if (!sending.add(chat.id)) return false;
-          update();
-          try {
-            await store.send(
-              chat,
-              text,
-              thread,
-              model,
-              voice,
-              vibeProjectId: widget.prefs.getString(vibe.linkKey(chat.id)),
-            );
-            if (mounted) await refresh(chat.id);
-            return true;
-          } catch (e) {
-            fail(e);
-            return false;
-          } finally {
-            sending.remove(chat.id);
-            update();
-          }
+          return send(chat, thread, text, model, voice);
         }, key: ValueKey((chat.id, thread))),
       ],
     );
+  }
+
+  Future<bool> send(
+    Chat chat,
+    String? thread,
+    String text,
+    Model? model,
+    Model? voice,
+  ) async {
+    if (!sending.add(chat.id)) return false;
+    update();
+    try {
+      await store.send(
+        chat,
+        text,
+        thread,
+        model,
+        voice,
+        vibeProjectId: widget.prefs.getString(vibe.linkKey(chat.id)),
+      );
+      if (mounted) await refresh(chat.id);
+      return true;
+    } catch (e) {
+      fail(e);
+      return false;
+    } finally {
+      sending.remove(chat.id);
+      update();
+    }
   }
 
   void openPanel(Widget panel) {
@@ -603,7 +696,7 @@ class _WorkspaceState extends State<Workspace> {
                             child: Text(
                               settings
                                   ? context.l10n.settings
-                                  : chat?.name ?? 'Blasto Bots',
+                                  : chat?.name ?? context.l10n.appTitle,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: Theme.of(context).textTheme.titleMedium,
@@ -616,7 +709,7 @@ class _WorkspaceState extends State<Workspace> {
                             tooltip: context.l10n.liveBrowser,
                             icon: const Icon(Icons.language),
                             onPressed: () => openPanel(
-                              LiveBrowserPanel(LiveBrowserClient(widget.api)),
+                              LiveBrowserPanel(RemoteControlClient(widget.api)),
                             ),
                           ),
                           IconButton(

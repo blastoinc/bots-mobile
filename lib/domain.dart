@@ -9,6 +9,9 @@ import 'package:http/http.dart' as http;
 
 import 'core/i18n/languages.dart';
 
+part 'planning_models.dart';
+
+const apiVersion = '2026-12-22';
 const storage = FlutterSecureStorage();
 typedef Connect = void Function(Api?, bool);
 typedef Json = Map<String, dynamic>;
@@ -67,15 +70,38 @@ class Api {
     }
   }
 
-  Future<Json> call(String path, {Json? data, bool update = false}) async {
-    final req = http.Request(
-      data == null
-          ? 'GET'
-          : update
-          ? 'PUT'
-          : 'POST',
-      Uri.parse('$url/api/$path'),
-    )..followRedirects = false;
+  Future<void> delete(String path) async {
+    await _request(path, 'DELETE');
+  }
+
+  Future<void> setBotScope(String id, String scope) async {
+    await call(
+      'bots/${Uri.encodeComponent(id)}/scope',
+      method: 'PATCH',
+      data: {'visibility_scope': scope},
+    );
+  }
+
+  Future<Json> call(
+    String path, {
+    Json? data,
+    bool update = false,
+    String? method,
+  }) => _request(
+    path,
+    method ??
+        (data == null
+            ? 'GET'
+            : update
+            ? 'PUT'
+            : 'POST'),
+    data,
+  );
+
+  Future<Json> _request(String path, String method, [Json? data]) async {
+    final req = http.Request(method, Uri.parse('$url/api/$path'))
+      ..followRedirects = false
+      ..headers['X-API-Version'] = apiVersion;
     req.headers['Accept-Language'] =
         language?.call() ??
         deviceLanguage(
@@ -195,6 +221,10 @@ class Chat {
     this.id,
     this.name,
     this.role, {
+    this.visibilityScope = 'workspace',
+    this.workspaceId = 'default',
+    this.ownerUserId,
+    this.isOwner,
     this.instructions = '',
     this.members,
     this.pin = false,
@@ -203,6 +233,10 @@ class Chat {
     this.tint,
   });
   final String id, name, role, instructions, prompt;
+  String visibilityScope;
+  final String workspaceId;
+  final String? ownerUserId;
+  final bool? isOwner;
   final List<String>? members;
   bool pin;
   final Uint8List? bytes;
@@ -211,6 +245,13 @@ class Chat {
   Color get color =>
       tint ?? seed(prompt.isEmpty ? '$name$instructions' : prompt);
   Json get json => {
+    ...editData,
+    if (!group) 'visibility_scope': visibilityScope,
+    'workspace_id': workspaceId,
+    'owner_user_id': ?ownerUserId,
+    'is_owner': ?isOwner,
+  };
+  Json get editData => {
     'id': id,
     'name': name,
     'role': role,
@@ -226,6 +267,12 @@ class Chat {
     j['id'],
     j['name'],
     j['role'] ?? j['description'] ?? '',
+    visibilityScope: j['visibility_scope'] == 'system_wide'
+        ? 'system_wide'
+        : 'workspace',
+    workspaceId: j['workspace_id'] ?? 'default',
+    ownerUserId: j['owner_user_id'] ?? j['user_id'],
+    isOwner: j['is_owner'],
     instructions: j['system_instructions'] ?? '',
     members: (j['members'] as List?)?.cast<String>(),
     pin: j['pin'] ?? false,
@@ -236,19 +283,49 @@ class Chat {
 }
 
 class Message {
-  Message(this.id, this.sender, this.text, [this.parent]);
+  Message(
+    this.id,
+    this.sender,
+    this.text, [
+    this.parent,
+    this.question,
+    this.worksheetId,
+  ]);
   final String id, sender, text;
-  final String? parent;
+  final String? parent, worksheetId;
+  final StructuredQuestion? question;
   Json get json => {
     'id': id,
     'sender': sender,
     'text': text,
     'parent_id': parent,
+    'question': ?question?.json,
+    'worksheet_id': ?worksheetId,
   };
-  factory Message.read(Json j) => Message(
-    j['id'],
-    j['sender_type'] == 'user' ? 'You' : j['sender'],
-    j['text'],
-    j['parent_id'],
-  );
+  factory Message.read(Json j) {
+    final human = j['human_question'];
+    final raw =
+        (human is String || human is Json ? human : null) ??
+        j['question'] ??
+        (human == true ||
+                j['kind'] == 'human_question' ||
+                j['type'] == 'human_question' ||
+                j.containsKey('input_type')
+            ? j['prompt'] ?? j['text']
+            : null);
+    return Message(
+      j['id'],
+      j['sender_type'] == 'user' ? 'You' : j['sender'] ?? 'Blasto Bots',
+      j['text'] ?? '',
+      j['parent_id'],
+      raw == null
+          ? null
+          : StructuredQuestion.read(
+              raw is Json ? raw : {...j, 'question': raw},
+            ),
+      j['worksheet_id'] ??
+          (j['worksheet'] is Json ? j['worksheet']['id'] : null) ??
+          (j['kind'] == 'worksheet' ? j['id'] : null),
+    );
+  }
 }

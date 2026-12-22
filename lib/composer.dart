@@ -134,7 +134,13 @@ class _ComposerState extends State<Composer> {
             const SizedBox(width: 6),
             Expanded(
               child: Text(
-                '${selected == null ? "${context.l10n.auto} · " : ""}${active.name} · ${active.family} · ${context.l10n.label(active.speed)}',
+                context.l10n.modelDetails(
+                  selected == null
+                      ? context.l10n.detailPair(context.l10n.auto, active.name)
+                      : active.name,
+                  active.family,
+                  context.l10n.label(active.speed),
+                ),
                 style: Theme.of(context).textTheme.labelMedium,
               ),
             ),
