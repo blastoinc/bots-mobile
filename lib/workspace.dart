@@ -687,7 +687,7 @@ class _WorkspaceState extends State<Workspace> {
                             tooltip: 'Live Browser',
                             icon: const Icon(Icons.language),
                             onPressed: () => openPanel(
-                              LiveBrowserPanel(LiveBrowserClient(widget.api)),
+                              LiveBrowserPanel(RemoteControlClient(widget.api)),
                             ),
                           ),
                           IconButton(

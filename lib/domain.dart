@@ -51,6 +51,10 @@ class Api {
   final http.Client? client;
   final String url;
   String session;
+  Future<void> delete(String path) async {
+    await _request(path, 'DELETE');
+  }
+
   Future<void> setBotScope(String id, String scope) async {
     await call(
       'bots/${Uri.encodeComponent(id)}/scope',
@@ -64,19 +68,16 @@ class Api {
     Json? data,
     bool update = false,
     String? method,
-  }) async {
-    final req =
-        http.Request(
-            method ??
-                (data == null
-                    ? 'GET'
-                    : update
-                    ? 'PUT'
-                    : 'POST'),
-            Uri.parse('$url/api/$path'),
-          )
-          ..followRedirects = false
-          ..headers['X-API-Version'] = apiVersion;
+  }) => _request(
+    path,
+    method ?? (data == null ? 'GET' : update ? 'PUT' : 'POST'),
+    data,
+  );
+
+  Future<Json> _request(String path, String method, [Json? data]) async {
+    final req = http.Request(method, Uri.parse('$url/api/$path'))
+      ..followRedirects = false
+      ..headers['X-API-Version'] = apiVersion;
     if (session.isNotEmpty) {
       req.headers[session.startsWith('Bearer ') ? 'Authorization' : 'Cookie'] =
           session;
