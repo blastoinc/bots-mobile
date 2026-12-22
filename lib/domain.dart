@@ -8,6 +8,9 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
+part 'planning_models.dart';
+
+const apiVersion = '2026-12-22';
 const storage = FlutterSecureStorage();
 typedef Connect = void Function(Api?, bool);
 typedef Json = Map<String, dynamic>;
@@ -48,15 +51,24 @@ class Api {
   final http.Client? client;
   final String url;
   String session;
-  Future<Json> call(String path, {Json? data, bool update = false}) async {
-    final req = http.Request(
-      data == null
-          ? 'GET'
-          : update
-          ? 'PUT'
-          : 'POST',
-      Uri.parse('$url/api/$path'),
-    )..followRedirects = false;
+  Future<Json> call(
+    String path, {
+    Json? data,
+    bool update = false,
+    String? method,
+  }) async {
+    final req =
+        http.Request(
+            method ??
+                (data == null
+                    ? 'GET'
+                    : update
+                    ? 'PUT'
+                    : 'POST'),
+            Uri.parse('$url/api/$path'),
+          )
+          ..followRedirects = false
+          ..headers['X-API-Version'] = apiVersion;
     if (session.isNotEmpty) {
       req.headers[session.startsWith('Bearer ') ? 'Authorization' : 'Cookie'] =
           session;
@@ -200,19 +212,49 @@ class Chat {
 }
 
 class Message {
-  Message(this.id, this.sender, this.text, [this.parent]);
+  Message(
+    this.id,
+    this.sender,
+    this.text, [
+    this.parent,
+    this.question,
+    this.worksheetId,
+  ]);
   final String id, sender, text;
-  final String? parent;
+  final String? parent, worksheetId;
+  final StructuredQuestion? question;
   Json get json => {
     'id': id,
     'sender': sender,
     'text': text,
     'parent_id': parent,
+    'question': ?question?.json,
+    'worksheet_id': ?worksheetId,
   };
-  factory Message.read(Json j) => Message(
-    j['id'],
-    j['sender_type'] == 'user' ? 'You' : j['sender'],
-    j['text'],
-    j['parent_id'],
-  );
+  factory Message.read(Json j) {
+    final human = j['human_question'];
+    final raw =
+        (human is String || human is Json ? human : null) ??
+        j['question'] ??
+        (human == true ||
+                j['kind'] == 'human_question' ||
+                j['type'] == 'human_question' ||
+                j.containsKey('input_type')
+            ? j['prompt'] ?? j['text']
+            : null);
+    return Message(
+      j['id'],
+      j['sender_type'] == 'user' ? 'You' : j['sender'] ?? 'Blasto Bots',
+      j['text'] ?? '',
+      j['parent_id'],
+      raw == null
+          ? null
+          : StructuredQuestion.read(
+              raw is Json ? raw : {...j, 'question': raw},
+            ),
+      j['worksheet_id'] ??
+          (j['worksheet'] is Json ? j['worksheet']['id'] : null) ??
+          (j['kind'] == 'worksheet' ? j['id'] : null),
+    );
+  }
 }

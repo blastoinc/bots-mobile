@@ -41,6 +41,23 @@ class Conversations {
         ];
       }
       if (local.isEmpty) {
+        history('nova').add(
+          Message(
+            'style',
+            'Nova',
+            '',
+            null,
+            StructuredQuestion.read({
+              'question': 'Which writing style should I use?',
+              'input_type': 'select',
+              'allow_custom': true,
+              'options': [
+                {'value': 'concise', 'label': 'Concise', 'recommended': true},
+                {'value': 'detailed', 'label': 'Detailed'},
+              ],
+            }),
+          ),
+        );
         history('atlas').add(
           Message('hello', 'Atlas', 'What would you like to explore today?'),
         );
@@ -111,7 +128,9 @@ class Conversations {
         parents[m.id] = p;
         changed = true;
       }
-      history.add(Message(m.id, m.sender, m.text, p));
+      history.add(
+        Message(m.id, m.sender, m.text, p, m.question, m.worksheetId),
+      );
     }
     messages[chat] = history;
     if (changed) save();
