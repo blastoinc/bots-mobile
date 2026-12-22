@@ -84,6 +84,66 @@ void main() {
     },
   );
 
+  test('Spanish UI, Help and voice prompts use formal usted', () {
+    final informal = RegExp(
+      r'(?:(?<![\p{L}\p{N}_])(?:'
+      r'tú|tu|tus|ti|contigo|tuy[oa]s?|te|puedes|quieres|tienes|decides|'
+      r'necesitas|debes|sabes|haces|eliges|cambias|cambiáis|digas|puedas|quieras|'
+      r'tengas|hagas|necesites|suscribes|podrías|estés|salgas|alojas|'
+      r'inténtalo|pruébalo|guárdalo|dale|mantén|haz|pon|di|'
+      // Require a command context for words that also serve as nouns.
+      r'(?:prueba|descarga|consulta)\s+(?:el|la|los|las|un|una|su|sus|otro|otra|Blasto))|'
+      r'(?:^|[.!?·:,]\s+|¡)(?:prueba a|empieza|comienza|crea|elige|configura|'
+      r'contacta|instala|ingresa|'
+      r'abre|selecciona|escribe|revisa|guarda|pulsa|usa|vuelve|lee|descubre|'
+      r'conoce|conecta|cambia|añade|agrega|envía|ejecuta|conserva|toma|'
+      r'observa|termina|ahorra|inicia|introduce|comprueba|pega|actualiza|'
+      r'toca|busca|pide|solicita|invita|asigna|vincula|investiga|habla|'
+      r'pregunta sobre|pregunta cómo|espera un|activa el|activa la|'
+      r'reconoce comandos|compara|devuelve|omite|oculta)'
+      r')(?![\p{L}\p{N}_])',
+      caseSensitive: false,
+      unicode: true,
+      multiLine: true,
+    );
+    void check(String source, String value) {
+      expect(value, isNot(matches(informal)), reason: source);
+      if (value != '—' && value != '{label} · —') {
+        expect(value, isNot(contains('—')), reason: source);
+      }
+    }
+
+    // The six offline articles and the Help Assistant live in the ARB.
+    catalog('es').forEach((key, value) {
+      if (!key.startsWith('@')) check('app_es.arb: $key', value);
+    });
+    final guide = File('docs/CAR_VOICE.md');
+    for (final line in guide.readAsLinesSync()) {
+      if (line.startsWith('| ')) check(guide.path, line.split('|')[2].trim());
+    }
+
+    // Only read translated values and Spanish branches, skipping English
+    // keys, identifiers and the other side of each fallback.
+    final translation = RegExp(r'=\s*"((?:[^"\\]|\\.)*)"\s*;');
+    final branch = RegExp(
+      r'''(?:\b(?:es|isSpanish|spanish)\s*\?|if\s*\(\s*(?:es|isSpanish|spanish)\s*\)|'''
+      r'''['"]es['"]\s*(?:\?|:|=>))\s*(['"])((?:\\.|(?!\1)[^\\\n])*)\1''',
+    );
+    for (final file in [
+      ...sources,
+      for (final root in ['ios/Runner', 'android/app/src/main'])
+        ...Directory(root).listSync(recursive: true).whereType<File>(),
+    ]) {
+      final path = file.path;
+      final strings = path.contains('/es.lproj/') && path.endsWith('.strings');
+      if (!strings && !RegExp(r'\.(dart|swift|kt)$').hasMatch(path)) continue;
+      final pattern = strings ? translation : branch;
+      for (final match in pattern.allMatches(file.readAsStringSync())) {
+        check(path, match[strings ? 1 : 2]!);
+      }
+    }
+  });
+
   test('UI uses the shared formatter and never hardcodes English dates', () {
     final forbidden = RegExp(
       r'''\bDateFormat\b|toLocale(?:Date|Time)?String\(\s*['"]en[-_]US|'''
@@ -206,7 +266,7 @@ void main() {
     SharedPreferences.setMockInitialValues({'preview': true});
     await t.pumpWidget(Bots(await SharedPreferences.getInstance()));
     await t.pumpAndSettle();
-    expect(find.text('¿Qué te gustaría explorar hoy?'), findsOneWidget);
+    expect(find.text('¿Qué le gustaría explorar hoy?'), findsOneWidget);
     expect(find.byTooltip('Enviar'), findsOneWidget);
   });
 

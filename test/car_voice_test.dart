@@ -99,7 +99,7 @@ void main() {
     voice.addListener(() => states.add(voice.state));
     voice.language('es');
     transcripts.add('Preguntar a mi bot cómo va');
-    expect(await voice.run('listen'), contains('escuchó'));
+    expect(await voice.run('listen'), 'Demo. Atlas escuchó su pregunta.');
     expect(states, containsAllInOrder([
       CarVoiceState.speaking,
       CarVoiceState.listening,
@@ -107,7 +107,7 @@ void main() {
       CarVoiceState.speaking,
       CarVoiceState.idle,
     ]));
-    expect(speech.first, '¿Qué necesitas?');
+    expect(speech.first, '¿Qué necesita?');
   });
 
   test('only a fresh spoken confirmation submits the matching approval token', () async {
@@ -169,6 +169,7 @@ void main() {
     voice.language('es');
     transcripts.addAll(['confirmar', 'no', 'Confirmar.']);
     await voice.run('Pausar bot');
+    expect(speech.first, 'Demo · ¿Pausar Atlas? Diga confirmar para continuar.');
     expect(await voice.run('status'), contains('en pausa'));
     expect(await voice.run('resume'), 'Cancelado.');
     expect(await voice.run('status'), contains('en pausa'));
