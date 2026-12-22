@@ -1,18 +1,39 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import 'domain.dart';
+import 'localization.dart';
 import 'shared_spaces.dart';
 
-String scopeLabel(String scope) => switch (scope) {
-  'system_wide' => 'System-Wide',
-  'shared' => 'Shared',
-  _ => 'Workspace',
+String scopeLabel(BuildContext context, String scope) => switch (scope) {
+  'system_wide' => context.l10n.systemWide,
+  'shared' => context.l10n.shared,
+  _ => context.l10n.workspaceScope,
 };
 
-Widget scopeBadge(String scope) => Align(
-  alignment: Alignment.centerLeft,
-  child: Badge(label: Text(scopeLabel(scope))),
-);
+Widget scopeBadge(BuildContext context, String scope) {
+  final theme = Theme.of(context);
+  return Align(
+    alignment: AlignmentDirectional.centerStart,
+    child: DecoratedBox(
+      decoration: ShapeDecoration(
+        color: theme.colorScheme.error,
+        shape: const StadiumBorder(),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        child: Text(
+          scopeLabel(context, scope),
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: theme.colorScheme.onError,
+          ),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ),
+    ),
+  );
+}
 
 Future<void> _open(BuildContext context, Widget page) =>
     Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => page));
@@ -31,13 +52,13 @@ Future<String?> _input(BuildContext context, String title, String label) {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text(context.l10n.cancel),
         ),
         FilledButton(
           onPressed: () {
             if (value.isNotEmpty) Navigator.pop(context, value);
           },
-          child: const Text('Continue'),
+          child: Text(context.l10n.continueLabel),
         ),
       ],
     ),
@@ -87,7 +108,9 @@ class _FeedPageState<T> extends State<FeedPage<T>> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              e is FormatException ? e.message : 'Request failed. Try again.',
+              e is ApiException
+                  ? context.l10n.httpError(e.statusCode)
+                  : context.l10n.actionFailed,
             ),
           ),
         );
@@ -103,7 +126,7 @@ class _FeedPageState<T> extends State<FeedPage<T>> {
       title: Text(widget.title),
       actions: [
         IconButton(
-          tooltip: 'Refresh',
+          tooltip: context.l10n.refresh,
           onPressed: busy ? null : reload,
           icon: const Icon(Icons.refresh),
         ),
@@ -133,13 +156,13 @@ class _FeedPageState<T> extends State<FeedPage<T>> {
                     return Center(
                       child: TextButton(
                         onPressed: reload,
-                        child: const Text('Could not load data. Retry'),
+                        child: Text(context.l10n.loadFailed),
                       ),
                     );
                   }
                   final rows = snapshot.requireData;
                   if (rows.isEmpty) {
-                    return const Center(child: Text('Nothing here yet'));
+                    return Center(child: Text(context.l10n.emptyFeed));
                   }
                   return ListView.builder(
                     itemCount: rows.length,
@@ -162,29 +185,33 @@ class SharedSpacesPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => FeedPage<SharedSpace>(
-    'Shared Spaces',
+    context.l10n.sharedSpaces,
     client.spaces,
     (space, submit) => ListTile(
       leading: const Icon(Icons.groups_outlined),
       title: Text(space.name),
-      subtitle: scopeBadge(space.scope),
+      subtitle: scopeBadge(context, space.scope),
       trailing: const Icon(Icons.chevron_right),
       onTap: () => _open(context, _Thread(client, space)),
     ),
-    backLabel: 'Personal Workspace',
+    backLabel: context.l10n.personalWorkspace,
     header: (submit) => Wrap(
       children: [
         TextButton.icon(
           icon: const Icon(Icons.add),
-          label: const Text('New space'),
+          label: Text(context.l10n.newSpace),
           onPressed: () async {
-            final name = await _input(context, 'New shared space', 'Name');
+            final name = await _input(
+              context,
+              context.l10n.newSharedSpace,
+              context.l10n.nameLabel,
+            );
             if (name != null) await submit(() => client.createSpace(name));
           },
         ),
         TextButton.icon(
           icon: const Icon(Icons.folder_shared_outlined),
-          label: const Text('Project sharing'),
+          label: Text(context.l10n.projectSharing),
           onPressed: () => _open(context, _projects()),
         ),
       ],
@@ -193,42 +220,48 @@ class SharedSpacesPage extends StatelessWidget {
 
   Widget _projects() => Builder(
     builder: (context) => FeedPage<SharedProject>(
-      'Shared with me',
+      context.l10n.sharedWithMe,
       client.sharedProjects,
       (project, submit) => ListTile(
         title: Text(project.name),
-        subtitle: SelectableText('${project.id} · ${project.role}'),
+        subtitle: SelectableText(
+          context.l10n.detailPair(project.id, context.l10n.label(project.role)),
+        ),
       ),
       header: (_) => TextButton.icon(
         icon: const Icon(Icons.manage_accounts_outlined),
-        label: const Text('Manage my project shares'),
+        label: Text(context.l10n.manageProjects),
         onPressed: () async {
-          final id = await _input(context, 'Manage shares', 'Project ID');
+          final id = await _input(
+            context,
+            context.l10n.manageShares,
+            context.l10n.projectId,
+          );
           if (id == null || !context.mounted) return;
           await _open(
             context,
             Builder(
               builder: (context) => FeedPage<ProjectShare>(
-                'Shares · $id',
+                context.l10n.projectShares(id),
                 () => client.shares(id),
                 (share, submit) => ListTile(
                   title: Text(share.email ?? share.userId),
-                  subtitle: Text(share.role),
+                  subtitle: Text(context.l10n.label(share.role)),
                   trailing: IconButton(
                     icon: const Icon(Icons.person_remove_outlined),
-                    tooltip: 'Revoke access',
+                    tooltip: context.l10n.revokeAccess,
                     onPressed: () =>
                         submit(() => client.revokeShare(id, share.userId)),
                   ),
                 ),
                 header: (submit) => TextButton.icon(
                   icon: const Icon(Icons.person_add_outlined),
-                  label: const Text('Add viewer'),
+                  label: Text(context.l10n.addViewer),
                   onPressed: () async {
                     final user = await _input(
                       context,
-                      'Share project',
-                      'User ID',
+                      context.l10n.shareProject,
+                      context.l10n.userId,
                     );
                     if (user != null) {
                       await submit(() => client.shareProject(id, user));
@@ -244,9 +277,9 @@ class SharedSpacesPage extends StatelessWidget {
   );
 }
 
-Widget _identity(SpaceParticipant p) => Icon(
+Widget _identity(BuildContext context, SpaceParticipant p) => Icon(
   p.isBot ? Icons.smart_toy_outlined : Icons.person_outline,
-  semanticLabel: p.isBot ? 'Bot' : 'Human',
+  semanticLabel: p.isBot ? context.l10n.bot : context.l10n.human,
 );
 
 class _Thread extends StatefulWidget {
@@ -271,17 +304,22 @@ class _ThreadState extends State<_Thread> {
 
   Widget participants() => Builder(
     builder: (context) => FeedPage<SpaceParticipant>(
-      'Participants',
+      context.l10n.participants,
       () async =>
           (await client.spaces()).firstWhere((s) => s.id == id).participants,
       (p, submit) => ListTile(
-        leading: _identity(p),
+        leading: _identity(context, p),
         title: Text(p.displayName),
-        subtitle: Text("${p.isBot ? 'Bot' : 'Human'} · ${p.role}"),
+        subtitle: Text(
+          context.l10n.detailPair(
+            p.isBot ? context.l10n.bot : context.l10n.human,
+            context.l10n.label(p.role),
+          ),
+        ),
         trailing: p.role == 'owner'
             ? null
             : IconButton(
-                tooltip: 'Remove participant',
+                tooltip: context.l10n.removeParticipant,
                 icon: const Icon(Icons.remove_circle_outline),
                 onPressed: () =>
                     submit(() => client.removeParticipant(id, p.id)),
@@ -294,8 +332,8 @@ class _ThreadState extends State<_Thread> {
               onPressed: () async {
                 final value = await _input(
                   context,
-                  'Add participant',
-                  bot ? 'Bot ID' : 'Email',
+                  context.l10n.addParticipant,
+                  bot ? context.l10n.botId : context.l10n.email,
                 );
                 if (value != null) {
                   await submit(
@@ -307,7 +345,7 @@ class _ThreadState extends State<_Thread> {
                   );
                 }
               },
-              child: Text(bot ? 'Add bot' : 'Add human'),
+              child: Text(bot ? context.l10n.addBot : context.l10n.addHuman),
             ),
         ],
       ),
@@ -327,13 +365,13 @@ class _ThreadState extends State<_Thread> {
       return rows;
     },
     (m, submit) => ListTile(
-      leading: _identity(m.author),
+      leading: _identity(context, m.author),
       title: Text(m.author.displayName),
       subtitle: Text(m.content),
     ),
     header: (_) => ListTile(
-      title: const Text('Participants'),
-      subtitle: scopeBadge(widget.space.scope),
+      title: Text(context.l10n.participants),
+      subtitle: scopeBadge(context, widget.space.scope),
       trailing: const Icon(Icons.group_outlined),
       onTap: () => _open(context, participants()),
     ),
@@ -344,10 +382,10 @@ class _ThreadState extends State<_Thread> {
         minLines: 1,
         maxLines: 4,
         decoration: InputDecoration(
-          hintText: 'Message this space',
+          hintText: context.l10n.messageSpace,
           suffixIcon: IconButton(
             icon: const Icon(Icons.send),
-            tooltip: 'Send',
+            tooltip: context.l10n.send,
             onPressed: () {
               final content = draft.text.trim();
               if (content.isEmpty) return;

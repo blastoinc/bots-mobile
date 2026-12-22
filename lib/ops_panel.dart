@@ -1,6 +1,8 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import 'localization.dart';
+
 class OpsPanel extends StatelessWidget {
   const OpsPanel(this.title, this.refresh, this.children, {super.key});
   final String title;
@@ -14,7 +16,7 @@ class OpsPanel extends StatelessWidget {
       title: Text(title, style: Theme.of(context).textTheme.titleMedium),
       actions: [
         IconButton(
-          tooltip: 'Refresh',
+          tooltip: context.l10n.refresh,
           onPressed: refresh,
           icon: const Icon(Icons.refresh),
         ),

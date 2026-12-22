@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:bots_app/domain.dart';
+import 'package:bots_app/l10n/app_localizations.dart';
 import 'package:bots_app/setup_email.dart';
 import 'package:bots_app/setup_email_panel.dart';
 // ignore: deprecated_member_use
@@ -93,7 +94,10 @@ void main() {
 
   testWidgets('only optional email categories can be changed', (t) async {
     await t.pumpWidget(
-      MaterialApp(home: SetupEmailPanel(AccountPanel.preferences, api)),
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        home: SetupEmailPanel(AccountPanel.preferences, api),
+      ),
     );
     await t.pumpAndSettle();
     expect(find.text('Always enabled'), findsNWidgets(2));
@@ -125,7 +129,10 @@ void main() {
       MockClient((r) async => http.Response('', 404)),
     );
     await t.pumpWidget(
-      MaterialApp(home: SetupEmailPanel(AccountPanel.setup, older)),
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        home: SetupEmailPanel(AccountPanel.setup, older),
+      ),
     );
     await t.pumpAndSettle();
     expect(find.textContaining('unavailable on this server'), findsOneWidget);
@@ -138,7 +145,10 @@ void main() {
     t,
   ) async {
     await t.pumpWidget(
-      MaterialApp(home: SetupEmailPanel(AccountPanel.forgot, api)),
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        home: SetupEmailPanel(AccountPanel.forgot, api),
+      ),
     );
     await t.enterText(find.byType(TextField), 'me@example.com');
     await t.tap(find.text('Send reset email'));

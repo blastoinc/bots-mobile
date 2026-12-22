@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'domain.dart';
+import 'localization.dart';
 import 'ops_panel.dart';
 import 'questions.dart';
 
@@ -138,22 +139,22 @@ class _WorksheetsPanelState extends State<WorksheetsPanel> {
     final result = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('New release plan'),
+        title: Text(context.l10n.newReleasePlan),
         content: TextField(
           autofocus: true,
-          decoration: const InputDecoration(labelText: 'Worksheet title'),
+          decoration: InputDecoration(labelText: context.l10n.worksheetTitle),
           onChanged: (v) => title = v.trim(),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: Text(context.l10n.cancel),
           ),
           FilledButton(
             onPressed: () {
               if (title.isNotEmpty) Navigator.pop(context, title);
             },
-            child: const Text('Create'),
+            child: Text(context.l10n.create),
           ),
         ],
       ),
@@ -171,20 +172,20 @@ class _WorksheetsPanelState extends State<WorksheetsPanel> {
       );
     }
     return OpsPanel(
-      'Planning worksheets',
+      context.l10n.planningWorksheets,
       busy ? null : () => load(id: widget.id),
       [
         if (busy) const LinearProgressIndicator(),
-        if (failed) const Text('Could not load worksheets. Try refreshing.'),
+        if (failed) Text(context.l10n.worksheetError),
         if (widget.id == null) ...[
           FilledButton(
             onPressed: busy ? null : create,
-            child: const Text('New release plan'),
+            child: Text(context.l10n.newReleasePlan),
           ),
           for (final s in sheets)
             ListTile(
-              title: Text(s.title),
-              subtitle: Text(s.status),
+              title: Text(context.l10n.sample(s.title)),
+              subtitle: Text(context.l10n.label(s.status)),
               onTap: busy ? null : () => load(id: s.id),
             ),
         ],
@@ -241,6 +242,7 @@ class _WorksheetPanelState extends State<WorksheetPanel> {
   }
 
   Future<void> submit() async {
+    final strings = context.l10n;
     FocusScope.of(context).unfocus();
     setState(() => busy = true);
     try {
@@ -248,24 +250,25 @@ class _WorksheetPanelState extends State<WorksheetPanel> {
       sent = true;
       notice(
         widget.client.api == null
-            ? 'Submitted in local preview'
-            : 'Decisions submitted',
+            ? strings.submittedPreview
+            : strings.decisionsSubmitted,
       );
     } catch (_) {
-      notice('Could not submit decisions. Try again.');
+      notice(strings.submitError);
     } finally {
       if (mounted) setState(() => busy = false);
     }
   }
 
   Future<void> copy() async {
+    final strings = context.l10n;
     try {
       await Clipboard.setData(
         ClipboardData(text: exportWorksheetMarkdown(snapshot())),
       );
-      notice('Markdown copied');
+      notice(strings.markdownCopied);
     } catch (_) {
-      notice('Could not copy Markdown');
+      notice(strings.markdownError);
     }
   }
 
@@ -278,10 +281,10 @@ class _WorksheetPanelState extends State<WorksheetPanel> {
         leading: widget.onBack == null
             ? const CloseButton()
             : BackButton(onPressed: widget.onBack),
-        title: Text(sheet.title),
+        title: Text(context.l10n.sample(sheet.title)),
         actions: [
           IconButton(
-            tooltip: 'Copy Markdown',
+            tooltip: context.l10n.copyMarkdown,
             icon: const Icon(Icons.copy),
             onPressed: copy,
           ),
@@ -293,15 +296,17 @@ class _WorksheetPanelState extends State<WorksheetPanel> {
           padding: const EdgeInsets.all(8),
           child: FilledButton(
             onPressed: sent || busy || count == 0 ? null : submit,
-            child: Text(sent ? 'Submitted' : 'Submit & Apply Decisions'),
+            child: Text(
+              sent ? context.l10n.submitted : context.l10n.applyDecisions,
+            ),
           ),
         ),
       ),
       body: SafeArea(
         child: Column(
           children: [
-            if (widget.client.api == null) const Text('Local preview'),
-            Text('$count of $total answered'),
+            if (widget.client.api == null) Text(context.l10n.localPreview),
+            Text(context.l10n.answeredCount(count, total)),
             LinearProgressIndicator(value: total == 0 ? 0 : count / total),
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
@@ -313,7 +318,7 @@ class _WorksheetPanelState extends State<WorksheetPanel> {
                         keys[s.id]!.currentContext!,
                         duration: const Duration(milliseconds: 250),
                       ),
-                      child: Text(s.title),
+                      child: Text(context.l10n.sample(s.title)),
                     ),
                 ],
               ),
@@ -326,10 +331,11 @@ class _WorksheetPanelState extends State<WorksheetPanel> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      if (sheet.summary != null) Text(sheet.summary!),
+                      if (sheet.summary != null)
+                        Text(context.l10n.sample(sheet.summary!)),
                       for (final s in sheet.sections) ...[
                         Text(
-                          s.title,
+                          context.l10n.sample(s.title),
                           key: keys[s.id],
                           style: Theme.of(context).textTheme.headlineSmall,
                         ),
@@ -347,8 +353,8 @@ class _WorksheetPanelState extends State<WorksheetPanel> {
                                   ),
                                   if (!sent)
                                     TextFormField(
-                                      decoration: const InputDecoration(
-                                        labelText: 'Optional notes',
+                                      decoration: InputDecoration(
+                                        labelText: context.l10n.optionalNotes,
                                       ),
                                       maxLines: null,
                                       onChanged: (v) {

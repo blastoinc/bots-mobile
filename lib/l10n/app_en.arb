@@ -1,0 +1,803 @@
+{
+  "@@locale": "en",
+  "connectWorkspace": "Connect your workspace",
+  "signIn": "Sign in",
+  "enterUrl": "Enter the Cloudflare URL where you host Blasto Bots.",
+  "serverUrl": "Server URL",
+  "testConnection": "Test connection",
+  "tryPreview": "Try preview",
+  "authCode": "6-digit authenticator code",
+  "apiToken": "API token",
+  "username": "Username",
+  "password": "Password",
+  "usePassword": "Use password",
+  "useToken": "Use API token",
+  "verify": "Verify",
+  "connectionFailed": "Unable to connect. Check the server and try again.",
+  "connected": "Server connected",
+  "reachable": "Server reachable · Sign in required",
+  "tokenRequired": "A session token is required.",
+  "browserFailed": "Could not open browser",
+  "pasteToken": "Paste the token from your provider to continue.",
+  "recoveryRequested": "Recovery check requested",
+  "storageSaved": "Storage configuration saved",
+  "requestFailed": "Server request failed. Try again.",
+  "previewServer": "Local preview · No server changes",
+  "storageNotice": "These settings affect the server. Enter labels only. Keep credentials on the server.",
+  "requiredField": "Required",
+  "close": "Close",
+  "retry": "Retry",
+  "recover": "Run recovery check",
+  "saveConfig": "Save configuration",
+  "unreachable": "Could not reach server. Try again.",
+  "conversationUnavailable": "Conversation unavailable",
+  "unregisterFailed": "Server could not unregister this device. Remote alerts may continue.",
+  "newGroup": "New group",
+  "newBot": "New bot",
+  "thread": "Thread",
+  "localPreview": "Local preview",
+  "pinned": "Pinned",
+  "bots": "Bots",
+  "groups": "Groups",
+  "markRead": "Mark all read",
+  "settings": "Settings",
+  "server": "Server",
+  "switchServer": "Switch server",
+  "darkTheme": "Dark theme",
+  "pushNotifications": "Push notifications",
+  "previewUnavailable": "Unavailable in preview",
+  "register": "Request permission and register",
+  "signOut": "Sign out",
+  "reply": "Reply",
+  "back": "Back",
+  "closeThread": "Close thread",
+  "originalUnavailable": "Original message unavailable",
+  "menu": "Menu",
+  "liveBrowser": "Live Browser",
+  "workerInfo": "Worker System Info",
+  "vcs": "Source Control (VCS)",
+  "refresh": "Refresh",
+  "edit": "Edit",
+  "micPermission": "Microphone permission required",
+  "voiceUnavailable": "Voice input unavailable",
+  "voiceModel": "Voice model",
+  "model": "Model",
+  "messageMention": "Message or @mention",
+  "message": "Message",
+  "conversationMode": "Conversation mode",
+  "send": "Send",
+  "voicePreview": "Voice preview",
+  "transcribe": "Stop and transcribe",
+  "speak": "Speak",
+  "imageError": "Choose a readable image.",
+  "nameLabel": "Name",
+  "description": "Description",
+  "role": "Role",
+  "selectBots": "Select at least two bots",
+  "instructions": "System instructions",
+  "iconPrompt": "Icon prompt",
+  "chooseImage": "Choose image",
+  "cancel": "Cancel",
+  "save": "Save",
+  "browserError": "Could not verify browser state. Refresh to retry.",
+  "previewActions": "Preview · Actions stay on this device",
+  "noSession": "No active browser session",
+  "userControl": "You have control",
+  "aiControl": "AI controlling",
+  "returnControl": "Hand back to AI",
+  "takeControl": "Take control",
+  "tapFrame": "Tap the frame to interact",
+  "controlHint": "Take control to navigate, tap or type.",
+  "go": "Go",
+  "textLabel": "Text",
+  "disk": "Disk",
+  "workersError": "Could not load workers. Refresh to retry.",
+  "previewWorkers": "Preview · Sample worker data",
+  "noWorkers": "No workers found",
+  "vcsError": "Could not load source control. Check the repository and connection.",
+  "resultError": "Could not verify the result. Refresh before trying again.",
+  "strategy": "Merge strategy",
+  "confirmMerge": "Confirm Merge",
+  "reviewComments": "Review comments",
+  "resolved": "Resolved",
+  "unresolved": "Unresolved",
+  "merge": "Merge...",
+  "sourceControl": "Source Control",
+  "previewChanges": "Preview · Changes stay on this device",
+  "repository": "Repository",
+  "pipelines": "Actions / Pipelines",
+  "noRuns": "No recent runs",
+  "rerun": "Re-run",
+  "pullRequests": "Pull Requests",
+  "noPulls": "No pull requests",
+  "vibeError": "Vibe request failed. Try again.",
+  "titleLabel": "Title",
+  "enterTitle": "Enter a title",
+  "create": "Create",
+  "created": "Created in Vibe",
+  "retryProjects": "Retry loading Vibe projects",
+  "noProjects": "No Vibe projects available",
+  "linkProject": "Link Vibe project",
+  "unlinkProject": "Unlink Vibe project",
+  "unlinked": "Unlinked",
+  "synced": "Synced",
+  "linked": "Linked",
+  "createVibe": "Create in Vibe",
+  "contextSynced": "Context synced",
+  "syncContext": "Sync context",
+  "language": "Language",
+  "systemDefault": "System Default",
+  "english": "English",
+  "spanish": "Español",
+  "invalidUrl": "Enter a valid HTTPS server URL",
+  "httpError": "Server returned HTTP {code}",
+  "@httpError": {
+    "placeholders": {
+      "code": {
+        "type": "Object"
+      }
+    }
+  },
+  "changeServer": "Change server · {url}",
+  "@changeServer": {
+    "placeholders": {
+      "url": {
+        "type": "Object"
+      }
+    }
+  },
+  "securityKey": "Security key / Passkey ({method})",
+  "@securityKey": {
+    "placeholders": {
+      "method": {
+        "type": "Object"
+      }
+    }
+  },
+  "mode": "Mode",
+  "backend": "Backend",
+  "isolation": "Isolation",
+  "retentionLabel": "Retention label",
+  "fleet": "Fleet Health & Recovery",
+  "storageConfig": "Remote Server Storage Config",
+  "statusLabel": "Status · {status}",
+  "@statusLabel": {
+    "placeholders": {
+      "status": {
+        "type": "Object"
+      }
+    }
+  },
+  "healthyNodes": "Healthy nodes · {healthy}/{total}",
+  "@healthyNodes": {
+    "placeholders": {
+      "healthy": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "autoRecovery": "Auto-recovery · {status}",
+  "@autoRecovery": {
+    "placeholders": {
+      "status": {
+        "type": "Object"
+      }
+    }
+  },
+  "heartbeat": "Last heartbeat · {time}",
+  "@heartbeat": {
+    "placeholders": {
+      "time": {
+        "type": "Object"
+      }
+    }
+  },
+  "onLabel": "On",
+  "unknown": "Unknown",
+  "pin": "Pin {name}",
+  "@pin": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "unpin": "Unpin {name}",
+  "@unpin": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "you": "You",
+  "oneReply": "1 reply",
+  "replies": "{count} replies",
+  "@replies": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "workspaceError": "Could not load workspace. Check your server or sign in again. Retry",
+  "editGroup": "Edit Group",
+  "editBot": "Edit Bot",
+  "groupTitle": "New Group",
+  "botTitle": "New Bot",
+  "lastTap": "Last tap · {x}, {y}",
+  "@lastTap": {
+    "placeholders": {
+      "x": {
+        "type": "Object"
+      },
+      "y": {
+        "type": "Object"
+      }
+    }
+  },
+  "capacity": "{label} · {free} / {total} available",
+  "@capacity": {
+    "placeholders": {
+      "label": {
+        "type": "Object"
+      },
+      "free": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "uptime": "{os} / {arch} · Uptime {duration}",
+  "@uptime": {
+    "placeholders": {
+      "os": {
+        "type": "Object"
+      },
+      "arch": {
+        "type": "Object"
+      },
+      "duration": {
+        "type": "Object"
+      }
+    }
+  },
+  "cpu": "CPU {usage}% · {cores} cores · Load (1m) {load}",
+  "@cpu": {
+    "placeholders": {
+      "usage": {
+        "type": "Object"
+      },
+      "cores": {
+        "type": "Object"
+      },
+      "load": {
+        "type": "Object"
+      }
+    }
+  },
+  "mergeTitle": "Merge #{number}?",
+  "@mergeTitle": {
+    "placeholders": {
+      "number": {
+        "type": "Object"
+      }
+    }
+  },
+  "checks": "Checks: {status}",
+  "@checks": {
+    "placeholders": {
+      "status": {
+        "type": "Object"
+      }
+    }
+  },
+  "warning": "Warning: {count} unresolved review comments",
+  "@warning": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "oneWarning": "Warning: 1 unresolved review comment",
+  "reviewSummary": "{done} resolved · {pending} unresolved",
+  "@reviewSummary": {
+    "placeholders": {
+      "done": {
+        "type": "Object"
+      },
+      "pending": {
+        "type": "Object"
+      }
+    }
+  },
+  "previewResult": "Preview · {result}",
+  "@previewResult": {
+    "placeholders": {
+      "result": {
+        "type": "Object"
+      }
+    }
+  },
+  "createIn": "Create in {project}",
+  "@createIn": {
+    "placeholders": {
+      "project": {
+        "type": "Object"
+      }
+    }
+  },
+  "received": "Preview · I received “{text}”",
+  "@received": {
+    "placeholders": {
+      "text": {
+        "type": "Object"
+      }
+    }
+  },
+  "auto": "Auto",
+  "upload": "Upload",
+  "prompt": "Prompt",
+  "balanced": "Balanced",
+  "deep": "Deep",
+  "fast": "Fast",
+  "realtime": "Realtime",
+  "healthy": "Healthy",
+  "offLabel": "Off",
+  "registered": "Registered",
+  "notificationsUnavailable": "Notifications unavailable",
+  "firebaseUnavailable": "Firebase unavailable",
+  "permissionDenied": "Permission denied",
+  "tokenUnavailable": "Device token unavailable",
+  "registrationFailed": "Could not update registration. Try again.",
+  "online": "online",
+  "busy": "busy",
+  "offline": "offline",
+  "unknownStatus": "unknown",
+  "active": "active",
+  "queued": "queued",
+  "passed": "passed",
+  "failed": "failed",
+  "running": "running",
+  "open": "open",
+  "draft": "draft",
+  "merged": "merged",
+  "closed": "closed",
+  "squash": "Squash",
+  "mergeCommit": "Merge commit",
+  "rebase": "Rebase",
+  "worker": "Worker",
+  "previewWorker": "Preview worker",
+  "example": "Example page",
+  "preview": "Preview",
+  "tests": "Tests",
+  "buildRun": "Build",
+  "limitRetries": "Limit retry attempts",
+  "offlineCache": "Add offline cache",
+  "setupGuide": "Update setup guide",
+  "timeouts": "Can we cover timeouts?",
+  "backoff": "Thanks for adding backoff.",
+  "research": "Research and planning",
+  "writing": "Writing and ideas",
+  "creative": "Creative team",
+  "welcome": "What would you like to explore today?",
+  "managed": "managed",
+  "workspaceLabel": "workspace",
+  "retentionExample": "30 days",
+  "remoteChanged": "The remote view changed. Reopen Passwords & Secrets.",
+  "fillError": "Could not fill. Check control and try again.",
+  "passwordsSecrets": "Passwords & Secrets",
+  "searchLogins": "Search logins",
+  "coreSecrets": "Core Secrets",
+  "onePassword": "1Password",
+  "fillUser": "Fill User",
+  "fillPassword": "Fill Password",
+  "fillBoth": "Fill Both",
+  "fillTotp": "Fill TOTP",
+  "metadataError": "Unable to update metadata.",
+  "secretsSettings": "1Password & Core Secrets",
+  "onePasswordError": "1Password status unavailable",
+  "metadataNotice": "Enter metadata only. Keep passwords and codes on the server.",
+  "loginLabel": "Login label",
+  "addMetadata": "Add metadata",
+  "coreSecretsError": "Core Secrets unavailable",
+  "noLogins": "No saved logins",
+  "deleteMetadata": "Delete metadata",
+  "deleteLabel": "Delete",
+  "approve": "Approve",
+  "takeOver": "Take Over",
+  "noWindows": "No open windows",
+  "pointerError": "Pointer unavailable. Refresh to retry.",
+  "remoteComputer": "Remote Computer & Browser",
+  "paused": "Paused",
+  "remoteUserControl": "You Have Control",
+  "remoteAiControl": "AI Controlling",
+  "handBack": "Hand Back to AI",
+  "pauseAi": "Pause AI",
+  "fullDesktop": "Full Desktop",
+  "browser": "Browser",
+  "windowPicker": "Window Picker",
+  "securityKeyError": "Security key prompts unavailable",
+  "fit": "Fit",
+  "actualSize": "100%",
+  "zoomOut": "Zoom out",
+  "zoomIn": "Zoom in",
+  "virtualKeyboard": "Virtual Keyboard",
+  "trackpadMode": "Trackpad Mouse Mode",
+  "directTap": "Direct Tap",
+  "leftClick": "Left Click",
+  "rightClick": "Right Click",
+  "doubleClick": "Double Click",
+  "scrollUp": "Scroll Up",
+  "scrollDown": "Scroll Down",
+  "drag": "Drag",
+  "urlLabel": "URL",
+  "chooseOption": "Choose an option",
+  "customAnswer": "Custom answer",
+  "answer": "Answer",
+  "submitted": "Submitted",
+  "submit": "Submit",
+  "guidedSetup": "Guided setup",
+  "forgotPassword": "Forgot password",
+  "resetPassword": "Reset password",
+  "verifyEmail": "Verify email",
+  "emailPreferences": "Email notification preferences",
+  "emailAdmin": "Cloudflare Email · Admin",
+  "signInEmail": "Sign in to load live settings and send email.",
+  "featureUnavailable": "This feature is unavailable on this server.",
+  "permissionRequired": "Sign in with an account that has permission for this action.",
+  "checkToken": "Check your details or request a fresh token.",
+  "rateLimited": "Too many requests. Try again later.",
+  "serverFailure": "The server could not complete this request. Try again later.",
+  "incompatibleData": "This server did not return compatible data.",
+  "connectionError": "Unable to complete this request. Check your connection and try again.",
+  "checkFields": "Check the required fields and try again.",
+  "requestDeclined": "Request declined. Check your details and try again.",
+  "recipientEmail": "Recipient email",
+  "sendTestEmail": "Send test email",
+  "testRequested": "Test requested. Check the recipient inbox.",
+  "setupChecklist": "Setup checklist · live progress unavailable",
+  "dismissed": "Walkthrough dismissed.",
+  "reopenGuide": "Reopen walkthrough",
+  "dismissGuide": "Dismiss walkthrough",
+  "progressSaved": "Progress saved.",
+  "emailAddress": "Email address",
+  "sendResetEmail": "Send reset email",
+  "resetSent": "If the account exists, check your inbox for a reset token.",
+  "resetToken": "Reset token",
+  "newPassword": "New password",
+  "passwordReset": "Password reset. Sign in with your new password.",
+  "requestVerification": "Request verification email",
+  "verificationSent": "Check your inbox for a verification token.",
+  "verificationToken": "Verification token",
+  "confirmEmail": "Confirm email",
+  "emailVerified": "Email verified.",
+  "alwaysEnabled": "Always enabled",
+  "savePreferences": "Save preferences",
+  "preferencesSaved": "Preferences saved.",
+  "yes": "Yes",
+  "no": "No",
+  "notifications": "Notifications",
+  "systemWide": "System-Wide",
+  "shared": "Shared",
+  "workspaceScope": "Workspace",
+  "continueLabel": "Continue",
+  "actionFailed": "Request failed. Try again.",
+  "loadFailed": "Could not load data. Retry",
+  "emptyFeed": "Nothing here yet",
+  "sharedSpaces": "Shared Spaces",
+  "personalWorkspace": "Personal Workspace",
+  "newSpace": "New space",
+  "newSharedSpace": "New shared space",
+  "projectSharing": "Project sharing",
+  "sharedWithMe": "Shared with me",
+  "manageProjects": "Manage my project shares",
+  "manageShares": "Manage shares",
+  "projectId": "Project ID",
+  "revokeAccess": "Revoke access",
+  "addViewer": "Add viewer",
+  "shareProject": "Share project",
+  "userId": "User ID",
+  "bot": "Bot",
+  "human": "Human",
+  "participants": "Participants",
+  "removeParticipant": "Remove participant",
+  "addParticipant": "Add participant",
+  "botId": "Bot ID",
+  "email": "Email",
+  "addBot": "Add bot",
+  "addHuman": "Add human",
+  "messageSpace": "Message this space",
+  "contextError": "Could not update context. Try again.",
+  "addContext": "Add context",
+  "editContext": "Edit context",
+  "content": "Content",
+  "peerUrls": "Peer URLs",
+  "learnedContext": "System-Wide Learned Context",
+  "sessionPreview": "Local preview · Changes last for this session.",
+  "autoLearn": "Auto-learn",
+  "previewNoData": "Preview only · No data sent",
+  "syncRequested": "Sync requested",
+  "syncNow": "Sync now",
+  "searchContext": "Search context",
+  "includeForgotten": "Include forgotten",
+  "noEntries": "No matching entries",
+  "forgotten": "Forgotten",
+  "unpinLabel": "Unpin",
+  "pinLabel": "Pin",
+  "forget": "Forget",
+  "restore": "Restore",
+  "vibeActivity": "Blasto Vibe bot activity",
+  "activity": "Activity",
+  "markItem": "Mark item",
+  "itemReference": "Item reference",
+  "markLabel": "Mark label",
+  "post": "Post",
+  "marked": "Marked",
+  "newReleasePlan": "New release plan",
+  "worksheetTitle": "Worksheet title",
+  "planningWorksheets": "Planning worksheets",
+  "worksheetError": "Could not load worksheets. Try refreshing.",
+  "submittedPreview": "Submitted in local preview",
+  "decisionsSubmitted": "Decisions submitted",
+  "submitError": "Could not submit decisions. Try again.",
+  "markdownCopied": "Markdown copied",
+  "markdownError": "Could not copy Markdown",
+  "copyMarkdown": "Copy Markdown",
+  "applyDecisions": "Submit & Apply Decisions",
+  "optionalNotes": "Optional notes",
+  "systemVisibility": "System-Wide visibility",
+  "openWorksheet": "Open worksheet",
+  "allCategories": "All categories",
+  "sourceUnavailable": "{name} unavailable",
+  "@sourceUnavailable": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "noMatches": "No matches in {name}",
+  "@noMatches": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "confirmDelete": "Delete {title}?",
+  "@confirmDelete": {
+    "placeholders": {
+      "title": {
+        "type": "Object"
+      }
+    }
+  },
+  "securityKeyPrompt": "Security Key · {operation}",
+  "@securityKeyPrompt": {
+    "placeholders": {
+      "operation": {
+        "type": "Object"
+      }
+    }
+  },
+  "recommendedOption": "{option} · Recommended",
+  "@recommendedOption": {
+    "placeholders": {
+      "option": {
+        "type": "Object"
+      }
+    }
+  },
+  "configured": "Configured · {value}",
+  "@configured": {
+    "placeholders": {
+      "value": {
+        "type": "Object"
+      }
+    }
+  },
+  "sendingEnabled": "Sending enabled · {value}",
+  "@sendingEnabled": {
+    "placeholders": {
+      "value": {
+        "type": "Object"
+      }
+    }
+  },
+  "emailFrom": "From · {address}",
+  "@emailFrom": {
+    "placeholders": {
+      "address": {
+        "type": "Object"
+      }
+    }
+  },
+  "projectShares": "Shares · {id}",
+  "@projectShares": {
+    "placeholders": {
+      "id": {
+        "type": "Object"
+      }
+    }
+  },
+  "postAs": "Post as {name}",
+  "@postAs": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "postActivity": "Post activity as {name}",
+  "@postActivity": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "answeredCount": "{count} of {total} answered",
+  "@answeredCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "yourAnswer": "Your answer · {answer}",
+  "@yourAnswer": {
+    "placeholders": {
+      "answer": {
+        "type": "Object"
+      }
+    }
+  },
+  "vibeProject": "Blasto Vibe · {name}",
+  "@vibeProject": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "appTitle": "Blasto Bots",
+  "keyRegister": "Register",
+  "keySignIn": "Sign In",
+  "connectedStatus": "Connected",
+  "disconnectedStatus": "Disconnected",
+  "completeStatus": "complete",
+  "pendingStatus": "pending",
+  "optionalStatus": "optional",
+  "mentions": "Mentions",
+  "security": "Security",
+  "passwordResetCategory": "Password reset",
+  "ownerRole": "owner",
+  "viewerRole": "viewer",
+  "editorRole": "editor",
+  "memberRole": "member",
+  "backgroundCategory": "background",
+  "interestCategory": "interest",
+  "preferenceCategory": "preference",
+  "conventionCategory": "convention",
+  "learningCategory": "project learning",
+  "goalCategory": "goal",
+  "submittedStatus": "submitted",
+  "appliedStatus": "applied",
+  "arrowLeft": "ArrowLeft",
+  "arrowRight": "ArrowRight",
+  "arrowDown": "ArrowDown",
+  "arrowUp": "ArrowUp",
+  "enterKey": "Enter",
+  "connectBots": "Connect Blasto Bots",
+  "testBots": "Test your Blasto Bots HTTPS address.",
+  "pairCore": "Pair Blasto Core",
+  "askAdmin": "Ask an administrator to link the workspace to Blasto Core.",
+  "workspaceCredentials": "Use your workspace credentials or API token.",
+  "requestToken": "Request a verification token and confirm your address.",
+  "chooseNotifications": "Choose notifications",
+  "reviewCategories": "Review email categories in Settings.",
+  "linkBlastoVibe": "Link Blasto Vibe",
+  "selectProject": "Select a project in a conversation.",
+  "styleQuestion": "Which writing style should I use?",
+  "concise": "Concise",
+  "detailed": "Detailed",
+  "conciseUpdates": "Prefer concise project updates.",
+  "releasePlan": "Release plan",
+  "releaseSummary": "Choose a scope and decide how to validate the first release.",
+  "scopeHeading": "Scope",
+  "buildFirst": "What should we build first?",
+  "pilot": "Pilot",
+  "fullRelease": "Full release",
+  "validation": "Validation",
+  "whichChecks": "Which checks should we run?",
+  "automatedTests": "Automated tests",
+  "peerReview": "Peer review",
+  "measureSuccess": "How will we measure success?",
+  "detailPair": "{first} · {second}",
+  "@detailPair": {
+    "placeholders": {
+      "first": {
+        "type": "Object"
+      },
+      "second": {
+        "type": "Object"
+      }
+    }
+  },
+  "twoLines": "{first}\n{second}",
+  "@twoLines": {
+    "placeholders": {
+      "first": {
+        "type": "Object"
+      },
+      "second": {
+        "type": "Object"
+      }
+    }
+  },
+  "spaceSeparated": "{first} {second}",
+  "@spaceSeparated": {
+    "placeholders": {
+      "first": {
+        "type": "Object"
+      },
+      "second": {
+        "type": "Object"
+      }
+    }
+  },
+  "branches": "{source} → {target}",
+  "@branches": {
+    "placeholders": {
+      "source": {
+        "type": "Object"
+      },
+      "target": {
+        "type": "Object"
+      }
+    }
+  },
+  "pullHeading": "#{number} · {title}",
+  "@pullHeading": {
+    "placeholders": {
+      "number": {
+        "type": "Object"
+      },
+      "title": {
+        "type": "Object"
+      }
+    }
+  },
+  "missingValue": "{label} · —",
+  "@missingValue": {
+    "placeholders": {
+      "label": {
+        "type": "Object"
+      }
+    }
+  },
+  "modelDetails": "{model} · {family} · {speed}",
+  "@modelDetails": {
+    "placeholders": {
+      "model": {
+        "type": "Object"
+      },
+      "family": {
+        "type": "Object"
+      },
+      "speed": {
+        "type": "Object"
+      }
+    }
+  }
+}

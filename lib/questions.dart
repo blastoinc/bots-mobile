@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 
 import 'domain.dart';
+import 'localization.dart';
 
 class QuestionField extends StatefulWidget {
   const QuestionField(this.question, this.value, this.onChanged, {super.key});
@@ -37,8 +38,9 @@ class _QuestionFieldState extends State<QuestionField> {
     super.dispose();
   }
 
-  String label(QuestionOption o) =>
-      o.recommended ? '${o.label} · Recommended' : o.label;
+  String label(QuestionOption o) => o.recommended
+      ? context.l10n.recommendedOption(context.l10n.sample(o.label))
+      : context.l10n.sample(o.label);
   @override
   Widget build(BuildContext context) {
     final multi = q.inputType == 'multiselect';
@@ -47,7 +49,10 @@ class _QuestionFieldState extends State<QuestionField> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(q.question, style: Theme.of(context).textTheme.titleMedium),
+        Text(
+          context.l10n.sample(q.question),
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
         if (q.note != null) Text(q.note!),
         if (choice && multi)
           for (final o in q.options)
@@ -70,7 +75,7 @@ class _QuestionFieldState extends State<QuestionField> {
           DropdownButton<String>(
             isExpanded: true,
             value: selected,
-            hint: const Text('Choose an option'),
+            hint: Text(context.l10n.chooseOption),
             itemHeight: null,
             selectedItemBuilder: (_) => [
               for (final o in q.options)
@@ -98,7 +103,9 @@ class _QuestionFieldState extends State<QuestionField> {
           TextField(
             controller: custom,
             decoration: InputDecoration(
-              labelText: choice ? 'Custom answer' : 'Answer',
+              labelText: choice
+                  ? context.l10n.customAnswer
+                  : context.l10n.answer,
             ),
             maxLines: null,
             onChanged: (text) {
@@ -145,7 +152,7 @@ class _QuestionCardState extends State<QuestionCard> {
       QuestionField(widget.question, value, (v) => setState(() => value = v)),
       FilledButton(
         onPressed: busy || sent || !answered(value) ? null : submit,
-        child: Text(sent ? 'Submitted' : 'Submit'),
+        child: Text(sent ? context.l10n.submitted : context.l10n.submit),
       ),
     ],
   );

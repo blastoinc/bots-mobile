@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:bots_app/domain.dart';
+import 'package:bots_app/l10n/app_localizations.dart';
 import 'package:bots_app/live_browser.dart';
 import 'package:bots_app/main.dart';
 import 'package:bots_app/worker_info.dart';
@@ -67,7 +68,13 @@ void main() {
         return http.Response('', 204);
       }),
     );
-    await t.pumpWidget(MaterialApp(home: LiveBrowserPanel(client)));
+    await t.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: LiveBrowserPanel(client),
+      ),
+    );
     await t.pumpAndSettle();
     final fields = find.byType(TextField);
     void checkLock(bool enabled) {
@@ -164,7 +171,13 @@ void main() {
         return http.Response('', 204);
       }),
     );
-    await t.pumpWidget(MaterialApp(home: LiveBrowserPanel(client)));
+    await t.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: LiveBrowserPanel(client),
+      ),
+    );
     await t.pumpAndSettle();
     await t.pump(const Duration(seconds: 2));
     expect(reads, 2);
@@ -228,7 +241,13 @@ void main() {
         );
       }),
     );
-    await t.pumpWidget(MaterialApp(home: WorkerInfoPanel(client)));
+    await t.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: WorkerInfoPanel(client),
+      ),
+    );
     await t.pumpAndSettle();
     for (final label in [
       'Atlas',

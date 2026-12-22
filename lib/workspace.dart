@@ -9,6 +9,7 @@ import 'conversations.dart';
 import 'domain.dart';
 import 'editor.dart';
 import 'live_browser.dart';
+import 'localization.dart';
 import 'notifications.dart';
 import 'questions.dart';
 import 'shared_panel.dart';
@@ -48,7 +49,8 @@ class _WorkspaceState extends State<Workspace> {
   late final store = Conversations(widget.prefs, widget.api);
   late final unread = Unread(widget.prefs, 'unread:${store.scope}');
   PushNotificationService? push;
-  String? current, parent, error;
+  String? current, parent;
+  bool loadFailed = false;
   bool settings = false, loading = true, leaving = false;
   final scaffold = GlobalKey<ScaffoldState>();
   final sending = <String>{};
@@ -90,9 +92,11 @@ class _WorkspaceState extends State<Workspace> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          e is FormatException
-              ? e.message
-              : 'Could not reach server. Try again.',
+          e is ApiException
+              ? context.l10n.httpError(e.statusCode)
+              : e is String
+              ? e
+              : context.l10n.unreachable,
         ),
       ),
     );
@@ -101,7 +105,7 @@ class _WorkspaceState extends State<Workspace> {
   Future<void> load() async {
     setState(() {
       loading = true;
-      error = null;
+      loadFailed = false;
     });
     try {
       await store.load();
@@ -123,7 +127,7 @@ class _WorkspaceState extends State<Workspace> {
         push?.error = "Notifications unavailable";
       }
     } catch (e) {
-      error = 'Could not load workspace. Check your server or sign in again.';
+      loadFailed = true;
     } finally {
       if (mounted) setState(() => loading = false);
     }
@@ -160,7 +164,7 @@ class _WorkspaceState extends State<Workspace> {
   void open(String id, [String? thread]) {
     scaffold.currentState?.closeDrawer();
     if (store.find(id) == null) {
-      fail(const FormatException('Conversation unavailable'));
+      fail(context.l10n.conversationUnavailable);
       return;
     }
     setState(() {
@@ -175,7 +179,8 @@ class _WorkspaceState extends State<Workspace> {
     scaffold.currentState?.closeDrawer();
     final result = await showDialog<Chat>(
       context: context,
-      builder: (_) => Editor(group, store.bots, old),
+      builder: (_) =>
+          Editor(group, store.bots, old, preview: widget.api == null),
     );
     if (result == null || !mounted) return;
     try {
@@ -211,11 +216,7 @@ class _WorkspaceState extends State<Workspace> {
       if (push?.registered != null) {
         await push!.setEnabled(false);
         if (push!.registered != null) {
-          fail(
-            const FormatException(
-              'Server could not unregister this device. Remote alerts may continue.',
-            ),
-          );
+          if (mounted) fail(context.l10n.unregisterFailed);
           await widget.prefs.remove(push!.key);
         }
       }
@@ -248,7 +249,7 @@ class _WorkspaceState extends State<Workspace> {
         trailing: group == null
             ? null
             : IconButton(
-                tooltip: group ? 'New group' : 'New bot',
+                tooltip: group ? context.l10n.newGroup : context.l10n.newBot,
                 onPressed: () => edit(group),
                 icon: const Icon(Icons.add),
               ),
@@ -260,10 +261,12 @@ class _WorkspaceState extends State<Workspace> {
               .withValues(alpha: .08),
           leading: count(unread.conversation(c.id), Avatar(c)),
           title: Text(c.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-          subtitle: c.group ? null : scopeBadge(c.visibilityScope),
+          subtitle: c.group ? null : scopeBadge(context, c.visibilityScope),
           onTap: () => open(c.id),
           trailing: IconButton(
-            tooltip: c.pin ? 'Unpin ${c.name}' : 'Pin ${c.name}',
+            tooltip: c.pin
+                ? context.l10n.unpin(c.name)
+                : context.l10n.pin(c.name),
             icon: Icon(
               c.pin ? Icons.push_pin : Icons.push_pin_outlined,
               size: 18,
@@ -280,12 +283,16 @@ class _WorkspaceState extends State<Workspace> {
               contentPadding: const EdgeInsets.only(left: 48, right: 20),
               leading: const Icon(Icons.subdirectory_arrow_right),
               title: Text(
-                store
-                        .history(c.id)
-                        .where((m) => m.id == t.parent)
-                        .firstOrNull
-                        ?.text ??
-                    'Thread',
+                switch (store
+                    .history(c.id)
+                    .where((m) => m.id == t.parent)
+                    .firstOrNull) {
+                  null => context.l10n.thread,
+                  final message => context.messageText(
+                    message,
+                    widget.api == null,
+                  ),
+                },
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -303,12 +310,12 @@ class _WorkspaceState extends State<Workspace> {
         children: [
           ListTile(
             leading: const Icon(Icons.bolt),
-            title: const Text(
-              'Blasto Bots',
+            title: Text(
+              context.l10n.appTitle,
               style: TextStyle(fontWeight: FontWeight.bold),
             ),
             subtitle: Text(
-              widget.api?.url ?? 'Local preview',
+              widget.api?.url ?? context.l10n.localPreview,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -317,8 +324,8 @@ class _WorkspaceState extends State<Workspace> {
           if (widget.api != null)
             ListTile(
               leading: const Icon(Icons.workspaces_outline),
-              title: const Text('Personal Workspace'),
-              subtitle: const Text('Shared Spaces'),
+              title: Text(context.l10n.personalWorkspace),
+              subtitle: Text(context.l10n.sharedSpaces),
               trailing: const Icon(Icons.swap_horiz),
               onTap: () {
                 scaffold.currentState?.closeDrawer();
@@ -329,18 +336,22 @@ class _WorkspaceState extends State<Workspace> {
                 );
               },
             ),
-          section('Pinned', store.chats.where((c) => c.pin)),
-          section('Bots', store.bots, group: false),
-          section('Groups', store.chats.where((c) => c.group), group: true),
+          section(context.l10n.pinned, store.chats.where((c) => c.pin)),
+          section(context.l10n.bots, store.bots, group: false),
+          section(
+            context.l10n.groups,
+            store.chats.where((c) => c.group),
+            group: true,
+          ),
           const Divider(),
           ListTile(
             leading: count(unread.total, const Icon(Icons.done_all)),
-            title: const Text('Mark all read'),
+            title: Text(context.l10n.markRead),
             onTap: unread.clear,
           ),
           ListTile(
             leading: const Icon(Icons.settings_outlined),
-            title: const Text('Settings'),
+            title: Text(context.l10n.settings),
             onTap: () {
               scaffold.currentState?.closeDrawer();
               setState(() {
@@ -357,23 +368,27 @@ class _WorkspaceState extends State<Workspace> {
     padding: const EdgeInsets.all(16),
     children: [
       ListTile(
-        title: const Text('Server'),
-        subtitle: Text(widget.api?.url ?? 'Local preview'),
+        title: Text(context.l10n.server),
+        subtitle: Text(widget.api?.url ?? context.l10n.localPreview),
         onTap: leaving ? null : () => leave(false),
         trailing: const Icon(Icons.swap_horiz),
       ),
       OutlinedButton(
         onPressed: leaving || push?.busy == true ? null : () => leave(false),
-        child: const Text('Switch server'),
+        child: Text(context.l10n.switchServer),
       ),
       SwitchListTile(
-        title: const Text('Dark theme'),
+        title: Text(context.l10n.darkTheme),
         value: Theme.of(context).brightness == Brightness.dark,
         onChanged: (_) => widget.toggleTheme(),
       ),
       SwitchListTile(
-        title: const Text('Push notifications'),
-        subtitle: Text(push?.status ?? 'Unavailable in preview'),
+        title: Text(context.l10n.pushNotifications),
+        subtitle: Text(
+          push == null
+              ? context.l10n.previewUnavailable
+              : context.l10n.label(push!.status),
+        ),
         value: push?.registered != null,
         onChanged: push == null || push!.busy
             ? null
@@ -382,25 +397,25 @@ class _WorkspaceState extends State<Workspace> {
       if (push != null)
         TextButton(
           onPressed: push!.busy ? null : () => push!.setEnabled(true),
-          child: const Text('Request permission and register'),
+          child: Text(context.l10n.register),
         ),
       ListTile(
-        title: const Text('Mark all read'),
+        title: Text(context.l10n.markRead),
         trailing: Badge.count(count: unread.total),
         onTap: unread.clear,
       ),
       ListTile(
-        title: const Text('System-Wide Learned Context'),
+        title: Text(context.l10n.learnedContext),
         onTap: () => openPanel(SystemContextPanel(contextClient)),
       ),
       ListTile(
-        title: const Text('Planning worksheets'),
+        title: Text(context.l10n.planningWorksheets),
         onTap: () => openPanel(WorksheetsPanel(worksheets)),
       ),
       for (final bot in store.bots)
         SwitchListTile(
           title: Text(bot.name),
-          subtitle: const Text('System-Wide visibility'),
+          subtitle: Text(context.l10n.systemVisibility),
           value: bot.visibilityScope == 'system_wide',
           onChanged: store.owns(bot) && !changingScope.contains(bot.id)
               ? (enabled) => changeScope(bot, enabled)
@@ -410,7 +425,7 @@ class _WorkspaceState extends State<Workspace> {
       if (widget.api != null)
         OutlinedButton(
           onPressed: leaving || push?.busy == true ? null : () => leave(true),
-          child: const Text('Sign out'),
+          child: Text(context.l10n.signOut),
         ),
     ],
   );
@@ -452,18 +467,21 @@ class _WorkspaceState extends State<Workspace> {
                 if (bot != null)
                   SizedBox.square(dimension: 30, child: Avatar(bot)),
                 Text(
-                  m.sender,
+                  m.sender == 'You' ? context.l10n.you : m.sender,
                   style: TextStyle(
                     color: colors.text,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
                 if (m.text.isNotEmpty && m.text != question?.question)
-                  Text(m.text, style: TextStyle(color: colors.text)),
-                if (question != null && response != null) ...[
-                  Text(question.question),
                   Text(
-                    'Your answer · ${response.text}',
+                    context.messageText(m, widget.api == null),
+                    style: TextStyle(color: colors.text),
+                  ),
+                if (question != null && response != null) ...[
+                  Text(context.l10n.sample(question.question)),
+                  Text(
+                    context.l10n.yourAnswer(response.text),
                     style: theme.textTheme.labelLarge,
                   ),
                 ] else if (question != null)
@@ -477,7 +495,7 @@ class _WorkspaceState extends State<Workspace> {
                     onPressed: () => openPanel(
                       WorksheetsPanel(worksheets, id: m.worksheetId),
                     ),
-                    child: const Text('Open worksheet'),
+                    child: Text(context.l10n.openWorksheet),
                   ),
                 if (!root)
                   Padding(
@@ -486,8 +504,10 @@ class _WorkspaceState extends State<Workspace> {
                       n,
                       Text(
                         replies == 0
-                            ? 'Reply'
-                            : '$replies ${replies == 1 ? "reply" : "replies"}',
+                            ? context.l10n.reply
+                            : replies == 1
+                            ? context.l10n.oneReply
+                            : context.l10n.replies(replies),
                         style: TextStyle(
                           color: colors.text,
                           fontWeight: FontWeight.w600,
@@ -539,14 +559,14 @@ class _WorkspaceState extends State<Workspace> {
           ),
         if (thread != null)
           ListTile(
-            title: const Text('Thread'),
+            title: Text(context.l10n.thread),
             leading: IconButton(
-              tooltip: 'Back',
+              tooltip: context.l10n.back,
               onPressed: back,
               icon: const Icon(Icons.arrow_back),
             ),
             trailing: IconButton(
-              tooltip: 'Close thread',
+              tooltip: context.l10n.closeThread,
               onPressed: () => open(chat.id),
               icon: const Icon(Icons.close),
             ),
@@ -561,7 +581,7 @@ class _WorkspaceState extends State<Workspace> {
               if (root != null)
                 message(chat, root, root: true)
               else if (thread != null)
-                const Text('Original message unavailable')
+                Text(context.l10n.originalUnavailable)
               else if (items.isEmpty)
                 Text(
                   chat.group
@@ -569,6 +589,8 @@ class _WorkspaceState extends State<Workspace> {
                             .where((b) => chat.members!.contains(b.id))
                             .map((b) => '@${b.name}')
                             .join(' · ')
+                      : widget.api == null
+                      ? context.l10n.sample(chat.role)
                       : chat.role,
                 ),
             ],
@@ -658,7 +680,7 @@ class _WorkspaceState extends State<Workspace> {
                       children: [
                         if (!wide)
                           IconButton(
-                            tooltip: 'Menu',
+                            tooltip: context.l10n.menu,
                             icon: count(unread.total, const Icon(Icons.menu)),
                             onPressed: () =>
                                 scaffold.currentState!.openDrawer(),
@@ -673,8 +695,8 @@ class _WorkspaceState extends State<Workspace> {
                             padding: const EdgeInsets.all(12),
                             child: Text(
                               settings
-                                  ? 'Settings'
-                                  : chat?.name ?? 'Blasto Bots',
+                                  ? context.l10n.settings
+                                  : chat?.name ?? context.l10n.appTitle,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: Theme.of(context).textTheme.titleMedium,
@@ -684,7 +706,7 @@ class _WorkspaceState extends State<Workspace> {
                         if (!settings) ...[
                           IconButton(
                             visualDensity: VisualDensity.compact,
-                            tooltip: 'Live Browser',
+                            tooltip: context.l10n.liveBrowser,
                             icon: const Icon(Icons.language),
                             onPressed: () => openPanel(
                               LiveBrowserPanel(RemoteControlClient(widget.api)),
@@ -692,7 +714,7 @@ class _WorkspaceState extends State<Workspace> {
                           ),
                           IconButton(
                             visualDensity: VisualDensity.compact,
-                            tooltip: 'Worker System Info',
+                            tooltip: context.l10n.workerInfo,
                             icon: const Icon(Icons.dns_outlined),
                             onPressed: () => openPanel(
                               WorkerInfoPanel(WorkerInfoClient(widget.api)),
@@ -700,7 +722,7 @@ class _WorkspaceState extends State<Workspace> {
                           ),
                           IconButton(
                             visualDensity: VisualDensity.compact,
-                            tooltip: "Source Control (VCS)",
+                            tooltip: context.l10n.vcs,
                             icon: const Icon(Icons.account_tree_outlined),
                             onPressed: () => Navigator.of(context).push(
                               MaterialPageRoute<void>(
@@ -711,12 +733,12 @@ class _WorkspaceState extends State<Workspace> {
                         ],
                         if (chat != null && !settings) ...[
                           IconButton(
-                            tooltip: 'Refresh',
+                            tooltip: context.l10n.refresh,
                             onPressed: () => refresh(chat.id),
                             icon: const Icon(Icons.refresh),
                           ),
                           IconButton(
-                            tooltip: 'Edit',
+                            tooltip: context.l10n.edit,
                             onPressed: () => edit(chat.group, chat),
                             icon: const Icon(Icons.edit_outlined),
                           ),
@@ -729,18 +751,18 @@ class _WorkspaceState extends State<Workspace> {
                           ? preferences()
                           : loading
                           ? const Center(child: CircularProgressIndicator())
-                          : error != null
+                          : loadFailed
                           ? Center(
                               child: TextButton(
                                 onPressed: load,
-                                child: Text('$error Retry'),
+                                child: Text(context.l10n.workspaceError),
                               ),
                             )
                           : chat == null
                           ? Center(
                               child: TextButton(
                                 onPressed: () => edit(false),
-                                child: const Text('New bot'),
+                                child: Text(context.l10n.newBot),
                               ),
                             )
                           : pane(chat, null),

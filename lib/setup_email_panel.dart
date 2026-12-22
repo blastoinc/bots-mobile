@@ -2,19 +2,25 @@
 import 'package:flutter/material.dart';
 
 import 'domain.dart';
+import 'localization.dart';
 import 'setup_email.dart';
 
 enum AccountPanel {
-  setup('Guided setup'),
-  forgot('Forgot password'),
-  reset('Reset password'),
-  verify('Verify email'),
-  preferences('Email notification preferences'),
-  admin('Cloudflare Email · Admin');
+  setup,
+  forgot,
+  reset,
+  verify,
+  preferences,
+  admin;
 
-  const AccountPanel(this.title);
-  final String title;
-
+  String title(BuildContext context) => switch (this) {
+    setup => context.l10n.guidedSetup,
+    forgot => context.l10n.forgotPassword,
+    reset => context.l10n.resetPassword,
+    verify => context.l10n.verifyEmail,
+    preferences => context.l10n.emailPreferences,
+    admin => context.l10n.emailAdmin,
+  };
   bool get refreshable => this == setup || this == preferences || this == admin;
 
   void open(BuildContext context, Api? api) {
@@ -48,9 +54,7 @@ class _SetupEmailPanelState extends State<SetupEmailPanel> {
   @override
   void initState() {
     super.initState();
-    if (widget.api == null) {
-      message = 'Sign in to load live settings and send email.';
-    } else if (panel.refreshable) {
+    if (widget.api != null && panel.refreshable) {
       load();
     }
   }
@@ -73,18 +77,20 @@ class _SetupEmailPanelState extends State<SetupEmailPanel> {
     try {
       await action(api);
     } on ApiException catch (e) {
+      if (!mounted) return;
       message = switch (e.statusCode) {
-        404 || 405 || 501 => 'This feature is unavailable on this server.',
-        401 ||
-        403 => 'Sign in with an account that has permission for this action.',
-        400 || 422 => 'Check your details or request a fresh token.',
-        429 => 'Too many requests. Try again later.',
-        _ => 'The server could not complete this request. Try again later.',
+        404 || 405 || 501 => context.l10n.featureUnavailable,
+        401 || 403 => context.l10n.permissionRequired,
+        400 || 422 => context.l10n.checkToken,
+        429 => context.l10n.rateLimited,
+        _ => context.l10n.serverFailure,
       };
     } on FormatException catch (_) {
-      message = 'This server did not return compatible data.';
+      if (!mounted) return;
+      message = context.l10n.incompatibleData;
     } catch (_) {
-      message = 'Unable to complete this request. Check your connection and try again.';
+      if (!mounted) return;
+      message = context.l10n.connectionError;
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -139,9 +145,7 @@ class _SetupEmailPanelState extends State<SetupEmailPanel> {
                 requiredFields.contains(email) &&
                     !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
                         .hasMatch(email.text.trim())) {
-              setState(
-                () => message = 'Check the required fields and try again.',
-              );
+              setState(() => message = context.l10n.checkFields);
               return;
             }
             run((api) async {
@@ -150,7 +154,7 @@ class _SetupEmailPanelState extends State<SetupEmailPanel> {
               if (result['ok'] == false ||
                   result['success'] == false ||
                   result['error'] != null) {
-                message = 'Request declined. Check your details and try again.';
+                message = context.l10n.requestDeclined;
                 return;
               }
               after?.call();
@@ -161,11 +165,11 @@ class _SetupEmailPanelState extends State<SetupEmailPanel> {
   );
 
   List<Widget> testEmail() => [
-    field('Recipient email', email),
+    field(context.l10n.recipientEmail, email),
     action(
-      'Send test email',
+      context.l10n.sendTestEmail,
       (api) => api.sendTestEmail(email.text.trim()),
-      'Test requested. Check the recipient inbox.',
+      context.l10n.testRequested,
       requiredFields: [email],
     ),
   ];
@@ -174,45 +178,52 @@ class _SetupEmailPanelState extends State<SetupEmailPanel> {
     switch (panel) {
       case AccountPanel.setup:
         return [
-          if (!live) const Text('Setup checklist · live progress unavailable'),
+          if (!live) Text(context.l10n.setupChecklist),
           if (guide.dismissed)
-            const Text('Walkthrough dismissed.')
+            Text(context.l10n.dismissed)
           else ...[
             for (final step in guide.steps)
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                title: Text(step.title),
-                subtitle: Text('${step.status.name} · ${step.description}'),
+                title: Text(context.l10n.sample(step.title)),
+                subtitle: Text(
+                  context.l10n.detailPair(
+                    context.l10n.label(step.status.name),
+                    context.l10n.sample(step.description),
+                  ),
+                ),
               ),
             if (live) ...testEmail(),
           ],
           if (live)
             action(
-              guide.dismissed ? 'Reopen walkthrough' : 'Dismiss walkthrough',
+              guide.dismissed
+                  ? context.l10n.reopenGuide
+                  : context.l10n.dismissGuide,
               (api) => api.setDismissed(!guide.dismissed),
-              'Progress saved.',
+              context.l10n.progressSaved,
               after: () => guide = Walkthrough(guide.steps, !guide.dismissed),
             ),
         ];
       case AccountPanel.forgot:
         return [
-          field('Email address', email),
+          field(context.l10n.emailAddress, email),
           action(
-            'Send reset email',
+            context.l10n.sendResetEmail,
             (api) => api.forgotPassword(email.text.trim()),
-            'If the account exists, check your inbox for a reset token.',
+            context.l10n.resetSent,
             requiredFields: [email],
             after: () => panel = AccountPanel.reset,
           ),
         ];
       case AccountPanel.reset:
         return [
-          field('Reset token', token, secret: true),
-          field('New password', password, secret: true),
+          field(context.l10n.resetToken, token, secret: true),
+          field(context.l10n.newPassword, password, secret: true),
           action(
-            'Reset password',
+            context.l10n.resetPassword,
             (api) => api.resetPassword(token.text.trim(), password.text),
-            'Password reset. Sign in with your new password.',
+            context.l10n.passwordReset,
             requiredFields: [token, password],
             after: () {
               token.clear();
@@ -222,18 +233,18 @@ class _SetupEmailPanelState extends State<SetupEmailPanel> {
         ];
       case AccountPanel.verify:
         return [
-          field('Email address', email),
+          field(context.l10n.emailAddress, email),
           action(
-            'Request verification email',
+            context.l10n.requestVerification,
             (api) => api.requestVerification(email.text.trim()),
-            'Check your inbox for a verification token.',
+            context.l10n.verificationSent,
             requiredFields: [email],
           ),
-          field('Verification token', token, secret: true),
+          field(context.l10n.verificationToken, token, secret: true),
           action(
-            'Confirm email',
+            context.l10n.confirmEmail,
             (api) => api.confirmVerification(token.text.trim()),
-            'Email verified.',
+            context.l10n.emailVerified,
             requiredFields: [token],
             after: token.clear,
           ),
@@ -244,9 +255,9 @@ class _SetupEmailPanelState extends State<SetupEmailPanel> {
           for (final entry in current.categories.entries)
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: Text(categoryLabel(entry.key)),
+              title: Text(context.l10n.label(categoryLabel(entry.key))),
               subtitle: EmailPreferences.mandatory(entry.key)
-                  ? const Text('Always enabled')
+                  ? Text(context.l10n.alwaysEnabled)
                   : null,
               value: entry.value,
               onChanged: !live || busy || EmailPreferences.mandatory(entry.key)
@@ -261,18 +272,19 @@ class _SetupEmailPanelState extends State<SetupEmailPanel> {
             ),
           if (live)
             action(
-              'Save preferences',
+              context.l10n.savePreferences,
               (api) => api.savePreferences(current),
-              'Preferences saved.',
+              context.l10n.preferencesSaved,
             ),
         ];
       case AccountPanel.admin:
         final current = status;
         return [
           if (live && current != null) ...[
-            Text('Configured · ${flag(current.configured)}'),
-            Text('Sending enabled · ${flag(current.enabled)}'),
-            if (current.from != null) Text('From · ${current.from}'),
+            Text(context.l10n.configured(flag(current.configured))),
+            Text(context.l10n.sendingEnabled(flag(current.enabled))),
+            if (current.from != null)
+              Text(context.l10n.emailFrom(current.from!)),
             ...testEmail(),
           ],
         ];
@@ -280,10 +292,10 @@ class _SetupEmailPanelState extends State<SetupEmailPanel> {
   }
 
   String flag(bool? value) => value == null
-      ? 'Unknown'
+      ? context.l10n.unknown
       : value
-      ? 'Yes'
-      : 'No';
+      ? context.l10n.yes
+      : context.l10n.no;
 
   String categoryLabel(String key) {
     final words = key
@@ -291,14 +303,14 @@ class _SetupEmailPanelState extends State<SetupEmailPanel> {
         .replaceAll(RegExp('[_-]'), ' ')
         .trim();
     return words.isEmpty
-        ? 'Notifications'
+        ? context.l10n.notifications
         : words[0].toUpperCase() + words.substring(1);
   }
 
   @override
   Widget build(BuildContext context) => AlertDialog(
     scrollable: true,
-    title: Text(panel.title),
+    title: Text(panel.title(context)),
     content: SizedBox(
       width: 420,
       child: Column(
@@ -307,16 +319,20 @@ class _SetupEmailPanelState extends State<SetupEmailPanel> {
         children: [
           if (!busy || live || !panel.refreshable) ...content(),
           if (busy) const LinearProgressIndicator(),
+          if (widget.api == null) Text(context.l10n.signInEmail),
           if (message != null) Text(message!),
         ],
       ),
     ),
     actions: [
       if (widget.api != null && panel.refreshable)
-        TextButton(onPressed: busy ? null : load, child: const Text('Refresh')),
+        TextButton(
+          onPressed: busy ? null : load,
+          child: Text(context.l10n.refresh),
+        ),
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text('Close'),
+        child: Text(context.l10n.close),
       ),
     ],
   );

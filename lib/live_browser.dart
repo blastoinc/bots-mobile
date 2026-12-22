@@ -4,6 +4,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import 'credentials_sheet.dart';
+import 'localization.dart';
 import 'ops_panel.dart';
 import 'remote_control.dart';
 
@@ -97,8 +98,8 @@ class _LiveBrowserPanelState extends State<LiveBrowserPanel> {
         poll = Timer(delay, () => load(silent: true));
       }
     } catch (_) {
-      if (request != revision) return;
-      error = 'Could not verify browser state. Refresh to retry.';
+      if (!mounted || request != revision) return;
+      error = context.l10n.browserError;
     } finally {
       if (mounted && request == revision) setState(() => busy = false);
     }
@@ -149,23 +150,23 @@ class _LiveBrowserPanelState extends State<LiveBrowserPanel> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                'Security Key · ${c.operation}',
+                context.l10n.securityKeyPrompt(context.l10n.label(c.operation)),
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               Text(c.rpId),
               Text(c.origin),
               FilledButton(
                 onPressed: () => Navigator.pop(context, 'approve'),
-                child: const Text('Approve'),
+                child: Text(context.l10n.approve),
               ),
               if (!s.controlled)
                 TextButton(
                   onPressed: () => Navigator.pop(context, 'takeover'),
-                  child: const Text('Take Over'),
+                  child: Text(context.l10n.takeOver),
                 ),
               TextButton(
                 onPressed: () => Navigator.pop(context, 'cancel'),
-                child: const Text('Cancel'),
+                child: Text(context.l10n.cancel),
               ),
             ],
           ),
@@ -229,12 +230,16 @@ class _LiveBrowserPanelState extends State<LiveBrowserPanel> {
           shrinkWrap: true,
           children: [
             if (s.windows.isEmpty)
-              const ListTile(title: Text('No open windows')),
+              ListTile(title: Text(context.l10n.noWindows)),
             for (final w in s.windows)
               ListTile(
                 selected: w.id == s.activeWindowId || w.focused,
-                title: Text(w.title),
-                subtitle: Text(w.appName),
+                title: Text(
+                  client.preview ? context.l10n.sample(w.title) : w.title,
+                ),
+                subtitle: Text(
+                  client.preview ? context.l10n.sample(w.appName) : w.appName,
+                ),
                 onTap: () => Navigator.pop(context, w.id),
               ),
           ],
@@ -283,7 +288,7 @@ class _LiveBrowserPanelState extends State<LiveBrowserPanel> {
       }
     } catch (_) {
       if (mounted) {
-        setState(() => error = 'Pointer unavailable. Refresh to retry.');
+        setState(() => error = context.l10n.pointerError);
       }
     } finally {
       moving = false;
@@ -326,7 +331,7 @@ class _LiveBrowserPanelState extends State<LiveBrowserPanel> {
                       setState(() => cursor = Offset(p.nx, p.ny));
                       load(
                         action: () => remote.input(s, 'click', point: p),
-                        feedback: 'Last tap · ${p.x}, ${p.y}',
+                        feedback: context.l10n.lastTap(p.x, p.y),
                       );
                     },
               child: Stack(
@@ -359,10 +364,10 @@ class _LiveBrowserPanelState extends State<LiveBrowserPanel> {
     final ready = !busy && error == null;
     final paused = s.controller == ControlOwner.paused;
     return OpsPanel(
-      client.preview ? 'Live Browser' : 'Remote Computer & Browser',
+      client.preview ? context.l10n.liveBrowser : context.l10n.remoteComputer,
       busy ? null : () => load(),
       [
-        if (client.preview) const Text('Preview · Actions stay on this device'),
+        if (client.preview) Text(context.l10n.previewActions),
         if (error != null) Text(error!, style: TextStyle(color: colors.error)),
         Text(
           s.mode == RemoteMode.browser
@@ -379,10 +384,10 @@ class _LiveBrowserPanelState extends State<LiveBrowserPanel> {
           children: [
             StatusPill(
               paused
-                  ? 'Paused'
+                  ? context.l10n.paused
                   : s.controlled
-                  ? 'You Have Control'
-                  : 'AI Controlling',
+                  ? context.l10n.remoteUserControl
+                  : context.l10n.remoteAiControl,
               s.controlled ? colors.tertiary : colors.primary,
             ),
             if (!s.controlled)
@@ -390,21 +395,21 @@ class _LiveBrowserPanelState extends State<LiveBrowserPanel> {
                 onPressed: ready
                     ? () => load(action: () => remote.takeover(s))
                     : null,
-                child: const Text('Take Over'),
+                child: Text(context.l10n.takeOver),
               ),
             if (s.controlled || paused)
               FilledButton.tonal(
                 onPressed: ready
                     ? () => load(action: () => remote.release(s))
                     : null,
-                child: const Text('Hand Back to AI'),
+                child: Text(context.l10n.handBack),
               ),
             if (!paused)
               TextButton(
                 onPressed: ready
                     ? () => load(action: () => remote.pauseAi(s))
                     : null,
-                child: const Text('Pause AI'),
+                child: Text(context.l10n.pauseAi),
               ),
           ],
         ),
@@ -415,9 +420,9 @@ class _LiveBrowserPanelState extends State<LiveBrowserPanel> {
               ChoiceChip(
                 selected: s.mode == mode,
                 label: Text(switch (mode) {
-                  RemoteMode.desktop => 'Full Desktop',
-                  RemoteMode.browser => 'Browser',
-                  RemoteMode.app => 'Window Picker',
+                  RemoteMode.desktop => context.l10n.fullDesktop,
+                  RemoteMode.browser => context.l10n.browser,
+                  RemoteMode.app => context.l10n.windowPicker,
                 }),
                 onSelected: !enabled
                     ? null
@@ -427,13 +432,15 @@ class _LiveBrowserPanelState extends State<LiveBrowserPanel> {
               ),
           ],
         ),
-        if (promptError) const Text('Security key prompts unavailable'),
+        if (promptError) Text(context.l10n.securityKeyError),
         for (final c in prompts)
           Card(
             child: ListTile(
               leading: const Icon(Icons.key),
-              title: Text('Security Key · ${c.operation}'),
-              subtitle: Text('${c.rpId}\n${c.origin}'),
+              title: Text(
+                context.l10n.securityKeyPrompt(context.l10n.label(c.operation)),
+              ),
+              subtitle: Text(context.l10n.twoLines(c.rpId, c.origin)),
               trailing: const Icon(Icons.chevron_right),
               onTap: ready ? () => review(s, c) : null,
             ),
@@ -461,32 +468,32 @@ class _LiveBrowserPanelState extends State<LiveBrowserPanel> {
               children: [
                 TextButton(
                   onPressed: () => transform.value = Matrix4.identity(),
-                  child: const Text('Fit'),
+                  child: Text(context.l10n.fit),
                 ),
                 TextButton(
                   onPressed: () => zoom(s.viewportWidth / box.maxWidth),
-                  child: const Text('100%'),
+                  child: Text(context.l10n.actualSize),
                 ),
                 IconButton(
-                  tooltip: 'Zoom out',
+                  tooltip: context.l10n.zoomOut,
                   onPressed: () =>
                       zoom(transform.value.getMaxScaleOnAxis() / 1.25),
                   icon: const Icon(Icons.remove),
                 ),
                 IconButton(
-                  tooltip: 'Zoom in',
+                  tooltip: context.l10n.zoomIn,
                   onPressed: () =>
                       zoom(transform.value.getMaxScaleOnAxis() * 1.25),
                   icon: const Icon(Icons.add),
                 ),
                 IconButton(
-                  tooltip: 'Virtual Keyboard',
+                  tooltip: context.l10n.virtualKeyboard,
                   isSelected: keyboard,
                   onPressed: () => setState(() => keyboard = !keyboard),
                   icon: const Icon(Icons.keyboard),
                 ),
                 IconButton(
-                  tooltip: 'Passwords & Secrets',
+                  tooltip: context.l10n.passwordsSecrets,
                   onPressed: enabled && !client.preview
                       ? () => passwords(s)
                       : null,
@@ -501,7 +508,9 @@ class _LiveBrowserPanelState extends State<LiveBrowserPanel> {
           children: [
             for (final pad in [false, true])
               ChoiceChip(
-                label: Text(pad ? 'Trackpad Mouse Mode' : 'Direct Tap'),
+                label: Text(
+                  pad ? context.l10n.trackpadMode : context.l10n.directTap,
+                ),
                 selected: trackpad == pad,
                 onSelected: (_) => setState(() {
                   trackpad = pad;
@@ -514,11 +523,11 @@ class _LiveBrowserPanelState extends State<LiveBrowserPanel> {
           Wrap(
             children: [
               for (final (label, type, dy) in [
-                ('Left Click', 'click', null),
-                ('Right Click', 'right_click', null),
-                ('Double Click', 'double_click', null),
-                ('Scroll Up', 'scroll', -240),
-                ('Scroll Down', 'scroll', 240),
+                (context.l10n.leftClick, 'click', null),
+                (context.l10n.rightClick, 'right_click', null),
+                (context.l10n.doubleClick, 'double_click', null),
+                (context.l10n.scrollUp, 'scroll', -240),
+                (context.l10n.scrollDown, 'scroll', 240),
               ])
                 TextButton(
                   onPressed: enabled
@@ -534,7 +543,7 @@ class _LiveBrowserPanelState extends State<LiveBrowserPanel> {
                   child: Text(label),
                 ),
               FilterChip(
-                label: const Text('Drag'),
+                label: Text(context.l10n.drag),
                 selected: drag,
                 onSelected: enabled ? (v) => setState(() => drag = v) : null,
               ),
@@ -543,7 +552,7 @@ class _LiveBrowserPanelState extends State<LiveBrowserPanel> {
         else if (lastTap != null)
           Text(lastTap!),
         if (keyboard) ...[
-          bar(input, 'Text', 'Send', enabled, () {
+          bar(input, context.l10n.textLabel, context.l10n.send, enabled, () {
             if (input.text.isNotEmpty) {
               load(
                 action: () async {
@@ -575,13 +584,13 @@ class _LiveBrowserPanelState extends State<LiveBrowserPanel> {
                               remote.input(s, 'shortcut', keys: [key]),
                         )
                       : null,
-                  child: Text(key),
+                  child: Text(context.l10n.label(key)),
                 ),
             ],
           ),
         ],
         if (s.mode == RemoteMode.browser)
-          bar(address, 'URL', 'Go', enabled, () {
+          bar(address, context.l10n.urlLabel, context.l10n.go, enabled, () {
             final url = address.text.trim();
             if (url.isNotEmpty) load(action: () => remote.navigate(s, url));
           }),
@@ -596,11 +605,19 @@ class _LiveBrowserPanelState extends State<LiveBrowserPanel> {
         children: [
           const Icon(Icons.language, size: 32),
           Text(
-            s.title.isEmpty ? s.url : s.title,
+            s.title.isEmpty
+                ? s.url
+                : client.preview
+                ? context.l10n.sample(s.title)
+                : s.title,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
-          Text(s.status),
+          Text(
+            client.preview
+                ? context.l10n.sample(s.status)
+                : context.l10n.label(s.status),
+          ),
         ],
       ),
     );
@@ -660,12 +677,11 @@ class _LiveBrowserPanelState extends State<LiveBrowserPanel> {
     if (s is RemoteSession && client is RemoteControlClient) {
       return controls(s, enabled);
     }
-    return OpsPanel('Live Browser', busy ? null : () => load(), [
-      if (client.preview) const Text('Preview · Actions stay on this device'),
+    return OpsPanel(context.l10n.liveBrowser, busy ? null : () => load(), [
+      if (client.preview) Text(context.l10n.previewActions),
       if (error != null) Text(error!, style: TextStyle(color: colors.error)),
       if (s == null && busy) const LinearProgressIndicator(),
-      if (s == null && !busy && error == null)
-        const Text('No active browser session'),
+      if (s == null && !busy && error == null) Text(context.l10n.noSession),
       if (s != null) ...[
         Text(
           s.url,
@@ -680,7 +696,7 @@ class _LiveBrowserPanelState extends State<LiveBrowserPanel> {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             StatusPill(
-              s.controlled ? 'You have control' : 'AI controlling',
+              s.controlled ? context.l10n.userControl : context.l10n.aiControl,
               s.controlled ? colors.tertiary : colors.secondary,
             ),
             FilledButton(
@@ -690,7 +706,11 @@ class _LiveBrowserPanelState extends State<LiveBrowserPanel> {
                       action: () =>
                           s.controlled ? client.release(s) : client.takeover(s),
                     ),
-              child: Text(s.controlled ? 'Hand back to AI' : 'Take control'),
+              child: Text(
+                s.controlled
+                    ? context.l10n.returnControl
+                    : context.l10n.takeControl,
+              ),
             ),
           ],
         ),
@@ -719,7 +739,7 @@ class _LiveBrowserPanelState extends State<LiveBrowserPanel> {
                                 .clamp(0, s.viewportHeight - 1);
                         load(
                           action: () => client.tap(s, x, y),
-                          feedback: 'Last tap · $x, $y',
+                          feedback: context.l10n.lastTap(x, y),
                         );
                       },
                 child: frame(s),
@@ -730,16 +750,16 @@ class _LiveBrowserPanelState extends State<LiveBrowserPanel> {
         const SizedBox(height: 12),
         Text(
           s.controlled
-              ? lastTap ?? 'Tap the frame to interact'
-              : 'Take control to navigate, tap or type.',
+              ? lastTap ?? context.l10n.tapFrame
+              : context.l10n.controlHint,
         ),
         const SizedBox(height: 12),
-        bar(address, 'URL', 'Go', enabled, () {
+        bar(address, context.l10n.urlLabel, context.l10n.go, enabled, () {
           final url = address.text.trim();
           if (url.isNotEmpty) load(action: () => client.navigate(s, url));
         }),
         const SizedBox(height: 12),
-        bar(input, 'Text', 'Send', enabled, () {
+        bar(input, context.l10n.textLabel, context.l10n.send, enabled, () {
           if (input.text.isEmpty) return;
           load(
             action: () async {

@@ -1,0 +1,803 @@
+{
+  "@@locale": "es",
+  "connectWorkspace": "Conecta tu espacio de trabajo",
+  "signIn": "Iniciar sesión",
+  "enterUrl": "Introduce la URL de Cloudflare donde alojas Blasto Bots.",
+  "serverUrl": "URL del servidor",
+  "testConnection": "Probar conexión",
+  "tryPreview": "Probar vista previa",
+  "authCode": "Código de autenticación de 6 dígitos",
+  "apiToken": "Token de API",
+  "username": "Nombre de usuario",
+  "password": "Contraseña",
+  "usePassword": "Usar contraseña",
+  "useToken": "Usar token de API",
+  "verify": "Verificar",
+  "connectionFailed": "No se pudo conectar. Comprueba el servidor y vuelve a intentarlo.",
+  "connected": "Servidor conectado",
+  "reachable": "Servidor disponible · Inicia sesión",
+  "tokenRequired": "Se necesita un token de sesión.",
+  "browserFailed": "No se pudo abrir el navegador",
+  "pasteToken": "Pega el token de tu proveedor para continuar.",
+  "recoveryRequested": "Comprobación de recuperación solicitada",
+  "storageSaved": "Configuración de almacenamiento guardada",
+  "requestFailed": "Error en la solicitud al servidor. Vuelve a intentarlo.",
+  "previewServer": "Vista previa local · Sin cambios en el servidor",
+  "storageNotice": "Estos ajustes afectan al servidor. Introduce solo etiquetas. Guarda las credenciales en el servidor.",
+  "requiredField": "Obligatorio",
+  "close": "Cerrar",
+  "retry": "Reintentar",
+  "recover": "Comprobar recuperación",
+  "saveConfig": "Guardar configuración",
+  "unreachable": "No se pudo contactar con el servidor. Vuelve a intentarlo.",
+  "conversationUnavailable": "Conversación no disponible",
+  "unregisterFailed": "El servidor no pudo dar de baja este dispositivo. Podrías seguir recibiendo alertas.",
+  "newGroup": "Nuevo grupo",
+  "newBot": "Nuevo bot",
+  "thread": "Hilo",
+  "localPreview": "Vista previa local",
+  "pinned": "Fijados",
+  "bots": "Bots",
+  "groups": "Grupos",
+  "markRead": "Marcar todo como leído",
+  "settings": "Ajustes",
+  "server": "Servidor",
+  "switchServer": "Cambiar de servidor",
+  "darkTheme": "Tema oscuro",
+  "pushNotifications": "Notificaciones push",
+  "previewUnavailable": "No disponible en la vista previa",
+  "register": "Solicitar permiso y registrar",
+  "signOut": "Cerrar sesión",
+  "reply": "Responder",
+  "back": "Volver",
+  "closeThread": "Cerrar hilo",
+  "originalUnavailable": "Mensaje original no disponible",
+  "menu": "Menú",
+  "liveBrowser": "Navegador en directo",
+  "workerInfo": "Información del sistema del trabajador",
+  "vcs": "Control de versiones (VCS)",
+  "refresh": "Actualizar",
+  "edit": "Editar",
+  "micPermission": "Se necesita permiso para usar el micrófono",
+  "voiceUnavailable": "Entrada de voz no disponible",
+  "voiceModel": "Modelo de voz",
+  "model": "Modelo",
+  "messageMention": "Mensaje o @mención",
+  "message": "Mensaje",
+  "conversationMode": "Modo de conversación",
+  "send": "Enviar",
+  "voicePreview": "Vista previa de voz",
+  "transcribe": "Detener y transcribir",
+  "speak": "Hablar",
+  "imageError": "Elige una imagen que se pueda leer.",
+  "nameLabel": "Nombre",
+  "description": "Descripción",
+  "role": "Función",
+  "selectBots": "Selecciona al menos dos bots",
+  "instructions": "Instrucciones del sistema",
+  "iconPrompt": "Descripción del icono",
+  "chooseImage": "Elegir imagen",
+  "cancel": "Cancelar",
+  "save": "Guardar",
+  "browserError": "No se pudo verificar el estado del navegador. Actualiza para reintentar.",
+  "previewActions": "Vista previa · Las acciones se limitan a este dispositivo",
+  "noSession": "No hay ninguna sesión de navegador activa",
+  "userControl": "Tienes el control",
+  "aiControl": "La IA tiene el control",
+  "returnControl": "Devolver el control a la IA",
+  "takeControl": "Tomar el control",
+  "tapFrame": "Toca la pantalla para interactuar",
+  "controlHint": "Toma el control para navegar, tocar o escribir.",
+  "go": "Ir",
+  "textLabel": "Texto",
+  "disk": "Disco",
+  "workersError": "No se pudieron cargar los trabajadores. Actualiza para reintentar.",
+  "previewWorkers": "Vista previa · Datos de ejemplo de los trabajadores",
+  "noWorkers": "No se encontraron trabajadores",
+  "vcsError": "No se pudo cargar el control de versiones. Comprueba el repositorio y la conexión.",
+  "resultError": "No se pudo verificar el resultado. Actualiza antes de reintentar.",
+  "strategy": "Estrategia de fusión",
+  "confirmMerge": "Confirmar fusión",
+  "reviewComments": "Comentarios de revisión",
+  "resolved": "Resuelto",
+  "unresolved": "Pendiente",
+  "merge": "Fusionar...",
+  "sourceControl": "Control de versiones",
+  "previewChanges": "Vista previa · Los cambios se guardan en este dispositivo",
+  "repository": "Repositorio",
+  "pipelines": "Acciones / Flujos de trabajo",
+  "noRuns": "No hay ejecuciones recientes",
+  "rerun": "Volver a ejecutar",
+  "pullRequests": "Solicitudes de incorporación",
+  "noPulls": "No hay solicitudes de incorporación",
+  "vibeError": "Falló la solicitud a Vibe. Vuelve a intentarlo.",
+  "titleLabel": "Título",
+  "enterTitle": "Introduce un título",
+  "create": "Crear",
+  "created": "Creado en Vibe",
+  "retryProjects": "Reintentar la carga de proyectos de Vibe",
+  "noProjects": "No hay proyectos de Vibe disponibles",
+  "linkProject": "Vincular proyecto de Vibe",
+  "unlinkProject": "Desvincular proyecto de Vibe",
+  "unlinked": "Sin vincular",
+  "synced": "Sincronizado",
+  "linked": "Vinculado",
+  "createVibe": "Crear en Vibe",
+  "contextSynced": "Contexto sincronizado",
+  "syncContext": "Sincronizar contexto",
+  "language": "Idioma",
+  "systemDefault": "Predeterminado del sistema",
+  "english": "English",
+  "spanish": "Español",
+  "invalidUrl": "Introduce una URL HTTPS válida para el servidor",
+  "httpError": "El servidor devolvió HTTP {code}",
+  "@httpError": {
+    "placeholders": {
+      "code": {
+        "type": "Object"
+      }
+    }
+  },
+  "changeServer": "Cambiar de servidor · {url}",
+  "@changeServer": {
+    "placeholders": {
+      "url": {
+        "type": "Object"
+      }
+    }
+  },
+  "securityKey": "Llave de seguridad / Clave de acceso ({method})",
+  "@securityKey": {
+    "placeholders": {
+      "method": {
+        "type": "Object"
+      }
+    }
+  },
+  "mode": "Modo",
+  "backend": "Servidor de datos",
+  "isolation": "Aislamiento",
+  "retentionLabel": "Etiqueta de retención",
+  "fleet": "Estado y recuperación de la flota",
+  "storageConfig": "Almacenamiento del servidor remoto",
+  "statusLabel": "Estado · {status}",
+  "@statusLabel": {
+    "placeholders": {
+      "status": {
+        "type": "Object"
+      }
+    }
+  },
+  "healthyNodes": "Nodos en buen estado · {healthy}/{total}",
+  "@healthyNodes": {
+    "placeholders": {
+      "healthy": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "autoRecovery": "Recuperación automática · {status}",
+  "@autoRecovery": {
+    "placeholders": {
+      "status": {
+        "type": "Object"
+      }
+    }
+  },
+  "heartbeat": "Última señal · {time}",
+  "@heartbeat": {
+    "placeholders": {
+      "time": {
+        "type": "Object"
+      }
+    }
+  },
+  "onLabel": "Activada",
+  "unknown": "Desconocido",
+  "pin": "Fijar {name}",
+  "@pin": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "unpin": "Desfijar {name}",
+  "@unpin": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "you": "Tú",
+  "oneReply": "1 respuesta",
+  "replies": "{count} respuestas",
+  "@replies": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "workspaceError": "No se pudo cargar el espacio de trabajo. Comprueba el servidor o inicia sesión de nuevo. Reintentar",
+  "editGroup": "Editar grupo",
+  "editBot": "Editar bot",
+  "groupTitle": "Nuevo grupo",
+  "botTitle": "Nuevo bot",
+  "lastTap": "Último toque · {x}, {y}",
+  "@lastTap": {
+    "placeholders": {
+      "x": {
+        "type": "Object"
+      },
+      "y": {
+        "type": "Object"
+      }
+    }
+  },
+  "capacity": "{label} · {free} / {total} disponibles",
+  "@capacity": {
+    "placeholders": {
+      "label": {
+        "type": "Object"
+      },
+      "free": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "uptime": "{os} / {arch} · Tiempo de actividad {duration}",
+  "@uptime": {
+    "placeholders": {
+      "os": {
+        "type": "Object"
+      },
+      "arch": {
+        "type": "Object"
+      },
+      "duration": {
+        "type": "Object"
+      }
+    }
+  },
+  "cpu": "CPU {usage}% · {cores} núcleos · Carga (1 min) {load}",
+  "@cpu": {
+    "placeholders": {
+      "usage": {
+        "type": "Object"
+      },
+      "cores": {
+        "type": "Object"
+      },
+      "load": {
+        "type": "Object"
+      }
+    }
+  },
+  "mergeTitle": "¿Fusionar #{number}?",
+  "@mergeTitle": {
+    "placeholders": {
+      "number": {
+        "type": "Object"
+      }
+    }
+  },
+  "checks": "Comprobaciones: {status}",
+  "@checks": {
+    "placeholders": {
+      "status": {
+        "type": "Object"
+      }
+    }
+  },
+  "warning": "Aviso: {count} comentarios de revisión pendientes",
+  "@warning": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "oneWarning": "Aviso: 1 comentario de revisión pendiente",
+  "reviewSummary": "Resueltos: {done} · Pendientes: {pending}",
+  "@reviewSummary": {
+    "placeholders": {
+      "done": {
+        "type": "Object"
+      },
+      "pending": {
+        "type": "Object"
+      }
+    }
+  },
+  "previewResult": "Vista previa · {result}",
+  "@previewResult": {
+    "placeholders": {
+      "result": {
+        "type": "Object"
+      }
+    }
+  },
+  "createIn": "Crear en {project}",
+  "@createIn": {
+    "placeholders": {
+      "project": {
+        "type": "Object"
+      }
+    }
+  },
+  "received": "Vista previa · Recibí «{text}»",
+  "@received": {
+    "placeholders": {
+      "text": {
+        "type": "Object"
+      }
+    }
+  },
+  "auto": "Automático",
+  "upload": "Subir",
+  "prompt": "Descripción",
+  "balanced": "Equilibrado",
+  "deep": "Profundo",
+  "fast": "Rápido",
+  "realtime": "Tiempo real",
+  "healthy": "En buen estado",
+  "offLabel": "Desactivada",
+  "registered": "Registrado",
+  "notificationsUnavailable": "Notificaciones no disponibles",
+  "firebaseUnavailable": "Firebase no disponible",
+  "permissionDenied": "Permiso denegado",
+  "tokenUnavailable": "Token del dispositivo no disponible",
+  "registrationFailed": "No se pudo actualizar el registro. Vuelve a intentarlo.",
+  "online": "en línea",
+  "busy": "ocupado",
+  "offline": "sin conexión",
+  "unknownStatus": "desconocido",
+  "active": "activo",
+  "queued": "en cola",
+  "passed": "correcto",
+  "failed": "fallido",
+  "running": "en curso",
+  "open": "abierta",
+  "draft": "borrador",
+  "merged": "fusionada",
+  "closed": "cerrada",
+  "squash": "Combinar commits",
+  "mergeCommit": "Commit de fusión",
+  "rebase": "Reorganizar commits",
+  "worker": "Trabajador",
+  "previewWorker": "Trabajador de prueba",
+  "example": "Página de ejemplo",
+  "preview": "Vista previa",
+  "tests": "Pruebas",
+  "buildRun": "Compilación",
+  "limitRetries": "Limitar reintentos",
+  "offlineCache": "Añadir caché sin conexión",
+  "setupGuide": "Actualizar guía de configuración",
+  "timeouts": "¿Podemos probar los tiempos de espera?",
+  "backoff": "Gracias por añadir la espera entre reintentos.",
+  "research": "Investigación y planificación",
+  "writing": "Escritura e ideas",
+  "creative": "Equipo creativo",
+  "welcome": "¿Qué te gustaría explorar hoy?",
+  "managed": "gestionado",
+  "workspaceLabel": "espacio de trabajo",
+  "retentionExample": "30 días",
+  "remoteChanged": "La vista remota cambió. Vuelve a abrir Contraseñas y secretos.",
+  "fillError": "No se pudo rellenar. Comprueba el control e inténtalo de nuevo.",
+  "passwordsSecrets": "Contraseñas y secretos",
+  "searchLogins": "Buscar credenciales",
+  "coreSecrets": "Secretos de Blasto Core",
+  "onePassword": "1Password",
+  "fillUser": "Rellenar usuario",
+  "fillPassword": "Rellenar contraseña",
+  "fillBoth": "Rellenar ambos",
+  "fillTotp": "Rellenar TOTP",
+  "metadataError": "No se pudieron actualizar los metadatos.",
+  "secretsSettings": "1Password y secretos de Blasto Core",
+  "onePasswordError": "Estado de 1Password no disponible",
+  "metadataNotice": "Introduce solo metadatos. Mantén las contraseñas y los códigos en el servidor.",
+  "loginLabel": "Etiqueta de acceso",
+  "addMetadata": "Añadir metadatos",
+  "coreSecretsError": "Secretos de Blasto Core no disponibles",
+  "noLogins": "No hay credenciales guardadas",
+  "deleteMetadata": "Eliminar metadatos",
+  "deleteLabel": "Eliminar",
+  "approve": "Aprobar",
+  "takeOver": "Tomar el control",
+  "noWindows": "No hay ventanas abiertas",
+  "pointerError": "Puntero no disponible. Actualiza para volver a intentarlo.",
+  "remoteComputer": "Equipo remoto y navegador",
+  "paused": "En pausa",
+  "remoteUserControl": "Tienes el control",
+  "remoteAiControl": "La IA tiene el control",
+  "handBack": "Devolver el control a la IA",
+  "pauseAi": "Pausar la IA",
+  "fullDesktop": "Escritorio completo",
+  "browser": "Navegador",
+  "windowPicker": "Selector de ventanas",
+  "securityKeyError": "Solicitudes de llave de seguridad no disponibles",
+  "fit": "Ajustar",
+  "actualSize": "100 %",
+  "zoomOut": "Alejar",
+  "zoomIn": "Acercar",
+  "virtualKeyboard": "Teclado virtual",
+  "trackpadMode": "Modo ratón con panel táctil",
+  "directTap": "Toque directo",
+  "leftClick": "Clic izquierdo",
+  "rightClick": "Clic derecho",
+  "doubleClick": "Doble clic",
+  "scrollUp": "Desplazar hacia arriba",
+  "scrollDown": "Desplazar hacia abajo",
+  "drag": "Arrastrar",
+  "urlLabel": "URL",
+  "chooseOption": "Elige una opción",
+  "customAnswer": "Respuesta personalizada",
+  "answer": "Respuesta",
+  "submitted": "Enviado",
+  "submit": "Enviar",
+  "guidedSetup": "Configuración guiada",
+  "forgotPassword": "Olvidé mi contraseña",
+  "resetPassword": "Restablecer contraseña",
+  "verifyEmail": "Verificar correo",
+  "emailPreferences": "Preferencias de notificaciones por correo",
+  "emailAdmin": "Cloudflare Email · Administración",
+  "signInEmail": "Inicia sesión para cargar la configuración actual y enviar correos.",
+  "featureUnavailable": "Esta función no está disponible en este servidor.",
+  "permissionRequired": "Inicia sesión con una cuenta con permisos para esta acción.",
+  "checkToken": "Revisa tus datos o solicita un token nuevo.",
+  "rateLimited": "Demasiadas solicitudes. Inténtalo más tarde.",
+  "serverFailure": "El servidor no pudo completar la solicitud. Inténtalo más tarde.",
+  "incompatibleData": "El servidor devolvió datos incompatibles.",
+  "connectionError": "No se pudo completar la solicitud. Comprueba tu conexión e inténtalo de nuevo.",
+  "checkFields": "Revisa los campos obligatorios e inténtalo de nuevo.",
+  "requestDeclined": "Solicitud rechazada. Revisa tus datos e inténtalo de nuevo.",
+  "recipientEmail": "Correo del destinatario",
+  "sendTestEmail": "Enviar correo de prueba",
+  "testRequested": "Prueba solicitada. Revisa la bandeja de entrada del destinatario.",
+  "setupChecklist": "Lista de configuración · Progreso en tiempo real no disponible",
+  "dismissed": "Guía descartada.",
+  "reopenGuide": "Volver a abrir la guía",
+  "dismissGuide": "Descartar guía",
+  "progressSaved": "Progreso guardado.",
+  "emailAddress": "Dirección de correo",
+  "sendResetEmail": "Enviar correo de restablecimiento",
+  "resetSent": "Si la cuenta existe, busca el token de restablecimiento en tu bandeja de entrada.",
+  "resetToken": "Token de restablecimiento",
+  "newPassword": "Nueva contraseña",
+  "passwordReset": "Contraseña restablecida. Inicia sesión con tu nueva contraseña.",
+  "requestVerification": "Solicitar correo de verificación",
+  "verificationSent": "Busca el token de verificación en tu bandeja de entrada.",
+  "verificationToken": "Token de verificación",
+  "confirmEmail": "Confirmar correo",
+  "emailVerified": "Correo verificado.",
+  "alwaysEnabled": "Siempre activado",
+  "savePreferences": "Guardar preferencias",
+  "preferencesSaved": "Preferencias guardadas.",
+  "yes": "Sí",
+  "no": "No",
+  "notifications": "Notificaciones",
+  "systemWide": "Todo el sistema",
+  "shared": "Compartido",
+  "workspaceScope": "Espacio de trabajo",
+  "continueLabel": "Continuar",
+  "actionFailed": "La solicitud falló. Inténtalo de nuevo.",
+  "loadFailed": "No se pudieron cargar los datos. Reintentar",
+  "emptyFeed": "Aquí aún no hay nada",
+  "sharedSpaces": "Espacios compartidos",
+  "personalWorkspace": "Espacio de trabajo personal",
+  "newSpace": "Nuevo espacio",
+  "newSharedSpace": "Nuevo espacio compartido",
+  "projectSharing": "Uso compartido de proyectos",
+  "sharedWithMe": "Compartido conmigo",
+  "manageProjects": "Gestionar mis proyectos compartidos",
+  "manageShares": "Gestionar acceso",
+  "projectId": "ID del proyecto",
+  "revokeAccess": "Revocar acceso",
+  "addViewer": "Añadir lector",
+  "shareProject": "Compartir proyecto",
+  "userId": "ID de usuario",
+  "bot": "Bot",
+  "human": "Persona",
+  "participants": "Participantes",
+  "removeParticipant": "Quitar participante",
+  "addParticipant": "Añadir participante",
+  "botId": "ID del bot",
+  "email": "Correo electrónico",
+  "addBot": "Añadir bot",
+  "addHuman": "Añadir persona",
+  "messageSpace": "Enviar mensaje a este espacio",
+  "contextError": "No se pudo actualizar el contexto. Inténtalo de nuevo.",
+  "addContext": "Añadir contexto",
+  "editContext": "Editar contexto",
+  "content": "Contenido",
+  "peerUrls": "URL de servicios asociados",
+  "learnedContext": "Contexto aprendido en todo el sistema",
+  "sessionPreview": "Vista previa local · Los cambios duran esta sesión.",
+  "autoLearn": "Aprendizaje automático",
+  "previewNoData": "Solo vista previa · No se enviaron datos",
+  "syncRequested": "Sincronización solicitada",
+  "syncNow": "Sincronizar ahora",
+  "searchContext": "Buscar contexto",
+  "includeForgotten": "Incluir entradas olvidadas",
+  "noEntries": "No hay entradas coincidentes",
+  "forgotten": "Olvidada",
+  "unpinLabel": "Desfijar",
+  "pinLabel": "Fijar",
+  "forget": "Olvidar",
+  "restore": "Restaurar",
+  "vibeActivity": "Actividad del bot en Blasto Vibe",
+  "activity": "Actividad",
+  "markItem": "Marcar elemento",
+  "itemReference": "Referencia del elemento",
+  "markLabel": "Etiqueta de la marca",
+  "post": "Publicar",
+  "marked": "Marcado",
+  "newReleasePlan": "Nuevo plan de lanzamiento",
+  "worksheetTitle": "Título de la hoja de trabajo",
+  "planningWorksheets": "Hojas de planificación",
+  "worksheetError": "No se pudieron cargar las hojas. Prueba a actualizar.",
+  "submittedPreview": "Enviado en la vista previa local",
+  "decisionsSubmitted": "Decisiones enviadas",
+  "submitError": "No se pudieron enviar las decisiones. Inténtalo de nuevo.",
+  "markdownCopied": "Markdown copiado",
+  "markdownError": "No se pudo copiar el Markdown",
+  "copyMarkdown": "Copiar Markdown",
+  "applyDecisions": "Enviar y aplicar decisiones",
+  "optionalNotes": "Notas opcionales",
+  "systemVisibility": "Visibilidad en todo el sistema",
+  "openWorksheet": "Abrir hoja de trabajo",
+  "allCategories": "Todas las categorías",
+  "sourceUnavailable": "{name} no disponible",
+  "@sourceUnavailable": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "noMatches": "Sin coincidencias en {name}",
+  "@noMatches": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "confirmDelete": "¿Eliminar {title}?",
+  "@confirmDelete": {
+    "placeholders": {
+      "title": {
+        "type": "Object"
+      }
+    }
+  },
+  "securityKeyPrompt": "Llave de seguridad · {operation}",
+  "@securityKeyPrompt": {
+    "placeholders": {
+      "operation": {
+        "type": "Object"
+      }
+    }
+  },
+  "recommendedOption": "{option} · Recomendado",
+  "@recommendedOption": {
+    "placeholders": {
+      "option": {
+        "type": "Object"
+      }
+    }
+  },
+  "configured": "Configurado · {value}",
+  "@configured": {
+    "placeholders": {
+      "value": {
+        "type": "Object"
+      }
+    }
+  },
+  "sendingEnabled": "Envío activado · {value}",
+  "@sendingEnabled": {
+    "placeholders": {
+      "value": {
+        "type": "Object"
+      }
+    }
+  },
+  "emailFrom": "De · {address}",
+  "@emailFrom": {
+    "placeholders": {
+      "address": {
+        "type": "Object"
+      }
+    }
+  },
+  "projectShares": "Accesos · {id}",
+  "@projectShares": {
+    "placeholders": {
+      "id": {
+        "type": "Object"
+      }
+    }
+  },
+  "postAs": "Publicar como {name}",
+  "@postAs": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "postActivity": "Publicar actividad como {name}",
+  "@postActivity": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "answeredCount": "{count} de {total} respondidas",
+  "@answeredCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "yourAnswer": "Tu respuesta · {answer}",
+  "@yourAnswer": {
+    "placeholders": {
+      "answer": {
+        "type": "Object"
+      }
+    }
+  },
+  "vibeProject": "Blasto Vibe · {name}",
+  "@vibeProject": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "appTitle": "Blasto Bots",
+  "keyRegister": "Registrar",
+  "keySignIn": "Iniciar sesión",
+  "connectedStatus": "Conectado",
+  "disconnectedStatus": "Desconectado",
+  "completeStatus": "completado",
+  "pendingStatus": "pendiente",
+  "optionalStatus": "opcional",
+  "mentions": "Menciones",
+  "security": "Seguridad",
+  "passwordResetCategory": "Restablecimiento de contraseña",
+  "ownerRole": "propietario",
+  "viewerRole": "lector",
+  "editorRole": "editor",
+  "memberRole": "miembro",
+  "backgroundCategory": "antecedentes",
+  "interestCategory": "interés",
+  "preferenceCategory": "preferencia",
+  "conventionCategory": "convención",
+  "learningCategory": "aprendizaje del proyecto",
+  "goalCategory": "objetivo",
+  "submittedStatus": "enviado",
+  "appliedStatus": "aplicado",
+  "arrowLeft": "Flecha izquierda",
+  "arrowRight": "Flecha derecha",
+  "arrowDown": "Flecha abajo",
+  "arrowUp": "Flecha arriba",
+  "enterKey": "Intro",
+  "connectBots": "Conectar Blasto Bots",
+  "testBots": "Prueba tu dirección HTTPS de Blasto Bots.",
+  "pairCore": "Vincular Blasto Core",
+  "askAdmin": "Pide a un administrador que vincule el espacio de trabajo con Blasto Core.",
+  "workspaceCredentials": "Usa tus credenciales del espacio de trabajo o un token de API.",
+  "requestToken": "Solicita un token de verificación y confirma tu dirección.",
+  "chooseNotifications": "Elegir notificaciones",
+  "reviewCategories": "Revisa las categorías de correo en Configuración.",
+  "linkBlastoVibe": "Vincular Blasto Vibe",
+  "selectProject": "Selecciona un proyecto en una conversación.",
+  "styleQuestion": "¿Qué estilo de redacción debo usar?",
+  "concise": "Conciso",
+  "detailed": "Detallado",
+  "conciseUpdates": "Prefiero actualizaciones breves del proyecto.",
+  "releasePlan": "Plan de lanzamiento",
+  "releaseSummary": "Elige el alcance y decide cómo validar la primera versión.",
+  "scopeHeading": "Alcance",
+  "buildFirst": "¿Qué debemos crear primero?",
+  "pilot": "Prueba piloto",
+  "fullRelease": "Lanzamiento completo",
+  "validation": "Validación",
+  "whichChecks": "¿Qué comprobaciones debemos realizar?",
+  "automatedTests": "Pruebas automatizadas",
+  "peerReview": "Revisión por pares",
+  "measureSuccess": "¿Cómo mediremos el éxito?",
+  "detailPair": "{first} · {second}",
+  "@detailPair": {
+    "placeholders": {
+      "first": {
+        "type": "Object"
+      },
+      "second": {
+        "type": "Object"
+      }
+    }
+  },
+  "twoLines": "{first}\n{second}",
+  "@twoLines": {
+    "placeholders": {
+      "first": {
+        "type": "Object"
+      },
+      "second": {
+        "type": "Object"
+      }
+    }
+  },
+  "spaceSeparated": "{first} {second}",
+  "@spaceSeparated": {
+    "placeholders": {
+      "first": {
+        "type": "Object"
+      },
+      "second": {
+        "type": "Object"
+      }
+    }
+  },
+  "branches": "{source} → {target}",
+  "@branches": {
+    "placeholders": {
+      "source": {
+        "type": "Object"
+      },
+      "target": {
+        "type": "Object"
+      }
+    }
+  },
+  "pullHeading": "#{number} · {title}",
+  "@pullHeading": {
+    "placeholders": {
+      "number": {
+        "type": "Object"
+      },
+      "title": {
+        "type": "Object"
+      }
+    }
+  },
+  "missingValue": "{label} · —",
+  "@missingValue": {
+    "placeholders": {
+      "label": {
+        "type": "Object"
+      }
+    }
+  },
+  "modelDetails": "{model} · {family} · {speed}",
+  "@modelDetails": {
+    "placeholders": {
+      "model": {
+        "type": "Object"
+      },
+      "family": {
+        "type": "Object"
+      },
+      "speed": {
+        "type": "Object"
+      }
+    }
+  }
+}

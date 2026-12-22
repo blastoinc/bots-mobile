@@ -1,12 +1,13 @@
-import "package:flutter_secure_storage/flutter_secure_storage.dart";
-
 import 'dart:convert';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
+
+import 'core/i18n/languages.dart';
 
 part 'planning_models.dart';
 
@@ -14,6 +15,11 @@ const apiVersion = '2026-12-22';
 const storage = FlutterSecureStorage();
 typedef Connect = void Function(Api?, bool);
 typedef Json = Map<String, dynamic>;
+
+class InvalidServerUrl extends FormatException {
+  const InvalidServerUrl() : super('Invalid HTTPS server URL');
+}
+
 String normalize(String raw) {
   final s = raw.trim();
   final u = Uri.tryParse(s.contains('://') ? s : 'https://$s');
@@ -36,7 +42,7 @@ String normalize(String raw) {
               .any(
                 (p) => !RegExp(r'^[a-z0-9]([a-z0-9-]*[a-z0-9])?$').hasMatch(p),
               ))) {
-    throw const FormatException('Enter a valid HTTPS server URL');
+    throw const InvalidServerUrl();
   }
   return u.toString().replaceFirst(RegExp(r'/+$'), '');
 }
@@ -51,6 +57,19 @@ class Api {
   final http.Client? client;
   final String url;
   String session;
+  String Function()? language;
+  void Function(Json)? onState;
+  String? _languageEndpoint;
+
+  Future<void> saveLanguage(String code) async {
+    final data = {'preferred_language': code, 'locale': code};
+    // Only send a write if authenticated state advertises language support.
+    final endpoint = _languageEndpoint;
+    if (endpoint != null) {
+      await call(endpoint, data: data, update: endpoint == 'settings');
+    }
+  }
+
   Future<void> delete(String path) async {
     await _request(path, 'DELETE');
   }
@@ -70,7 +89,12 @@ class Api {
     String? method,
   }) => _request(
     path,
-    method ?? (data == null ? 'GET' : update ? 'PUT' : 'POST'),
+    method ??
+        (data == null
+            ? 'GET'
+            : update
+            ? 'PUT'
+            : 'POST'),
     data,
   );
 
@@ -78,6 +102,11 @@ class Api {
     final req = http.Request(method, Uri.parse('$url/api/$path'))
       ..followRedirects = false
       ..headers['X-API-Version'] = apiVersion;
+    req.headers['Accept-Language'] =
+        language?.call() ??
+        deviceLanguage(
+          ui.PlatformDispatcher.instance.locales.map((l) => l.languageCode),
+        );
     if (session.isNotEmpty) {
       req.headers[session.startsWith('Bearer ') ? 'Authorization' : 'Cookie'] =
           session;
@@ -98,6 +127,18 @@ class Api {
     final body = decoded is List
         ? <String, dynamic>{req.url.pathSegments.last: decoded}
         : decoded as Json;
+    if (path == 'state' && session.isNotEmpty) {
+      bool supportsLanguage(Object? source) =>
+          source is Json &&
+          (source.containsKey('preferred_language') ||
+              source.containsKey('locale'));
+      if (supportsLanguage(body['settings'])) {
+        _languageEndpoint = 'settings';
+      } else if (supportsLanguage(body) || supportsLanguage(body['user'])) {
+        _languageEndpoint = 'preferences';
+      }
+      onState?.call(body);
+    }
     if (path.startsWith('login')) {
       final token = body['token'] ?? body['access_token'];
       session = token != null

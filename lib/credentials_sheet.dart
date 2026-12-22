@@ -1,8 +1,9 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
-import 'remote_control.dart';
+import 'localization.dart';
 import 'ops_panel.dart';
+import 'remote_control.dart';
 
 class CredentialsSheet extends StatefulWidget {
   const CredentialsSheet(
@@ -30,9 +31,7 @@ class _CredentialsSheetState extends State<CredentialsSheet> {
   Future<void> fill(Credential item, List<String> fields) async {
     if (busy) return;
     if (!widget.canFill()) {
-      setState(
-        () => error = 'The remote view changed. Reopen Passwords & Secrets.',
-      );
+      setState(() => error = context.l10n.remoteChanged);
       return;
     }
     setState(() => busy = true);
@@ -43,7 +42,7 @@ class _CredentialsSheetState extends State<CredentialsSheet> {
       if (mounted) {
         setState(() {
           busy = false;
-          error = 'Could not fill. Check control and try again.';
+          error = context.l10n.fillError;
         });
       }
     }
@@ -59,15 +58,18 @@ class _CredentialsSheetState extends State<CredentialsSheet> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Passwords & Secrets',
+              context.l10n.passwordsSecrets,
               style: Theme.of(context).textTheme.titleLarge,
             ),
             Text(
-              '${widget.session.appName} ${Uri.tryParse(widget.session.url)?.host ?? ''}',
+              context.l10n.spaceSeparated(
+                widget.session.appName,
+                Uri.tryParse(widget.session.url)?.host ?? '',
+              ),
             ),
             TextField(
-              decoration: const InputDecoration(
-                labelText: 'Search logins',
+              decoration: InputDecoration(
+                labelText: context.l10n.searchLogins,
                 prefixIcon: Icon(Icons.search),
               ),
               onChanged: (v) => setState(() => query = v.trim().toLowerCase()),
@@ -77,15 +79,21 @@ class _CredentialsSheetState extends State<CredentialsSheet> {
               FutureBuilder(
                 future: source,
                 builder: (context, snapshot) {
-                  final name = index == 0 ? 'Core Secrets' : '1Password';
-                  if (snapshot.hasError) return Text('$name unavailable');
+                  final name = index == 0
+                      ? context.l10n.coreSecrets
+                      : context.l10n.onePassword;
+                  if (snapshot.hasError) {
+                    return Text(context.l10n.sourceUnavailable(name));
+                  }
                   if (!snapshot.hasData) return const LinearProgressIndicator();
                   final matches = snapshot.requireData.where(
                     (c) => '${c.title} ${c.username}'.toLowerCase().contains(
                       query,
                     ),
                   );
-                  if (matches.isEmpty) return Text('No matches in $name');
+                  if (matches.isEmpty) {
+                    return Text(context.l10n.noMatches(name));
+                  }
                   return Column(
                     children: [
                       for (final c in matches)
@@ -110,13 +118,20 @@ class _CredentialsSheetState extends State<CredentialsSheet> {
                                   children: [
                                     for (final (label, fields) in [
                                       if (c.username.isNotEmpty)
-                                        ('Fill User', ['username']),
+                                        (context.l10n.fillUser, ['username']),
                                       if (c.hasPassword)
-                                        ('Fill Password', ['password']),
+                                        (
+                                          context.l10n.fillPassword,
+                                          ['password'],
+                                        ),
                                       if (c.hasPassword &&
                                           c.username.isNotEmpty)
-                                        ('Fill Both', ['username', 'password']),
-                                      if (c.hasTotp) ('Fill TOTP', ['totp']),
+                                        (
+                                          context.l10n.fillBoth,
+                                          ['username', 'password'],
+                                        ),
+                                      if (c.hasTotp)
+                                        (context.l10n.fillTotp, ['totp']),
                                     ])
                                       TextButton(
                                         onPressed: busy
@@ -178,7 +193,7 @@ class _SecretsSettingsState extends State<SecretsSettings> {
       }
       if (mounted) items = widget.client.credentials();
     } catch (_) {
-      error = 'Unable to update metadata.';
+      if (mounted) error = context.l10n.metadataError;
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -186,7 +201,7 @@ class _SecretsSettingsState extends State<SecretsSettings> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('1Password & Core Secrets')),
+    appBar: AppBar(title: Text(context.l10n.secretsSettings)),
     body: ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -194,16 +209,16 @@ class _SecretsSettingsState extends State<SecretsSettings> {
           future: status,
           builder: (context, snapshot) {
             if (snapshot.hasError) {
-              return const Text('1Password status unavailable');
+              return Text(context.l10n.onePasswordError);
             }
             final s = snapshot.data;
             if (s == null) return const LinearProgressIndicator();
             return ListTile(
-              title: const Text('1Password'),
+              title: Text(context.l10n.onePassword),
               subtitle: Text(
                 [
-                  s.mode,
-                  s.health,
+                  context.l10n.sample(s.mode),
+                  context.l10n.label(s.health),
                   s.connectUrl,
                 ].where((v) => v.isNotEmpty).join(' · '),
               ),
@@ -211,24 +226,25 @@ class _SecretsSettingsState extends State<SecretsSettings> {
           },
         ),
         const Divider(),
-        Text('Core Secrets', style: Theme.of(context).textTheme.titleMedium),
-        const Text(
-          'Enter metadata only. Keep passwords and codes on the server.',
+        Text(
+          context.l10n.coreSecrets,
+          style: Theme.of(context).textTheme.titleMedium,
         ),
+        Text(context.l10n.metadataNotice),
         if (widget.client.api != null) ...[
           TextField(
             controller: label,
             enabled: !busy,
-            decoration: const InputDecoration(labelText: 'Login label'),
+            decoration: InputDecoration(labelText: context.l10n.loginLabel),
           ),
           TextField(
             controller: username,
             enabled: !busy,
-            decoration: const InputDecoration(labelText: 'Username'),
+            decoration: InputDecoration(labelText: context.l10n.username),
           ),
           FilledButton(
             onPressed: busy ? null : () => update(),
-            child: const Text('Add metadata'),
+            child: Text(context.l10n.addMetadata),
           ),
         ],
         if (error != null) Text(error!),
@@ -236,11 +252,11 @@ class _SecretsSettingsState extends State<SecretsSettings> {
           future: items,
           builder: (context, snapshot) {
             if (snapshot.hasError) {
-              return const Text('Core Secrets unavailable');
+              return Text(context.l10n.coreSecretsError);
             }
             if (!snapshot.hasData) return const LinearProgressIndicator();
             if (snapshot.requireData.isEmpty) {
-              return const Text('No saved logins');
+              return Text(context.l10n.noLogins);
             }
             return Column(
               children: [
@@ -249,7 +265,7 @@ class _SecretsSettingsState extends State<SecretsSettings> {
                     title: Text(c.title),
                     subtitle: Text(c.username),
                     trailing: IconButton(
-                      tooltip: 'Delete metadata',
+                      tooltip: context.l10n.deleteMetadata,
                       icon: const Icon(Icons.delete_outline),
                       onPressed: busy
                           ? null
@@ -257,16 +273,18 @@ class _SecretsSettingsState extends State<SecretsSettings> {
                               final confirmed = await showDialog<bool>(
                                 context: context,
                                 builder: (context) => AlertDialog(
-                                  title: Text('Delete ${c.title}?'),
+                                  title: Text(
+                                    context.l10n.confirmDelete(c.title),
+                                  ),
                                   actions: [
                                     TextButton(
                                       onPressed: () => Navigator.pop(context),
-                                      child: const Text('Cancel'),
+                                      child: Text(context.l10n.cancel),
                                     ),
                                     FilledButton(
                                       onPressed: () =>
                                           Navigator.pop(context, true),
-                                      child: const Text('Delete'),
+                                      child: Text(context.l10n.deleteLabel),
                                     ),
                                   ],
                                 ),

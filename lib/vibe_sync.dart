@@ -2,7 +2,9 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'core/i18n/date_time_format.dart';
 import 'domain.dart';
+import 'localization.dart';
 import 'shared_panel.dart';
 
 class VibeProject {
@@ -178,7 +180,7 @@ class _VibeContextBarState extends State<VibeContextBar> {
           SnackBar(
             content: Text(
               widget.client.api == null
-                  ? "Preview · $confirmation"
+                  ? context.l10n.previewResult(confirmation)
                   : confirmation,
             ),
           ),
@@ -186,9 +188,8 @@ class _VibeContextBarState extends State<VibeContextBar> {
       }
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Vibe request failed. Try again.')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(context.l10n.vibeError)));
       }
     } finally {
       if (mounted) setState(() => busy = false);
@@ -200,16 +201,25 @@ class _VibeContextBarState extends State<VibeContextBar> {
     var description = recent
         .toList()
         .reversed
-        .map((m) => '${m.sender}: ${m.text}')
+        .map(
+          (m) =>
+              '${m.sender == 'You' ? context.l10n.you : m.sender}: ${context.messageText(m, widget.client.api == null)}',
+        )
         .join('\n');
-    var title = recent.firstOrNull?.text.trim().split('\n').first ?? '';
+    var title = recent.isEmpty
+        ? ''
+        : context
+              .messageText(recent.first, widget.client.api == null)
+              .trim()
+              .split('\n')
+              .first;
     title = String.fromCharCodes(title.runes.take(90));
     final form = GlobalKey<FormState>();
     final submit = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         scrollable: true,
-        title: Text('Create in ${project.name}'),
+        title: Text(context.l10n.createIn(project.name)),
         content: Form(
           key: form,
           child: Column(
@@ -217,8 +227,9 @@ class _VibeContextBarState extends State<VibeContextBar> {
             children: [
               TextFormField(
                 initialValue: title,
-                decoration: const InputDecoration(labelText: 'Title'),
-                validator: (s) => s!.trim().isEmpty ? 'Enter a title' : null,
+                decoration: InputDecoration(labelText: context.l10n.titleLabel),
+                validator: (s) =>
+                    s!.trim().isEmpty ? context.l10n.enterTitle : null,
                 onChanged: (s) => title = s.trim(),
               ),
               const SizedBox(height: 12),
@@ -226,7 +237,9 @@ class _VibeContextBarState extends State<VibeContextBar> {
                 initialValue: description,
                 minLines: 3,
                 maxLines: 5,
-                decoration: const InputDecoration(labelText: 'Description'),
+                decoration: InputDecoration(
+                  labelText: context.l10n.description,
+                ),
                 onChanged: (s) => description = s,
               ),
             ],
@@ -235,13 +248,13 @@ class _VibeContextBarState extends State<VibeContextBar> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: Text(context.l10n.cancel),
           ),
           FilledButton(
             onPressed: () {
               if (form.currentState!.validate()) Navigator.pop(context, true);
             },
-            child: const Text('Create'),
+            child: Text(context.l10n.create),
           ),
         ],
       ),
@@ -254,7 +267,7 @@ class _VibeContextBarState extends State<VibeContextBar> {
           description: description,
           sourceThreadId: widget.threadId,
         ),
-        'Created in Vibe',
+        context.l10n.created,
       );
     }
   }
@@ -266,12 +279,12 @@ class _VibeContextBarState extends State<VibeContextBar> {
       if (snapshot.hasError) {
         return TextButton(
           onPressed: () => setState(() => projects = widget.client.projects()),
-          child: const Text('Retry loading Vibe projects'),
+          child: Text(context.l10n.retryProjects),
         );
       }
       final options = snapshot.data;
       if (options == null) return const LinearProgressIndicator();
-      if (options.isEmpty) return const Text('No Vibe projects available');
+      if (options.isEmpty) return Text(context.l10n.noProjects);
       final id = widget.prefs.getString(linkKey);
       final project = options.where((p) => p.id == id).firstOrNull;
       final colors = Theme.of(context).colorScheme;
@@ -286,7 +299,7 @@ class _VibeContextBarState extends State<VibeContextBar> {
               isExpanded: true,
               underline: const SizedBox(),
               value: project,
-              hint: const Text('Link Vibe project'),
+              hint: Text(context.l10n.linkProject),
               items: [
                 for (final p in options)
                   DropdownMenuItem(
@@ -304,7 +317,7 @@ class _VibeContextBarState extends State<VibeContextBar> {
           ),
           if (project != null && widget.bot != null)
             IconButton(
-              tooltip: 'Blasto Vibe bot activity',
+              tooltip: context.l10n.vibeActivity,
               icon: const Icon(Icons.dynamic_feed_outlined),
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
@@ -315,7 +328,7 @@ class _VibeContextBarState extends State<VibeContextBar> {
             ),
           if (project != null)
             IconButton(
-              tooltip: 'Unlink Vibe project',
+              tooltip: context.l10n.unlinkProject,
               icon: const Icon(Icons.link_off),
               onPressed: busy
                   ? null
@@ -335,17 +348,17 @@ class _VibeContextBarState extends State<VibeContextBar> {
               padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
               child: Text(
                 project == null
-                    ? 'Unlinked'
+                    ? context.l10n.unlinked
                     : synced
-                    ? 'Synced'
-                    : 'Linked',
+                    ? context.l10n.synced
+                    : context.l10n.linked,
                 style: Theme.of(context).textTheme.labelSmall,
               ),
             ),
           ),
           TextButton(
             onPressed: busy || project == null ? null : () => create(project),
-            child: const Text('Create in Vibe'),
+            child: Text(context.l10n.createVibe),
           ),
           TextButton(
             onPressed: busy || project == null
@@ -353,8 +366,8 @@ class _VibeContextBarState extends State<VibeContextBar> {
                 : () => run(() async {
                     await widget.client.sync(project.id, widget.threadId);
                     synced = true;
-                  }, 'Context synced'),
-            child: const Text('Sync context'),
+                  }, context.l10n.contextSynced),
+            child: Text(context.l10n.syncContext),
           ),
         ],
       );
@@ -376,19 +389,19 @@ class _ActivityPage extends StatelessWidget {
       builder: (context) => StatefulBuilder(
         builder: (context, update) => AlertDialog(
           scrollable: true,
-          title: Text('Post as ${bot.name}'),
+          title: Text(context.l10n.postAs(bot.name)),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               TextField(
                 autofocus: true,
                 maxLines: 3,
-                decoration: const InputDecoration(labelText: 'Activity'),
+                decoration: InputDecoration(labelText: context.l10n.activity),
                 onChanged: (value) => update(() => message = value.trim()),
               ),
               CheckboxListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Mark item'),
+                title: Text(context.l10n.markItem),
                 value: marked,
                 onChanged: (value) => update(() {
                   marked = value!;
@@ -397,13 +410,15 @@ class _ActivityPage extends StatelessWidget {
               ),
               if (marked) ...[
                 TextField(
-                  decoration: const InputDecoration(
-                    labelText: 'Item reference',
+                  decoration: InputDecoration(
+                    labelText: context.l10n.itemReference,
                   ),
                   onChanged: (value) => target = value.trim(),
                 ),
                 TextField(
-                  decoration: const InputDecoration(labelText: 'Mark label'),
+                  decoration: InputDecoration(
+                    labelText: context.l10n.markLabel,
+                  ),
                   onChanged: (value) => label = value.trim(),
                 ),
               ],
@@ -412,13 +427,13 @@ class _ActivityPage extends StatelessWidget {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel'),
+              child: Text(context.l10n.cancel),
             ),
             FilledButton(
               onPressed: message.isEmpty
                   ? null
                   : () => Navigator.pop(context, true),
-              child: const Text('Post'),
+              child: Text(context.l10n.post),
             ),
           ],
         ),
@@ -440,7 +455,7 @@ class _ActivityPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => FeedPage<VibeActivity>(
-    'Blasto Vibe · ${project.name}',
+    context.l10n.vibeProject(project.name),
     () async {
       final entries = await client.activity(projectId: project.id);
       return entries.where((a) => a.botId != null).toList()..sort(
@@ -455,16 +470,17 @@ class _ActivityPage extends StatelessWidget {
       subtitle: Text(
         [
           entry.botName ?? (entry.botId == bot.id ? bot.name : entry.botId!),
-          if (entry.marked) entry.markLabel ?? 'Marked',
+          if (entry.marked) entry.markLabel ?? context.l10n.marked,
           ?entry.targetRef,
-          if (entry.createdAt != null) entry.createdAt!.toLocal().toString(),
+          if (entry.createdAt != null)
+            formatDateTime(entry.createdAt!.toLocal(), context.l10n.localeName),
         ].join(' · '),
       ),
     ),
     header: (submit) => TextButton.icon(
       onPressed: () => compose(context, submit),
       icon: const Icon(Icons.add),
-      label: Text('Post activity as ${bot.name}'),
+      label: Text(context.l10n.postActivity(bot.name)),
     ),
   );
 }

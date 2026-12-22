@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:record/record.dart';
 
 import 'domain.dart';
+import 'localization.dart';
 
 class Composer extends StatefulWidget {
   const Composer(this.api, this.group, this.send, {super.key});
@@ -51,7 +52,11 @@ class _ComposerState extends State<Composer> {
       final input = recorder ??= AudioRecorder();
       if (!recording) {
         if (!await input.hasPermission()) {
-          throw const FormatException('Microphone permission required');
+          if (!mounted) return;
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(context.l10n.micPermission)));
+          return;
         }
         audio.clear();
         final stream = await input.startStream(
@@ -86,7 +91,9 @@ class _ComposerState extends State<Composer> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              e is FormatException ? e.message : 'Voice input unavailable',
+              e is ApiException
+                  ? context.l10n.httpError(e.statusCode)
+                  : context.l10n.voiceUnavailable,
             ),
           ),
         );
@@ -101,7 +108,7 @@ class _ComposerState extends State<Composer> {
     final options = sound ? voices : models;
     final active = selected ?? (sound ? voices.first : autoModel(draft.text));
     return PopupMenuButton<int>(
-      tooltip: sound ? 'Voice model' : 'Model',
+      tooltip: sound ? context.l10n.voiceModel : context.l10n.model,
       enabled: !recording && !busy,
       onSelected: (i) => setState(() {
         final value = i < 0 ? null : options[i];
@@ -112,7 +119,7 @@ class _ComposerState extends State<Composer> {
         }
       }),
       itemBuilder: (_) => [
-        const PopupMenuItem(value: -1, child: Text('Auto')),
+        PopupMenuItem(value: -1, child: Text(context.l10n.auto)),
         for (var i = 0; i < options.length; i++)
           PopupMenuItem(value: i, child: Text(options[i].name)),
       ],
@@ -127,7 +134,13 @@ class _ComposerState extends State<Composer> {
             const SizedBox(width: 6),
             Expanded(
               child: Text(
-                '${selected == null ? "Auto · " : ""}${active.name} · ${active.family} · ${active.speed}',
+                context.l10n.modelDetails(
+                  selected == null
+                      ? context.l10n.detailPair(context.l10n.auto, active.name)
+                      : active.name,
+                  active.family,
+                  context.l10n.label(active.speed),
+                ),
                 style: Theme.of(context).textTheme.labelMedium,
               ),
             ),
@@ -152,9 +165,11 @@ class _ComposerState extends State<Composer> {
           onChanged: (_) => setState(() {}),
           onSubmitted: (_) => submit(),
           decoration: InputDecoration(
-            hintText: widget.group ? 'Message or @mention' : 'Message',
+            hintText: widget.group
+                ? context.l10n.messageMention
+                : context.l10n.message,
             prefixIcon: IconButton(
-              tooltip: 'Conversation mode',
+              tooltip: context.l10n.conversationMode,
               isSelected: conversation,
               onPressed: recording
                   ? null
@@ -162,7 +177,7 @@ class _ComposerState extends State<Composer> {
               icon: const Icon(Icons.graphic_eq),
             ),
             suffixIcon: IconButton(
-              tooltip: 'Send',
+              tooltip: context.l10n.send,
               onPressed: submit,
               icon: const Icon(Icons.arrow_upward),
             ),
@@ -174,10 +189,10 @@ class _ComposerState extends State<Composer> {
             icon: Icon(recording ? Icons.stop : Icons.mic),
             label: Text(
               widget.api == null
-                  ? 'Voice preview'
+                  ? context.l10n.voicePreview
                   : recording
-                  ? 'Stop and transcribe'
-                  : 'Speak',
+                  ? context.l10n.transcribe
+                  : context.l10n.speak,
             ),
           ),
       ],

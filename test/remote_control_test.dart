@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:bots_app/domain.dart';
+import 'package:bots_app/l10n/app_localizations.dart';
 import 'package:bots_app/live_browser.dart';
 import 'package:bots_app/main.dart';
 // ignore: deprecated_member_use
@@ -106,7 +107,12 @@ Future<void> open(WidgetTester t, Server server) async {
   t.view.devicePixelRatio = 1;
   t.view.physicalSize = const Size(430, 1100);
   addTearDown(t.view.reset);
-  await t.pumpWidget(MaterialApp(home: LiveBrowserPanel(server.client)));
+  await t.pumpWidget(
+    MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      home: LiveBrowserPanel(server.client),
+    ),
+  );
   await t.pumpAndSettle();
 }
 
@@ -326,7 +332,10 @@ void main() {
   ) async {
     final server = Server();
     await t.pumpWidget(
-      MaterialApp(home: Scaffold(body: ServerSettings(server.api))),
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        home: Scaffold(body: ServerSettings(server.api)),
+      ),
     );
     await press(t, '1Password & Core Secrets');
     expect(find.text('Connect · Healthy · https://vault.test'), findsOneWidget);

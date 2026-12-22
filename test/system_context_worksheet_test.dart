@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:bots_app/conversations.dart';
 import 'package:bots_app/domain.dart';
+import 'package:bots_app/l10n/app_localizations.dart';
 import 'package:bots_app/main.dart';
 import 'package:bots_app/questions.dart';
 import 'package:bots_app/system_context.dart';
@@ -217,7 +218,12 @@ void main() {
     t,
   ) async {
     final client = SystemContextClient(null);
-    await t.pumpWidget(MaterialApp(home: SystemContextPanel(client)));
+    await t.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        home: SystemContextPanel(client),
+      ),
+    );
     await t.pumpAndSettle();
     await tap(t, find.text('Auto-learn'));
     expect(client.settings['auto_learn'], true);
@@ -250,6 +256,7 @@ void main() {
       );
       await t.pumpWidget(
         MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
           home: Scaffold(
             body: QuestionCard(q, (v) async {
               answer = v;
@@ -296,7 +303,12 @@ void main() {
       },
     );
     final client = WorksheetClient(null);
-    await t.pumpWidget(MaterialApp(home: WorksheetsPanel(client)));
+    await t.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        home: WorksheetsPanel(client),
+      ),
+    );
     await t.pumpAndSettle();
     await tap(t, find.text('Release plan'));
     expect(find.text('2 of 3 answered'), findsOneWidget);

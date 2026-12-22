@@ -4,6 +4,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import 'domain.dart';
+import 'localization.dart';
 import 'ops_panel.dart';
 
 const _path = 'context/system';
@@ -118,6 +119,7 @@ class SystemContextClient {
 }
 
 DropdownButton<String> _category(
+  BuildContext context,
   String value,
   ValueChanged<String?> change, {
   bool filter = false,
@@ -126,9 +128,12 @@ DropdownButton<String> _category(
   isExpanded: true,
   items: [
     if (filter)
-      const DropdownMenuItem(value: '', child: Text('All categories')),
+      DropdownMenuItem(value: '', child: Text(context.l10n.allCategories)),
     for (final c in _categories)
-      DropdownMenuItem(value: c, child: Text(c.replaceAll('_', ' '))),
+      DropdownMenuItem(
+        value: c,
+        child: Text(context.l10n.label(c.replaceAll('_', ' '))),
+      ),
   ],
   onChanged: change,
 );
@@ -185,8 +190,8 @@ class _SystemContextPanelState extends State<SystemContextPanel> {
       if (mounted && request == generation) {
         setState(
           () => error = e is ApiException
-              ? e.message
-              : 'Could not update context. Try again.',
+              ? context.l10n.httpError(e.statusCode)
+              : context.l10n.contextError,
         );
       }
     } finally {
@@ -201,17 +206,19 @@ class _SystemContextPanelState extends State<SystemContextPanel> {
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, change) => AlertDialog(
-          title: Text(entry == null ? 'Add context' : 'Edit context'),
+          title: Text(
+            entry == null ? context.l10n.addContext : context.l10n.editContext,
+          ),
           scrollable: true,
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              _category(selected, (v) => change(() => selected = v!)),
+              _category(context, selected, (v) => change(() => selected = v!)),
               TextFormField(
                 initialValue: content,
                 autofocus: true,
                 maxLines: null,
-                decoration: const InputDecoration(labelText: 'Content'),
+                decoration: InputDecoration(labelText: context.l10n.content),
                 onChanged: (v) => change(() => content = v),
               ),
             ],
@@ -219,7 +226,7 @@ class _SystemContextPanelState extends State<SystemContextPanel> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel'),
+              child: Text(context.l10n.cancel),
             ),
             FilledButton(
               onPressed: content.trim().isEmpty
@@ -228,7 +235,7 @@ class _SystemContextPanelState extends State<SystemContextPanel> {
                       'category': selected,
                       'content': content.trim(),
                     }),
-              child: const Text('Save'),
+              child: Text(context.l10n.save),
             ),
           ],
         ),
@@ -245,7 +252,7 @@ class _SystemContextPanelState extends State<SystemContextPanel> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Peer URLs'),
+        title: Text(context.l10n.peerUrls),
         scrollable: true,
         content: Form(
           key: form,
@@ -264,8 +271,8 @@ class _SystemContextPanelState extends State<SystemContextPanel> {
                     try {
                       urls[peer.key] = v.isEmpty ? '' : normalize(v);
                       return null;
-                    } on FormatException catch (e) {
-                      return e.message;
+                    } on FormatException {
+                      return context.l10n.invalidUrl;
                     }
                   },
                 ),
@@ -275,13 +282,13 @@ class _SystemContextPanelState extends State<SystemContextPanel> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: Text(context.l10n.cancel),
           ),
           FilledButton(
             onPressed: () {
               if (form.currentState!.validate()) Navigator.pop(context, true);
             },
-            child: const Text('Save'),
+            child: Text(context.l10n.save),
           ),
         ],
       ),
@@ -292,129 +299,131 @@ class _SystemContextPanelState extends State<SystemContextPanel> {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      OpsPanel('System-Wide Learned Context', busy ? null : () => load(), [
-        if (client.api == null)
-          const Text('Local preview · Changes last for this session.'),
-        if (error != null)
-          Text(
-            error!,
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
-          ),
-        if (!ready && error == null || busy) const LinearProgressIndicator(),
-        if (ready)
-          AbsorbPointer(
-            key: const ValueKey('context controls'),
-            absorbing: busy,
-            child: Column(
+  Widget build(
+    BuildContext context,
+  ) => OpsPanel(context.l10n.learnedContext, busy ? null : () => load(), [
+    if (client.api == null) Text(context.l10n.sessionPreview),
+    if (error != null)
+      Text(
+        error!,
+        style: TextStyle(color: Theme.of(context).colorScheme.error),
+      ),
+    if (!ready && error == null || busy) const LinearProgressIndicator(),
+    if (ready)
+      AbsorbPointer(
+        key: const ValueKey('context controls'),
+        absorbing: busy,
+        child: Column(
+          children: [
+            SwitchListTile(
+              title: Text(context.l10n.autoLearn),
+              value: client.settings['auto_learn'] == true,
+              onChanged: (v) => load(() => client.configure({'auto_learn': v})),
+            ),
+            Wrap(
+              spacing: 8,
               children: [
-                SwitchListTile(
-                  title: const Text('Auto-learn'),
-                  value: client.settings['auto_learn'] == true,
-                  onChanged: (v) =>
-                      load(() => client.configure({'auto_learn': v})),
+                OutlinedButton(
+                  onPressed: peers,
+                  child: Text(context.l10n.peerUrls),
                 ),
-                Wrap(
-                  spacing: 8,
+                OutlinedButton(
+                  onPressed: () => load(
+                    client.sync,
+                    client.api == null
+                        ? context.l10n.previewNoData
+                        : context.l10n.syncRequested,
+                  ),
+                  child: Text(context.l10n.syncNow),
+                ),
+                FilledButton(
+                  onPressed: () => edit(),
+                  child: Text(context.l10n.addContext),
+                ),
+              ],
+            ),
+            TextField(
+              decoration: InputDecoration(
+                labelText: context.l10n.searchContext,
+                prefixIcon: Icon(Icons.search),
+              ),
+              onChanged: (v) {
+                query = v.trim();
+                debounce?.cancel();
+                debounce = Timer(
+                  const Duration(milliseconds: 300),
+                  () => load(),
+                );
+              },
+            ),
+            _category(context, category, (v) {
+              category = v!;
+              load();
+            }, filter: true),
+            CheckboxListTile(
+              value: forgotten,
+              title: Text(context.l10n.includeForgotten),
+              onChanged: (v) {
+                forgotten = v!;
+                load();
+              },
+            ),
+            if (entries.isEmpty) Text(context.l10n.noEntries),
+            for (final e in entries)
+              Card(
+                child: Column(
                   children: [
-                    OutlinedButton(
-                      onPressed: peers,
-                      child: const Text('Peer URLs'),
-                    ),
-                    OutlinedButton(
-                      onPressed: () => load(
-                        client.sync,
+                    ListTile(
+                      title: Text(
                         client.api == null
-                            ? 'Preview only · No data sent'
-                            : 'Sync requested',
+                            ? context.l10n.sample(e.content)
+                            : e.content,
                       ),
-                      child: const Text('Sync now'),
+                      subtitle: Text(
+                        [
+                          context.l10n.label(e.category.replaceAll('_', ' ')),
+                          ?e.sourceService,
+                          if (!e.active) context.l10n.forgotten,
+                        ].join(' · '),
+                      ),
                     ),
-                    FilledButton(
-                      onPressed: () => edit(),
-                      child: const Text('Add context'),
+                    Wrap(
+                      children: [
+                        if (e.active) ...[
+                          IconButton(
+                            tooltip: e.pinned
+                                ? context.l10n.unpinLabel
+                                : context.l10n.pinLabel,
+                            icon: Icon(
+                              e.pinned
+                                  ? Icons.push_pin
+                                  : Icons.push_pin_outlined,
+                            ),
+                            onPressed: () => load(
+                              () => client.save({'pinned': !e.pinned}, e.id),
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () => edit(e),
+                            child: Text(context.l10n.edit),
+                          ),
+                          TextButton(
+                            onPressed: () => load(() => client.forget(e.id)),
+                            child: Text(context.l10n.forget),
+                          ),
+                        ] else
+                          TextButton(
+                            onPressed: () =>
+                                load(() => client.save({'active': true}, e.id)),
+                            child: Text(context.l10n.restore),
+                          ),
+                      ],
                     ),
                   ],
                 ),
-                TextField(
-                  decoration: const InputDecoration(
-                    labelText: 'Search context',
-                    prefixIcon: Icon(Icons.search),
-                  ),
-                  onChanged: (v) {
-                    query = v.trim();
-                    debounce?.cancel();
-                    debounce = Timer(
-                      const Duration(milliseconds: 300),
-                      () => load(),
-                    );
-                  },
-                ),
-                _category(category, (v) {
-                  category = v!;
-                  load();
-                }, filter: true),
-                CheckboxListTile(
-                  value: forgotten,
-                  title: const Text('Include forgotten'),
-                  onChanged: (v) {
-                    forgotten = v!;
-                    load();
-                  },
-                ),
-                if (entries.isEmpty) const Text('No matching entries'),
-                for (final e in entries)
-                  Card(
-                    child: Column(
-                      children: [
-                        ListTile(
-                          title: Text(e.content),
-                          subtitle: Text(
-                            [
-                              e.category.replaceAll('_', ' '),
-                              ?e.sourceService,
-                              if (!e.active) 'Forgotten',
-                            ].join(' · '),
-                          ),
-                        ),
-                        Wrap(
-                          children: [
-                            if (e.active) ...[
-                              IconButton(
-                                tooltip: e.pinned ? 'Unpin' : 'Pin',
-                                icon: Icon(
-                                  e.pinned
-                                      ? Icons.push_pin
-                                      : Icons.push_pin_outlined,
-                                ),
-                                onPressed: () => load(
-                                  () =>
-                                      client.save({'pinned': !e.pinned}, e.id),
-                                ),
-                              ),
-                              TextButton(
-                                onPressed: () => edit(e),
-                                child: const Text('Edit'),
-                              ),
-                              TextButton(
-                                onPressed: () =>
-                                    load(() => client.forget(e.id)),
-                                child: const Text('Forget'),
-                              ),
-                            ] else
-                              TextButton(
-                                onPressed: () => load(
-                                  () => client.save({'active': true}, e.id),
-                                ),
-                                child: const Text('Restore'),
-                              ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
-          ),
-      ]);
+              ),
+          ],
+        ),
+      ),
+  ]);
 }
