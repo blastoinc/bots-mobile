@@ -6,6 +6,7 @@
   "catalogs": ["lib/l10n/app_en.arb", "lib/l10n/app_es.arb"],
   "invariants": [
     "Localize every user-facing string through AppLocalizations. No hardcoded UI copy.",
+    "Use plain, formal usted in all Spanish copy, including frozen Help guides and native voice fallbacks. Avoid em dashes except as empty-value symbols. Enforce this in test/i18n_test.dart.",
     "Require 100% key and placeholder parity, non-empty translations and resolution of every referenced key in both catalogs.",
     "Use lib/core/i18n/date_time_format.dart and intl DateFormat for English and Spanish dates and times. Never display raw ISO timestamps or hardcode English-only dates or times.",
     "Normalize the primary BCP-47 subtag. Respect explicit preferences, then negotiate ordered device locales or Accept-Language by descending positive q-value with stable ties, then fall back to en.",

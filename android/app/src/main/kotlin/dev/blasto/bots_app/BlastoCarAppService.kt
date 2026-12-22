@@ -49,9 +49,9 @@ private class VoiceScreen(context: CarContext) : Screen(context), DefaultLifecyc
             }.build())
         }
         if (rows.isEmpty()) {
-            list.setNoItemsMessage(if (spanish) "Abre Blasto Bots al estacionar" else "Open Blasto Bots when parked")
+            list.setNoItemsMessage(if (spanish) "Abra Blasto Bots al estacionar" else "Open Blasto Bots when parked")
         } else {
-            action(if (spanish) "Di un comando" else "Speak a command", "listen")
+            action(if (spanish) "Diga un comando" else "Speak a command", "listen")
             rows.forEach { action(it["title"].toString(), it["command"].toString()) }
         }
         return ListTemplate.Builder().setTitle("Blasto Bots")

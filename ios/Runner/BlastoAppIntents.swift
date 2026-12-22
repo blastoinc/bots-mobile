@@ -8,7 +8,7 @@ import Foundation
     BlastoVoice.shared.invoke("command", source: "siri", command: command) { result in
       let es = Locale.preferredLanguages.first?.hasPrefix("es") == true
       continuation.resume(returning: result as? String ??
-        (es ? "Abre Blasto Bots." : "Open Blasto Bots."))
+        (es ? "Abra Blasto Bots." : "Open Blasto Bots."))
     }
   }
   return "\(text)"

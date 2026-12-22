@@ -22,9 +22,9 @@ class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegate {
       guard let self, let controller = self.controller else { return }
       let items = value as? [[String: String]] ?? []
       let es = (items.first?["locale"] ?? String(Locale.preferredLanguages.first?.prefix(2) ?? "en")) == "es"
-      let prompt = es ? "Di un comando" : "Speak a command"
+      let prompt = es ? "Diga un comando" : "Speak a command"
       let entries = items.isEmpty
-        ? [["title": es ? "Abre Blasto Bots al estacionar" : "Open Blasto Bots when parked"]]
+        ? [["title": es ? "Abra Blasto Bots al estacionar" : "Open Blasto Bots when parked"]]
         : [["title": prompt, "command": "listen"]] + items
       let rows = entries.map { entry in
         let row = CPListItem(text: entry["title"], detailText: nil)
