@@ -1,0 +1,5 @@
+"Ask ${applicationName}" = "Preguntar a ${applicationName}";
+"Read ${applicationName} status" = "Leer estado de ${applicationName}";
+"Check ${applicationName} approvals" = "Revisar aprobaciones de ${applicationName}";
+"Pause my bot in ${applicationName}" = "Pausar mi bot en ${applicationName}";
+"Resume my bot in ${applicationName}" = "Reanudar mi bot en ${applicationName}";

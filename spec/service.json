@@ -1,0 +1,22 @@
+{
+  "version": 5,
+  "name": "Blasto Bots",
+  "repository": "blastoinc/bots-app",
+  "carVoice": {
+    "channel": "dev.blasto.bots_app/car_voice",
+    "clients": ["phone", "carPlay", "siri", "androidAuto"],
+    "requiredLocales": ["en", "es"],
+    "requiredCommands": ["ask", "status", "approvals", "pause", "resume"],
+    "maxCharacters": 220,
+    "maxSentences": 2,
+    "worker": {
+      "status": "proposed",
+      "method": "POST",
+      "path": "/api/car/voice",
+      "readOnly": ["ask", "status", "approvals", "preparePause", "prepareResume"],
+      "requiresFreshSpokenConfirmationAndSingleUseToken": ["approve", "pause", "resume"],
+      "confirmation": {"en": "confirm", "es": "confirmar"},
+      "offlineWrites": false
+    }
+  }
+}

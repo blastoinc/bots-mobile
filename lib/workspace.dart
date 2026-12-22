@@ -4,6 +4,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'car_voice.dart';
 import 'composer.dart';
 import 'conversations.dart';
 import 'domain.dart';
@@ -36,6 +37,7 @@ class Workspace extends StatefulWidget {
 }
 
 class _WorkspaceState extends State<Workspace> {
+  late final voice = CarVoiceController(widget.prefs, widget.api);
   late final vibe = VibeSyncClient(widget.api);
   late final vcs = VcsClient(widget.api);
   late final store = Conversations(widget.prefs, widget.api);
@@ -52,6 +54,7 @@ class _WorkspaceState extends State<Workspace> {
   @override
   void initState() {
     super.initState();
+    voice.start();
     unread.addListener(update);
     lifecycle = AppLifecycleListener(
       onResume: () async {
@@ -73,6 +76,7 @@ class _WorkspaceState extends State<Workspace> {
   void dispose() {
     timer?.cancel();
     lifecycle?.dispose();
+    voice.dispose();
     unread.dispose();
     push?.dispose();
     super.dispose();
@@ -348,6 +352,16 @@ class _WorkspaceState extends State<Workspace> {
         onTap: unread.clear,
       ),
       ?widget.serverSettings,
+      ListenableBuilder(
+        listenable: voice,
+        builder: (context, child) => ListTile(
+          leading: const Icon(Icons.directions_car_outlined),
+          title: Text(voice.title),
+          onTap: () => Navigator.of(context).push<void>(
+            MaterialPageRoute(builder: (_) => CarVoiceModeScreen(voice)),
+          ),
+        ),
+      ),
       if (widget.api != null)
         OutlinedButton(
           onPressed: leaving || push?.busy == true ? null : () => leave(true),
@@ -671,4 +685,73 @@ class _WorkspaceState extends State<Workspace> {
       ),
     );
   }
+}
+
+class CarVoiceModeScreen extends StatelessWidget {
+  const CarVoiceModeScreen(this.voice, {super.key});
+
+  final CarVoiceController voice;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: voice,
+    builder: (context, child) {
+      final tr = voice.tr;
+      final status = switch (voice.state) {
+        CarVoiceState.idle => tr('Ready', 'Listo'),
+        CarVoiceState.listening => tr('Listening', 'Escuchando'),
+        CarVoiceState.thinking => tr('Thinking', 'Pensando'),
+        CarVoiceState.speaking => tr('Speaking', 'Hablando'),
+        CarVoiceState.error => tr('Voice error', 'Error de voz'),
+      };
+      return Scaffold(
+        appBar: AppBar(title: Text(voice.title)),
+        body: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            ListTile(
+              leading: const Icon(Icons.settings_voice_outlined),
+              title: Text(status),
+              subtitle: Text(
+                voice.platform.isEmpty
+                    ? tr('Bridge unavailable', 'Conexión no disponible')
+                    : voice.platform,
+              ),
+            ),
+            SegmentedButton<String>(
+              segments: [
+                ButtonSegment(value: 'en', label: Text(tr('English', 'Inglés'))),
+                ButtonSegment(value: 'es', label: Text(tr('Spanish', 'Español'))),
+              ],
+              selected: {voice.locale},
+              onSelectionChanged: voice.busy
+                  ? null
+                  : (values) => voice.language(values.single),
+            ),
+            SwitchListTile(
+              title: Text(tr('Read replies aloud', 'Leer respuestas en voz alta')),
+              value: voice.autoRead,
+              onChanged: voice.readout,
+            ),
+            FilledButton.icon(
+              icon: const Icon(Icons.mic),
+              onPressed: voice.busy ? null : () => voice.run('listen'),
+              label: Text(tr('Speak a command', 'Di un comando')),
+            ),
+            if (voice.reply.isNotEmpty)
+              Card(child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Text(voice.reply),
+              )),
+            for (final item in voice.labels.entries)
+              ListTile(
+                title: Text(item.value),
+                trailing: const Icon(Icons.play_arrow_outlined),
+                onTap: voice.busy ? null : () => voice.run(item.key),
+              ),
+          ],
+        ),
+      );
+    },
+  );
 }

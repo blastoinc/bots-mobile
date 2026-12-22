@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+    <key>NSSpeechRecognitionUsageDescription</key><string>Recognize bot commands and spoken confirmations.</string>
+    <key>NSSiriUsageDescription</key><string>Ask Siri to check bot status and approvals.</string>
     <key>NSMicrophoneUsageDescription</key><string>Use the microphone for voice conversations with bots.</string>
     <key>NSPhotoLibraryUsageDescription</key><string>Choose a photo for a bot icon.</string>
     <key>UIBackgroundModes</key><array><string>remote-notification</string></array>
@@ -10,7 +12,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Bots App</string>
+	<string>Blasto Bots</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -32,10 +34,16 @@
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
-		<false/>
+		<true/>
 		<key>UISceneConfigurations</key>
 		<dict>
-			<key>UIWindowSceneSessionRoleApplication</key>
+			<key>CPTemplateApplicationSceneSessionRoleApplication</key>
+            <array><dict>
+                <key>UISceneClassName</key><string>CPTemplateApplicationScene</string>
+                <key>UISceneConfigurationName</key><string>CarPlay</string>
+                <key>UISceneDelegateClassName</key><string>$(PRODUCT_MODULE_NAME).CarPlaySceneDelegate</string>
+            </dict></array>
+            <key>UIWindowSceneSessionRoleApplication</key>
 			<array>
 				<dict>
 					<key>UISceneClassName</key>
