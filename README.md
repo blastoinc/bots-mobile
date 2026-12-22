@@ -16,11 +16,11 @@ Choose **Take control** to navigate, tap the frame, or send text. Choose
 **Hand back to AI** to release control. **Worker System Info** shows worker
 status, available disk and RAM, CPU load, uptime, platform, and tool versions.
 
-In a conversation, link a **Vibe** project to share its context with chat.
+In a conversation, link a **Blasto Vibe** project to share its context with chat.
 Use **Create in Vibe** to review and send a task drafted from recent messages,
 or **Sync context** to refresh the linked thread.
 
 In **Settings**, inspect fleet health and request a remote recovery check.
 **Remote Server Storage Config** edits mode, backend, isolation and retention
-label on the connected Bots server. The app is a thin client. Database access
+label on the connected Blasto Bots server. The app is a thin client. Database access
 and cloud credentials stay on the server. Preview actions use sample data.
