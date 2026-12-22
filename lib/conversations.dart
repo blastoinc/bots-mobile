@@ -9,6 +9,10 @@ class Conversations {
   final SharedPreferences prefs;
   final Api? api;
   String get scope => api?.url ?? 'demo';
+  String? userId;
+  bool owns(Chat bot) =>
+      bot.isOwner ??
+      (api == null || (userId != null && userId == bot.ownerUserId));
   List<Chat> chats = [];
   final messages = <String, List<Message>>{};
   final parents = <String, String>{};
@@ -48,10 +52,15 @@ class Conversations {
     } else {
       parents.addAll(Map<String, String>.from(saved['parents'] ?? {}));
       final state = await api!.call('state');
+      final user = state['user'] ?? state['current_user'];
+      userId =
+          state['user_id'] ??
+          state['current_user_id'] ??
+          (user is Json ? user['id'] : null);
       chats = [
         for (final j in [...state['bots'], ...state['rooms']])
           Chat.read({
-            ...?local.where((c) => c.id == j['id']).firstOrNull?.json,
+            ...?local.where((c) => c.id == j['id']).firstOrNull?.editData,
             ...j,
           }),
       ];
@@ -75,7 +84,7 @@ class Conversations {
       final result = await api!.call(
         create ? collection : '$collection/${chat.id}',
         update: !create,
-        data: chat.json,
+        data: chat.editData,
       );
       chat = Chat.read({...chat.json, ...result});
     }

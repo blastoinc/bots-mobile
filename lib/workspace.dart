@@ -10,6 +10,8 @@ import 'domain.dart';
 import 'editor.dart';
 import 'live_browser.dart';
 import 'notifications.dart';
+import 'shared_panel.dart';
+import 'shared_spaces.dart';
 import 'vcs.dart';
 import 'vcs_panel.dart';
 import 'vibe_sync.dart';
@@ -179,6 +181,25 @@ class _WorkspaceState extends State<Workspace> {
     }
   }
 
+  final changingScope = <String>{};
+
+  Future<void> changeScope(Chat bot, bool enabled) async {
+    if (!store.owns(bot) || !changingScope.add(bot.id)) return;
+    update();
+    final scope = enabled ? 'system_wide' : 'workspace';
+    try {
+      await widget.api?.setBotScope(bot.id, scope);
+      if (!mounted) return;
+      store.find(bot.id)?.visibilityScope = scope;
+      store.save();
+    } catch (e) {
+      fail(e);
+    } finally {
+      changingScope.remove(bot.id);
+      update();
+    }
+  }
+
   Future<void> leave(bool logout) async {
     setState(() => leaving = true);
     try {
@@ -234,6 +255,7 @@ class _WorkspaceState extends State<Workspace> {
               .withValues(alpha: .08),
           leading: count(unread.conversation(c.id), Avatar(c)),
           title: Text(c.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+          subtitle: c.group ? null : scopeBadge(c.visibilityScope),
           onTap: () => open(c.id),
           trailing: IconButton(
             tooltip: c.pin ? 'Unpin ${c.name}' : 'Pin ${c.name}',
@@ -287,6 +309,21 @@ class _WorkspaceState extends State<Workspace> {
             ),
           ),
           const Divider(),
+          if (widget.api != null)
+            ListTile(
+              leading: const Icon(Icons.workspaces_outline),
+              title: const Text('Personal Workspace'),
+              subtitle: const Text('Shared Spaces'),
+              trailing: const Icon(Icons.swap_horiz),
+              onTap: () {
+                scaffold.currentState?.closeDrawer();
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => SharedSpacesPage(SpacesClient(widget.api!)),
+                  ),
+                );
+              },
+            ),
           section('Pinned', store.chats.where((c) => c.pin)),
           section('Bots', store.bots, group: false),
           section('Groups', store.chats.where((c) => c.group), group: true),
@@ -347,6 +384,15 @@ class _WorkspaceState extends State<Workspace> {
         trailing: Badge.count(count: unread.total),
         onTap: unread.clear,
       ),
+      for (final bot in store.bots)
+        SwitchListTile(
+          title: Text(bot.name),
+          subtitle: const Text('System-Wide visibility'),
+          value: bot.visibilityScope == 'system_wide',
+          onChanged: store.owns(bot) && !changingScope.contains(bot.id)
+              ? (enabled) => changeScope(bot, enabled)
+              : null,
+        ),
       ?widget.serverSettings,
       if (widget.api != null)
         OutlinedButton(
@@ -452,6 +498,7 @@ class _WorkspaceState extends State<Workspace> {
             widget.prefs,
             chat.id,
             items,
+            bot: chat.group ? null : chat,
             key: ValueKey(chat.id),
           ),
         if (thread != null)
