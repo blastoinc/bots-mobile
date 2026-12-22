@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'domain.dart';
+import 'credentials_sheet.dart';
+import 'remote_control.dart';
 import 'workspace.dart';
 
 Future<void> main() async {
@@ -453,6 +455,16 @@ class _ServerSettingsState extends State<ServerSettings> {
             builder: (_) => _ServerDialog(ops, section),
           ),
         ),
+      ListTile(
+        title: const Text("1Password & Core Secrets"),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute<void>(
+            builder: (_) => SecretsSettings(RemoteControlClient(widget.api)),
+          ),
+        ),
+      ),
     ],
   );
 }
