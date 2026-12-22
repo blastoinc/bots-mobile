@@ -1,0 +1,185 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:record/record.dart';
+
+import 'domain.dart';
+
+class Composer extends StatefulWidget {
+  const Composer(this.api, this.group, this.send, {super.key});
+  final Api? api;
+  final bool group;
+  final Future<bool> Function(String, Model?, Model?) send;
+  @override
+  State<Composer> createState() => _ComposerState();
+}
+
+class _ComposerState extends State<Composer> {
+  final draft = TextEditingController();
+  Model? model, voice;
+  bool conversation = false, busy = false, recording = false;
+  AudioRecorder? recorder;
+  Timer? limit;
+  final audio = <int>[];
+  @override
+  void dispose() {
+    limit?.cancel();
+    recorder?.dispose();
+    draft.dispose();
+    super.dispose();
+  }
+
+  Future<void> submit() async {
+    final text = draft.text.trim();
+    if (text.isEmpty || busy || recording) return;
+    setState(() => busy = true);
+    final ok = await widget.send(
+      text,
+      model,
+      conversation ? voice ?? voices.first : null,
+    );
+    if (!mounted) return;
+    if (ok) draft.clear();
+    setState(() => busy = false);
+  }
+
+  Future<void> mic() async {
+    setState(() => busy = true);
+    try {
+      final input = recorder ??= AudioRecorder();
+      if (!recording) {
+        if (!await input.hasPermission()) {
+          throw const FormatException('Microphone permission required');
+        }
+        audio.clear();
+        final stream = await input.startStream(
+          const RecordConfig(
+            encoder: AudioEncoder.pcm16bits,
+            sampleRate: 16000,
+            numChannels: 1,
+          ),
+        );
+        stream.listen(audio.addAll);
+        recording = true;
+        limit = Timer(const Duration(seconds: 30), () {
+          if (mounted && recording && !busy) mic();
+        });
+      } else {
+        limit?.cancel();
+        await input.stop();
+        recording = false;
+        final result = await widget.api!.call(
+          'voice/transcribe',
+          data: {
+            'audio': base64Encode(audio),
+            'format': 'pcm16le',
+            'sample_rate': 16000,
+            'model': (voice ?? voices.first).name,
+          },
+        );
+        if (mounted) draft.text = result['text'];
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              e is FormatException ? e.message : 'Voice input unavailable',
+            ),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Widget picker(bool sound) {
+    final selected = sound ? voice : model;
+    final options = sound ? voices : models;
+    final active = selected ?? (sound ? voices.first : autoModel(draft.text));
+    return PopupMenuButton<int>(
+      tooltip: sound ? 'Voice model' : 'Model',
+      enabled: !recording && !busy,
+      onSelected: (i) => setState(() {
+        final value = i < 0 ? null : options[i];
+        if (sound) {
+          voice = value;
+        } else {
+          model = value;
+        }
+      }),
+      itemBuilder: (_) => [
+        const PopupMenuItem(value: -1, child: Text('Auto')),
+        for (var i = 0; i < options.length; i++)
+          PopupMenuItem(value: i, child: Text(options[i].name)),
+      ],
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 7),
+        child: Row(
+          children: [
+            Icon(
+              sound ? Icons.graphic_eq : Icons.auto_awesome_outlined,
+              size: 16,
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                '${selected == null ? "Auto · " : ""}${active.name} · ${active.family} · ${active.speed}',
+                style: Theme.of(context).textTheme.labelMedium,
+              ),
+            ),
+            const Icon(Icons.expand_more, size: 18),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        picker(false),
+        if (conversation) picker(true),
+        TextField(
+          controller: draft,
+          enabled: !busy && !recording,
+          onChanged: (_) => setState(() {}),
+          onSubmitted: (_) => submit(),
+          decoration: InputDecoration(
+            hintText: widget.group ? 'Message or @mention' : 'Message',
+            prefixIcon: IconButton(
+              tooltip: 'Conversation mode',
+              isSelected: conversation,
+              onPressed: recording
+                  ? null
+                  : () => setState(() => conversation = !conversation),
+              icon: const Icon(Icons.graphic_eq),
+            ),
+            suffixIcon: IconButton(
+              tooltip: 'Send',
+              onPressed: submit,
+              icon: const Icon(Icons.arrow_upward),
+            ),
+          ),
+        ),
+        if (conversation)
+          TextButton.icon(
+            onPressed: widget.api == null || busy ? null : mic,
+            icon: Icon(recording ? Icons.stop : Icons.mic),
+            label: Text(
+              widget.api == null
+                  ? 'Voice preview'
+                  : recording
+                  ? 'Stop and transcribe'
+                  : 'Speak',
+            ),
+          ),
+      ],
+    ),
+  );
+}

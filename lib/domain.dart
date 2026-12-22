@@ -1,0 +1,217 @@
+import "package:flutter_secure_storage/flutter_secure_storage.dart";
+
+import 'dart:convert';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+
+const storage = FlutterSecureStorage();
+typedef Connect = void Function(Api?, bool);
+typedef Json = Map<String, dynamic>;
+String normalize(String raw) {
+  final s = raw.trim();
+  final u = Uri.tryParse(s.contains('://') ? s : 'https://$s');
+  if (u == null ||
+      u.scheme != 'https' ||
+      u.host.isEmpty ||
+      !u.host.contains('.') ||
+      u.host.length > 253 ||
+      s.endsWith(':') ||
+      u.host.split('.').any((p) => p.length > 63) ||
+      u.userInfo.isNotEmpty ||
+      u.hasQuery ||
+      u.hasFragment ||
+      RegExp(r'[\s@\\%]').hasMatch(s) ||
+      u.port < 1 ||
+      u.port > 65535 ||
+      (!u.host.contains(':') &&
+          u.host
+              .split('.')
+              .any(
+                (p) => !RegExp(r'^[a-z0-9]([a-z0-9-]*[a-z0-9])?$').hasMatch(p),
+              ))) {
+    throw const FormatException('Enter a valid HTTPS server URL');
+  }
+  return u.toString().replaceFirst(RegExp(r'/+$'), '');
+}
+
+class ApiException extends FormatException {
+  ApiException(this.statusCode) : super('Server returned HTTP $statusCode');
+  final int statusCode;
+}
+
+class Api {
+  Api(this.url, [this.session = '', this.client]);
+  final http.Client? client;
+  final String url;
+  String session;
+  Future<Json> call(String path, {Json? data, bool update = false}) async {
+    final req = http.Request(
+      data == null
+          ? 'GET'
+          : update
+          ? 'PUT'
+          : 'POST',
+      Uri.parse('$url/api/$path'),
+    )..followRedirects = false;
+    if (session.isNotEmpty) {
+      req.headers[session.startsWith('Bearer ') ? 'Authorization' : 'Cookie'] =
+          session;
+    }
+    if (data != null) {
+      req.headers['Content-Type'] = 'application/json';
+      req.body = jsonEncode(data);
+    }
+    final res = await (client?.send(req) ?? req.send())
+        .then(http.Response.fromStream)
+        .timeout(const Duration(seconds: 20));
+    if (res.statusCode >= 300) {
+      throw ApiException(res.statusCode);
+    }
+    final decoded = res.bodyBytes.isEmpty
+        ? <String, dynamic>{}
+        : jsonDecode(utf8.decode(res.bodyBytes));
+    final body = decoded is List
+        ? <String, dynamic>{req.url.pathSegments.last: decoded}
+        : decoded as Json;
+    if (path.startsWith('login')) {
+      final token = body['token'] ?? body['access_token'];
+      session = token != null
+          ? 'Bearer $token'
+          : res.headers['set-cookie']?.split(';').first ?? session;
+    }
+    return body;
+  }
+}
+
+typedef Model = ({String name, String family, String speed});
+const models = [
+  (name: 'Claude Sonnet 4', family: 'Claude', speed: 'Balanced'),
+  (name: 'GPT-5 Codex', family: 'OpenAI', speed: 'Deep'),
+  (name: 'Gemini Flash', family: 'Gemini', speed: 'Fast'),
+  (name: 'Grok 4', family: 'Grok', speed: 'Deep'),
+];
+const voices = [
+  (name: 'Grok Voice', family: 'Grok', speed: 'Realtime'),
+  (name: 'GPT-4o Realtime', family: 'OpenAI', speed: 'Realtime'),
+];
+Model autoModel(String text) =>
+    models[RegExp(
+          'code|debug|program|refactor',
+          caseSensitive: false,
+        ).hasMatch(text)
+        ? 1
+        : RegExp('quick|summar', caseSensitive: false).hasMatch(text)
+        ? 2
+        : 0];
+
+Color seed(String s) {
+  var h = 0;
+  for (final c in s.runes) {
+    h = (31 * h + c) & 0x7fffffff;
+  }
+  return HSLColor.fromAHSL(1, (h % 360).toDouble(), .56, .39).toColor();
+}
+
+Future<Color> dominant(Uint8List bytes) async {
+  final codec = await ui.instantiateImageCodec(
+    bytes,
+    targetWidth: 48,
+    targetHeight: 48,
+  );
+  final image = (await codec.getNextFrame()).image;
+  try {
+    final pixels = (await image.toByteData(
+      format: ui.ImageByteFormat.rawStraightRgba,
+    ))!;
+    final bins = <int, int>{};
+    var best = 0, count = 0;
+    for (var i = 0; i < pixels.lengthInBytes; i += 4) {
+      if (pixels.getUint8(i + 3) < 128) continue;
+      final rgb = (pixels.getUint32(i) >> 8) & 0xf0f0f0;
+      final n = bins[rgb] = (bins[rgb] ?? 0) + 1;
+      if (n > count) {
+        count = n;
+        best = rgb;
+      }
+    }
+    return count == 0 ? seed('fallback') : Color(0xff080808 | best);
+  } finally {
+    image.dispose();
+    codec.dispose();
+  }
+}
+
+({Color bg, Color border, Color text}) bubble(Color color, bool dark) {
+  final base = dark ? const Color(0xff1f1e1d) : const Color(0xfffffefa);
+  return (
+    bg: Color.lerp(base, color, .17)!,
+    border: Color.lerp(base, color, .48)!,
+    text: dark ? const Color(0xffeeeae3) : const Color(0xff302d29),
+  );
+}
+
+class Chat {
+  Chat(
+    this.id,
+    this.name,
+    this.role, {
+    this.instructions = '',
+    this.members,
+    this.pin = false,
+    this.prompt = '',
+    this.bytes,
+    this.tint,
+  });
+  final String id, name, role, instructions, prompt;
+  final List<String>? members;
+  bool pin;
+  final Uint8List? bytes;
+  final Color? tint;
+  bool get group => members != null;
+  Color get color =>
+      tint ?? seed(prompt.isEmpty ? '$name$instructions' : prompt);
+  Json get json => {
+    'id': id,
+    'name': name,
+    'role': role,
+    'system_instructions': instructions,
+    'members': members,
+    'description': role,
+    'pin': pin,
+    'prompt': prompt,
+    if (bytes != null) 'image': base64Encode(bytes!),
+    if (tint != null) 'color': tint!.toARGB32(),
+  };
+  factory Chat.read(Json j) => Chat(
+    j['id'],
+    j['name'],
+    j['role'] ?? j['description'] ?? '',
+    instructions: j['system_instructions'] ?? '',
+    members: (j['members'] as List?)?.cast<String>(),
+    pin: j['pin'] ?? false,
+    prompt: j['prompt'] ?? '',
+    bytes: j['image'] == null ? null : base64Decode(j['image']),
+    tint: j['color'] == null ? null : Color(j['color']),
+  );
+}
+
+class Message {
+  Message(this.id, this.sender, this.text, [this.parent]);
+  final String id, sender, text;
+  final String? parent;
+  Json get json => {
+    'id': id,
+    'sender': sender,
+    'text': text,
+    'parent_id': parent,
+  };
+  factory Message.read(Json j) => Message(
+    j['id'],
+    j['sender_type'] == 'user' ? 'You' : j['sender'],
+    j['text'],
+    j['parent_id'],
+  );
+}

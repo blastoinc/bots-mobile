@@ -1,0 +1,166 @@
+import 'dart:convert';
+
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'domain.dart';
+
+class Conversations {
+  Conversations(this.prefs, this.api);
+  final SharedPreferences prefs;
+  final Api? api;
+  String get scope => api?.url ?? 'demo';
+  List<Chat> chats = [];
+  final messages = <String, List<Message>>{};
+  final parents = <String, String>{};
+  final thinking = <String>{};
+  String id() => DateTime.now().microsecondsSinceEpoch.toString();
+  List<Chat> get bots => chats.where((b) => !b.group).toList();
+  Chat? find(String? id) => chats.where((c) => c.id == id).firstOrNull;
+  List<Message> history(String id) => messages.putIfAbsent(id, () => []);
+  String path(String id) => 'threads/${Uri.encodeComponent(id)}/messages';
+  Future<void> load() async {
+    final saved = jsonDecode(prefs.getString('data:$scope') ?? '{}') as Json;
+    final local = [for (final j in saved['chats'] ?? []) Chat.read(j)];
+    if (api == null) {
+      chats = local.isEmpty
+          ? [
+              Chat('atlas', 'Atlas', 'Research and planning', pin: true),
+              Chat('nova', 'Nova', 'Writing and ideas'),
+              Chat(
+                'studio',
+                'Studio',
+                'Creative team',
+                members: ['atlas', 'nova'],
+                pin: true,
+              ),
+            ]
+          : local;
+      for (final c in chats) {
+        messages[c.id] = [
+          for (final j in saved['messages']?[c.id] ?? []) Message.read(j),
+        ];
+      }
+      if (local.isEmpty) {
+        history('atlas').add(
+          Message('hello', 'Atlas', 'What would you like to explore today?'),
+        );
+      }
+    } else {
+      parents.addAll(Map<String, String>.from(saved['parents'] ?? {}));
+      final state = await api!.call('state');
+      chats = [
+        for (final j in [...state['bots'], ...state['rooms']])
+          Chat.read({
+            ...?local.where((c) => c.id == j['id']).firstOrNull?.json,
+            ...j,
+          }),
+      ];
+    }
+  }
+
+  void save() => prefs.setString(
+    'data:$scope',
+    jsonEncode({
+      'chats': [for (final c in chats) c.json],
+      if (api == null)
+        'messages': messages.map(
+          (k, v) => MapEntry(k, v.map((m) => m.json).toList()),
+        ),
+      'parents': parents,
+    }),
+  );
+  Future<void> edit(Chat chat, bool create) async {
+    if (api != null) {
+      final collection = chat.group ? 'rooms' : 'bots';
+      final result = await api!.call(
+        create ? collection : '$collection/${chat.id}',
+        update: !create,
+        data: chat.json,
+      );
+      chat = Chat.read({...chat.json, ...result});
+    }
+    final index = chats.indexWhere((c) => c.id == chat.id);
+    if (index < 0) {
+      chats.add(chat);
+    } else {
+      chats[index] = chat;
+    }
+    save();
+  }
+
+  final _requests = <String, int>{};
+  Future<void> refresh(String chat) async {
+    if (api == null) return;
+    final version = _requests[chat] = (_requests[chat] ?? 0) + 1;
+    final body = await api!.call(path(chat));
+    if (version != _requests[chat]) return;
+    if (body['thinking'] == true) {
+      thinking.add(chat);
+    } else {
+      thinking.remove(chat);
+    }
+    String? parent;
+    bool changed = false;
+    // Flat histories associate each bot response with the preceding user turn.
+    final history = <Message>[];
+    for (final Json j in body['messages']) {
+      final m = Message.read(j);
+      if (m.sender == 'You') parent = m.parent ?? parents[m.id];
+      final p = m.parent ?? parents[m.id] ?? parent;
+      if (p != null && parents[m.id] != p) {
+        parents[m.id] = p;
+        changed = true;
+      }
+      history.add(Message(m.id, m.sender, m.text, p));
+    }
+    messages[chat] = history;
+    if (changed) save();
+  }
+
+  Future<void> send(
+    Chat chat,
+    String text,
+    String? parent,
+    Model? model,
+    Model? voice,
+  ) async {
+    if (api != null) {
+      final result = await api!.call(
+        path(chat.id),
+        data: {
+          'text': text,
+          'parent_id': ?parent,
+          if (model != null) 'model': model.name,
+          if (voice != null) 'voice_model': voice.name,
+        },
+      );
+      if (parent != null) {
+        parents[result['id']] = parent;
+        save();
+      }
+      return;
+    }
+    final list = history(chat.id);
+    list.add(Message(id(), 'You', text, parent));
+    final members = chat.group
+        ? bots.where((b) => chat.members!.contains(b.id))
+        : [chat];
+    final mentioned = members.where(
+      (b) => RegExp(
+        '@${RegExp.escape(b.name)}(?![A-Za-z0-9_])',
+        caseSensitive: false,
+      ).hasMatch(text),
+    );
+    for (final bot in mentioned.isEmpty ? members : mentioned) {
+      list.add(
+        Message(
+          '${id()}-${list.length}',
+          bot.name,
+          'Preview · I received “$text”',
+          parent,
+        ),
+      );
+    }
+    save();
+  }
+}

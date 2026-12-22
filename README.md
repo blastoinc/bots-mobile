@@ -1,0 +1,17 @@
+# Blasto Bots
+
+Open **Source Control (VCS)** in the workspace header to select GitHub,
+Bitbucket, or Origin (Cursor/Grok) and a repository in the Blasto organization
+(`blastoinc/core`, `blastoinc/vibe`, or `blastoinc/bots`). Re-run CI pipelines,
+inspect checks and review comments, and choose squash, merge commit, or rebase.
+Every merge requires **Confirm Merge**.
+
+Preview mode uses in-memory sample data. Connected workspaces use the signed-in
+Worker’s `/api/vcs` endpoints. The Worker manages provider credentials and
+self-hosted routing. List responses should contain a `pipelines` or `pulls`
+array with camelCase fields.
+
+Open **Live Browser** from the workspace header to watch the active session.
+Choose **Take control** to navigate, tap the frame, or send text. Choose
+**Hand back to AI** to release control. **Worker System Info** shows worker
+status, available disk and RAM, CPU load, uptime, platform, and tool versions.
