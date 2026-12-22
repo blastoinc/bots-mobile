@@ -11,10 +11,29 @@ String scopeLabel(BuildContext context, String scope) => switch (scope) {
   _ => context.l10n.workspaceScope,
 };
 
-Widget scopeBadge(BuildContext context, String scope) => Align(
-  alignment: Alignment.centerLeft,
-  child: Badge(label: Text(scopeLabel(context, scope))),
-);
+Widget scopeBadge(BuildContext context, String scope) {
+  final theme = Theme.of(context);
+  return Align(
+    alignment: AlignmentDirectional.centerStart,
+    child: DecoratedBox(
+      decoration: ShapeDecoration(
+        color: theme.colorScheme.error,
+        shape: const StadiumBorder(),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        child: Text(
+          scopeLabel(context, scope),
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: theme.colorScheme.onError,
+          ),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ),
+    ),
+  );
+}
 
 Future<void> _open(BuildContext context, Widget page) =>
     Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => page));
