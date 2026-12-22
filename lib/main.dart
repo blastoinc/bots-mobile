@@ -54,7 +54,7 @@ ThemeData theme(bool dark) {
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        backgroundColor: c(0xac4628, 0xf29a75),
+        backgroundColor: colors.primary,
         foregroundColor: dark ? bg : card,
         minimumSize: const Size(48, 48),
       ),
@@ -264,7 +264,7 @@ class _SetupState extends State<Setup> {
                     ),
                     if (api == null) ...[
                       const Text(
-                        'Enter the Cloudflare URL where you host Bots.',
+                        'Enter the Cloudflare URL where you host Blasto Bots.',
                       ),
                       TextField(
                         controller: url,
