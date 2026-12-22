@@ -1,5 +1,7 @@
 # Blasto Bots
 
+[Set up Blasto Bots, pair your workspace, and configure email](docs/SETUP.md)
+
 Open **Source Control (VCS)** in the workspace header to select GitHub,
 Bitbucket, or Origin (Cursor/Grok) and a repository in the Blasto organization
 (`blastoinc/core`, `blastoinc/vibe`, or `blastoinc/bots`). Re-run CI pipelines,
