@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'domain.dart';
 import 'credentials_sheet.dart';
 import 'remote_control.dart';
+import 'setup_email_panel.dart';
 import 'workspace.dart';
 
 Future<void> main() async {
@@ -56,7 +57,7 @@ ThemeData theme(bool dark) {
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        backgroundColor: c(0xac4628, 0xf29a75),
+        backgroundColor: colors.primary,
         foregroundColor: dark ? bg : card,
         minimumSize: const Size(48, 48),
       ),
@@ -266,7 +267,7 @@ class _SetupState extends State<Setup> {
                     ),
                     if (api == null) ...[
                       const Text(
-                        'Enter the Cloudflare URL where you host Bots.',
+                        'Enter the Cloudflare URL where you host Blasto Bots.',
                       ),
                       TextField(
                         controller: url,
@@ -348,10 +349,23 @@ class _SetupState extends State<Setup> {
                         child: Text(challenge == null ? 'Sign in' : 'Verify'),
                       ),
                       if (challenge == null) ...[
+                        for (final panel in [
+                          AccountPanel.forgot,
+                          AccountPanel.reset,
+                          AccountPanel.verify,
+                        ])
+                          TextButton(
+                            onPressed: () => panel.open(context, api),
+                            child: Text(panel.title),
+                          ),
                         hook('GitHub', '/auth/github/login'),
                         hook('Cloudflare Access', '/cdn-cgi/access/login'),
                       ],
                     ],
+                    TextButton(
+                      onPressed: () => AccountPanel.setup.open(context, api),
+                      child: Text(AccountPanel.setup.title),
+                    ),
                     if (busy) const LinearProgressIndicator(),
                     if (status != null)
                       Text(
@@ -465,6 +479,17 @@ class _ServerSettingsState extends State<ServerSettings> {
           ),
         ),
       ),
+      for (final panel in [
+        AccountPanel.setup,
+        AccountPanel.verify,
+        AccountPanel.preferences,
+        AccountPanel.admin,
+      ])
+        ListTile(
+          title: Text(panel.title),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => panel.open(context, widget.api),
+        ),
     ],
   );
 }
