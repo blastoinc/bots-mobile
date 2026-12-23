@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:bots_app/car_voice.dart';
-import 'package:bots_app/domain.dart';
-import 'package:bots_app/main.dart';
+import 'package:bots_mobile/car_voice.dart';
+import 'package:bots_mobile/domain.dart';
+import 'package:bots_mobile/main.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;

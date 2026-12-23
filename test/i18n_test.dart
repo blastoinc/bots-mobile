@@ -2,12 +2,12 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui';
 
-import 'package:bots_app/core/i18n/date_time_format.dart';
-import 'package:bots_app/core/i18n/languages.dart';
-import 'package:bots_app/core/i18n/locale_controller.dart';
-import 'package:bots_app/domain.dart';
-import 'package:bots_app/l10n/app_localizations.dart';
-import 'package:bots_app/main.dart';
+import 'package:bots_mobile/core/i18n/date_time_format.dart';
+import 'package:bots_mobile/core/i18n/languages.dart';
+import 'package:bots_mobile/core/i18n/locale_controller.dart';
+import 'package:bots_mobile/domain.dart';
+import 'package:bots_mobile/l10n/app_localizations.dart';
+import 'package:bots_mobile/main.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';

@@ -1,9 +1,9 @@
 import 'dart:convert';
 
-import 'package:bots_app/domain.dart';
-import 'package:bots_app/l10n/app_localizations.dart';
-import 'package:bots_app/setup_email.dart';
-import 'package:bots_app/setup_email_panel.dart';
+import 'package:bots_mobile/domain.dart';
+import 'package:bots_mobile/l10n/app_localizations.dart';
+import 'package:bots_mobile/setup_email.dart';
+import 'package:bots_mobile/setup_email_panel.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

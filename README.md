@@ -1,5 +1,7 @@
 # Blasto Bots
 
+`blastoinc/bots-mobile` contains the Flutter client for iOS and Android.
+
 [Set up Blasto Bots, pair your workspace, and configure email](docs/SETUP.md)
 
 Open **Source Control (VCS)** in the workspace header to select GitHub,
