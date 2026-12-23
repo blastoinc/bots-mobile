@@ -34,7 +34,7 @@
   "kind": "service",
   "service": "bots-app",
   "repo": "blastoinc/bots-mobile",
-  "revision": 1,
+  "revision": 2,
   "purpose": "Blasto Bots mobile: the thin Flutter client for iOS and Android. Chat, voice, operations, planning, learned context and collaboration through the Blasto Bots Worker API.",
   "runtime": [
     "flutter",
@@ -103,6 +103,11 @@
   },
   "invariants": [
     {
+      "id": "scheduled-tasks",
+      "rule": "Follow spec/schedules.blasto.json. Blasto Core owns scheduling through Bots. The Schedules view pauses and resumes on a single tap without speech. Never queue offline writes. The timezone field on POST /api/threads/{id}/messages is optional.",
+      "severity": "must"
+    },
+    {
       "id": "thin-client-storage-delegation",
       "rule": "Durable and blob storage, VCS credentials, live browser sessions and AI execution stay behind the Blasto Bots Worker; the app never connects to storage backends directly.",
       "severity": "must"
@@ -145,6 +150,24 @@
   ],
   "provides": [],
   "consumes": [
+    {
+      "service": "bots",
+      "interface": "bots.schedules.v1",
+      "api_version": "v1",
+      "required_capabilities": ["schedules", "schedules_api_version"],
+      "required_endpoints": [
+        {"method": "GET", "path": "/api/schedules"},
+        {"method": "GET", "path": "/api/bots/{botId}/schedules"},
+        {"method": "POST", "path": "/api/bots/{botId}/schedules"},
+        {"method": "PATCH", "path": "/api/bots/{botId}/schedules/{scheduleId}"},
+        {"method": "DELETE", "path": "/api/bots/{botId}/schedules/{scheduleId}"},
+        {"method": "POST", "path": "/api/bots/{botId}/schedules/{scheduleId}/pause"},
+        {"method": "POST", "path": "/api/bots/{botId}/schedules/{scheduleId}/resume"},
+        {"method": "POST", "path": "/api/bots/{botId}/schedules/{scheduleId}/run"},
+        {"method": "GET", "path": "/api/bots/{botId}/schedules/{scheduleId}/runs"}
+      ],
+      "fallback_behavior": "Keep Preview and chat usable. Disable schedule actions unless discovery advertises schedules true and schedules_api_version v1. Never retry a write automatically."
+    },
     {
       "service": "bots",
       "interface": "bots.chat.v1",

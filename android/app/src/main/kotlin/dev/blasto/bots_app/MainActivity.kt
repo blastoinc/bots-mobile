@@ -3,10 +3,17 @@ package dev.blasto.bots_app
 import android.Manifest
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
+import java.util.TimeZone
 
 class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "dev.blasto.bots_app/timezone")
+            .setMethodCallHandler { call, result ->
+                if (call.method == "identifier") result.success(TimeZone.getDefault().id)
+                else result.notImplemented()
+            }
         CarVoiceBridgeHelper.attach(this, flutterEngine)
     }
 

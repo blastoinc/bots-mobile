@@ -800,6 +800,87 @@
       }
     }
   },
+  "schedules": "Schedules",
+  "newSchedule": "New schedule",
+  "editSchedule": "Edit schedule",
+  "noSchedules": "No scheduled tasks yet",
+  "scheduleNeedsBot": "Create a bot to schedule tasks.",
+  "scheduleActive": "Active",
+  "pauseSchedule": "Pause",
+  "resumeSchedule": "Resume",
+  "nextRun": "Next run",
+  "noNextRun": "No upcoming run",
+  "lastRun": "Last run · {status}",
+  "@lastRun": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "runNow": "Run now",
+  "recentRuns": "Recent runs",
+  "manualRun": "Manual",
+  "scheduledRun": "Scheduled",
+  "deleteSchedule": "Delete “{name}”?",
+  "@deleteSchedule": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteScheduleHistory": "This also deletes the run history. Jobs already submitted will continue.",
+  "schedulePrompt": "Task instructions",
+  "taskType": "Task type",
+  "taskResearch": "Research",
+  "taskCode": "Code",
+  "taskPlan": "Plan",
+  "deliverTo": "Send results to",
+  "directChat": "Direct chat with the bot",
+  "originalThread": "Original thread",
+  "noDelivery": "Do not send to chat",
+  "scheduleTrigger": "Trigger",
+  "scheduleInterval": "Interval",
+  "scheduleDaily": "Daily",
+  "scheduleEvent": "Event",
+  "intervalMinutes": "Interval in minutes",
+  "intervalSeconds": "Interval in seconds",
+  "minimumInterval": "Enter an interval of at least one minute.",
+  "everyMinute": "Every minute",
+  "everyMinutes": "Every {count} minutes",
+  "@everyMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "everySeconds": "Every {count} seconds",
+  "@everySeconds": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "dailyAt": "Daily at {time} ({zone})",
+  "@dailyAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "zone": {
+        "type": "String"
+      }
+    }
+  },
+  "scheduleTime": "Time",
+  "scheduleZone": "Time zone (IANA)",
+  "eventType": "Event type",
+  "eventFilter": "Event filter (optional JSON object)",
+  "invalidFilter": "Enter a valid JSON object.",
+  "eventNotice": "Blasto Core saves event triggers for future use. They do not run automatically yet.",
   "carTitle": "Voice & Car Mode",
   "carAsk": "Ask my bot",
   "carStatus": "Read active bot status",
