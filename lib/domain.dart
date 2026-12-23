@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 
+import 'attachments.dart';
 import 'core/i18n/languages.dart';
 
 part 'model_catalog.dart';
@@ -49,8 +50,12 @@ String normalize(String raw) {
 }
 
 class ApiException extends FormatException {
-  ApiException(this.statusCode) : super('Server returned HTTP $statusCode');
+  ApiException(this.statusCode, [this.serverMessage])
+    : super('Server returned HTTP $statusCode');
   final int statusCode;
+
+  /// The localized explanation from the server, when it sent one.
+  final String? serverMessage;
 }
 
 class Api {
@@ -61,6 +66,7 @@ class Api {
   String Function()? language;
   void Function(Json)? onState;
   String? _languageEndpoint;
+  AttachmentPolicy? _attachmentPolicy;
 
   Future<void> saveLanguage(String code) async {
     final data = {'preferred_language': code, 'locale': code};
@@ -83,6 +89,55 @@ class Api {
     );
   }
 
+  Future<AttachmentPolicy> fetchAttachmentPolicy() async => _attachmentPolicy ??=
+      AttachmentPolicy.fromJson(await call('attachments/policy'));
+
+  Future<AttachmentRef> uploadAttachment({
+    required String name,
+    required List<int> bytes,
+    required String contentType,
+    String? threadId,
+    String? spaceId,
+  }) async {
+    final req = http.MultipartRequest('POST', Uri.parse('$url/api/attachments'))
+      ..fields.addAll({'thread_id': ?threadId, 'space_id': ?spaceId})
+      ..files.add(
+        http.MultipartFile.fromBytes(
+          'file',
+          bytes,
+          filename: name,
+          contentType: http.MediaType.parse(contentType),
+        ),
+      );
+    final res = await _send(req, _transferTimeout);
+    final body = jsonDecode(utf8.decode(res.bodyBytes)) as Json;
+    return AttachmentRef.fromJson(body['attachment'] as Json);
+  }
+
+  /// The workspace address of a file. It needs the session headers, so use
+  /// [downloadAttachment] to read it and never open it in a browser.
+  Uri attachmentUrl(String id, {bool inline = false}) => Uri.parse(
+    '$url/api/attachments/${Uri.encodeComponent(id)}${inline ? '?inline=1' : ''}',
+  );
+
+  Future<Uint8List> downloadAttachment(String id) async => (await _send(
+    http.Request('GET', attachmentUrl(id)),
+    _transferTimeout,
+  )).bodyBytes;
+
+  Future<ContextUsage?> fetchThreadContext(
+    String threadId, {
+    String? parentId,
+  }) async {
+    final query = parentId == null
+        ? ''
+        : '?parent_id=${Uri.encodeQueryComponent(parentId)}';
+    final body = await call(
+      'threads/${Uri.encodeComponent(threadId)}/context$query',
+    );
+    return ContextUsage.read(body['context_usage']);
+  }
+
   Future<Json> call(
     String path, {
     Json? data,
@@ -99,8 +154,13 @@ class Api {
     data,
   );
 
-  Future<Json> _request(String path, String method, [Json? data]) async {
-    final req = http.Request(method, Uri.parse('$url/api/$path'))
+  static const _transferTimeout = Duration(minutes: 5);
+
+  Future<http.Response> _send(
+    http.BaseRequest req, [
+    Duration timeout = const Duration(seconds: 20),
+  ]) async {
+    req
       ..followRedirects = false
       ..headers['X-API-Version'] = apiVersion;
     req.headers['Accept-Language'] =
@@ -112,16 +172,33 @@ class Api {
       req.headers[session.startsWith('Bearer ') ? 'Authorization' : 'Cookie'] =
           session;
     }
+    final res = await (client?.send(req) ?? req.send())
+        .then(http.Response.fromStream)
+        .timeout(timeout);
+    if (res.statusCode >= 300) {
+      throw ApiException(res.statusCode, _errorMessage(res));
+    }
+    return res;
+  }
+
+  static String? _errorMessage(http.Response res) {
+    try {
+      final body = jsonDecode(utf8.decode(res.bodyBytes));
+      final error = body is Json ? body['error'] : null;
+      final message = error is Json ? error['message'] : error;
+      return message is String && message.isNotEmpty ? message : null;
+    } on FormatException {
+      return null;
+    }
+  }
+
+  Future<Json> _request(String path, String method, [Json? data]) async {
+    final req = http.Request(method, Uri.parse('$url/api/$path'));
     if (data != null) {
       req.headers['Content-Type'] = 'application/json';
       req.body = jsonEncode(data);
     }
-    final res = await (client?.send(req) ?? req.send())
-        .then(http.Response.fromStream)
-        .timeout(const Duration(seconds: 20));
-    if (res.statusCode >= 300) {
-      throw ApiException(res.statusCode);
-    }
+    final res = await _send(req);
     final decoded = res.bodyBytes.isEmpty
         ? <String, dynamic>{}
         : jsonDecode(utf8.decode(res.bodyBytes));
@@ -274,10 +351,12 @@ class Message {
     this.parent,
     this.question,
     this.worksheetId,
+    this.attachments = const [],
   ]);
   final String id, sender, text;
   final String? parent, worksheetId;
   final StructuredQuestion? question;
+  final List<AttachmentRef> attachments;
   Json get json => {
     'id': id,
     'sender': sender,
@@ -285,6 +364,8 @@ class Message {
     'parent_id': parent,
     'question': ?question?.json,
     'worksheet_id': ?worksheetId,
+    if (attachments.isNotEmpty)
+      'attachments': [for (final a in attachments) a.json],
   };
   factory Message.read(Json j) {
     final human = j['human_question'];
@@ -310,6 +391,7 @@ class Message {
       j['worksheet_id'] ??
           (j['worksheet'] is Json ? j['worksheet']['id'] : null) ??
           (j['kind'] == 'worksheet' ? j['id'] : null),
+      AttachmentRef.list(j['attachments']),
     );
   }
 }

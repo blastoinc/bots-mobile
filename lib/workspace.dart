@@ -4,6 +4,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'attachment_widgets.dart';
 import 'car_voice.dart';
 import 'composer.dart';
 import 'conversations.dart';
@@ -14,6 +15,8 @@ import 'live_browser.dart';
 import 'localization.dart';
 import 'notifications.dart';
 import 'questions.dart';
+import 'schedules.dart';
+import 'schedules_page.dart';
 import 'shared_panel.dart';
 import 'shared_spaces.dart';
 import 'system_context.dart';
@@ -163,6 +166,9 @@ class _WorkspaceState extends State<Workspace> {
         }
       }
       update();
+      for (final thread in {null, if (id == current) parent}) {
+        unawaited(store.loadUsage(id, thread).then((_) => update()));
+      }
     } catch (e) {
       fail(e);
     }
@@ -358,6 +364,24 @@ class _WorkspaceState extends State<Workspace> {
                 );
               },
             ),
+          if (widget.api case final api?)
+            ListTile(
+              leading: const Icon(Icons.event_repeat),
+              title: Text(context.l10n.schedules),
+              onTap: loading || leaving || loadFailed ? null : () {
+                scaffold.currentState?.closeDrawer();
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => SchedulesPage(
+                      ScheduleClient(api),
+                      store.chats
+                          .where((chat) => chat.group || store.owns(chat))
+                          .toList(),
+                    ),
+                  ),
+                );
+              },
+            ),
           section(context.l10n.pinned, store.chats.where((c) => c.pin)),
           section(context.l10n.bots, store.bots, group: false),
           section(
@@ -517,6 +541,8 @@ class _WorkspaceState extends State<Workspace> {
                     context.messageText(m, widget.api == null),
                     style: TextStyle(color: colors.text),
                   ),
+                if (m.attachments.isNotEmpty)
+                  AttachmentChips(m.attachments, widget.api),
                 if (question != null && response != null) ...[
                   Text(context.l10n.sample(question.question)),
                   Text(
@@ -637,11 +663,24 @@ class _WorkspaceState extends State<Workspace> {
         ),
         if (store.thinking.contains(chat.id) || sending.contains(chat.id))
           const LinearProgressIndicator(),
+        if (store.usage[(chat.id, thread)] case final usage?)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: ContextIndicator(usage),
+          ),
         Composer(
           widget.api,
           chat,
           store.catalog,
-          (text, model, voice) => send(chat, thread, text, model, voice),
+          (text, model, voice, {attachmentIds = const []}) => send(
+            chat,
+            thread,
+            text,
+            model,
+            voice,
+            attachmentIds: attachmentIds,
+          ),
+          threadId: chat.id,
           key: ValueKey((chat.id, thread)),
         ),
       ],
@@ -653,8 +692,9 @@ class _WorkspaceState extends State<Workspace> {
     String? thread,
     String text,
     Model? model,
-    Model? voice,
-  ) async {
+    Model? voice, {
+    List<String> attachmentIds = const [],
+  }) async {
     if (!sending.add(chat.id)) return false;
     update();
     try {
@@ -665,6 +705,7 @@ class _WorkspaceState extends State<Workspace> {
         model,
         voice,
         vibeProjectId: widget.prefs.getString(vibe.linkKey(chat.id)),
+        attachmentIds: attachmentIds,
       );
       if (mounted) await refresh(chat.id);
       return true;

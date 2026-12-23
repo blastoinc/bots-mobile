@@ -1,10 +1,10 @@
 import 'dart:convert';
 
-import 'package:bots_app/composer.dart';
-import 'package:bots_app/conversations.dart';
-import 'package:bots_app/domain.dart';
-import 'package:bots_app/editor.dart';
-import 'package:bots_app/l10n/app_localizations.dart';
+import 'package:bots_mobile/composer.dart';
+import 'package:bots_mobile/conversations.dart';
+import 'package:bots_mobile/domain.dart';
+import 'package:bots_mobile/editor.dart';
+import 'package:bots_mobile/l10n/app_localizations.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -56,6 +56,7 @@ List<(String, String?)> ids(ModelCatalog catalog, [String provider = '']) => [
 ];
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   late SharedPreferences prefs;
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
@@ -290,7 +291,7 @@ void main() {
       null,
       Chat('a', 'Atlas', '', routing: routing),
       catalog ?? ModelCatalog.read(live),
-      (text, model, voice) async {
+      (text, model, voice, {attachmentIds = const []}) async {
         sent.add(model);
         return true;
       },

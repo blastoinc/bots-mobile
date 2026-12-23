@@ -1,0 +1,41 @@
+{
+  "spec_version": 5,
+  "name": "Blasto Bots mobile scheduled tasks",
+  "api_version": "v1",
+  "interface": "bots.schedules.v1",
+  "authentication": "Use the signed-in Bots session or bearer. Bots checks workspace, bot and schedule ownership and validates private chat destinations.",
+  "discovery": "GET /api/capabilities must advertise capabilities.schedules true and capabilities.schedules_api_version v1 before enabling management.",
+  "capabilities": ["schedules", "schedules_api_version"],
+  "envelope": {
+    "success": ["ok", "api_version"],
+    "failure": ["ok", "api_version", "code", "error"],
+    "fields": "Top-level fields. Require successful v1 responses for schedule operations. Ignore additive fields."
+  },
+  "contracts": {
+    "Input": "Optional name, task, trigger and optional conversation_id. Creation requires task and trigger. PATCH retains omitted fields. Send a null conversation_id to remove chat delivery.",
+    "Task": "Prompt string or object with prompt and optional kind (research, code or plan). Bots supplies routing defaults.",
+    "Trigger": "Interval with every_seconds or every_minutes (at least 60 seconds), daily with a wall time HH:MM and optional IANA timezone (default UTC), or event with event_type and optional filter object. Core stores event triggers for future use.",
+    "Schedule": "id, name, project, owner_user_id, task, source (kind bots, bot_id, workspace_id and optional conversation_id), trigger, optional trigger_label, status active or paused, nullable next_run_at, created_at, updated_at and nullable last_run.",
+    "Run": "run_id, schedule_id, nullable job_id, triggered_by (manual or schedule), status (submitted or failed), started_at and optional error."
+  },
+  "routes": {
+    "GET /api/schedules": "List schedules with optional bot_id, conversation_id and status filters.",
+    "GET /api/bots/{botId}/schedules": "List schedules with optional conversation_id and status filters.",
+    "POST /api/bots/{botId}/schedules": "Create from Input and return 201 with schedule.",
+    "PATCH /api/bots/{botId}/schedules/{scheduleId}": "Modify supplied fields and return schedule. Omit unchanged triggers to preserve deadlines.",
+    "DELETE /api/bots/{botId}/schedules/{scheduleId}": "Remove schedule and history. Verify deleted and id.",
+    "POST /api/bots/{botId}/schedules/{scheduleId}/pause": "Pause and return schedule.",
+    "POST /api/bots/{botId}/schedules/{scheduleId}/resume": "Resume and return schedule.",
+    "POST /api/bots/{botId}/schedules/{scheduleId}/run": "Submit once even when paused. Return schedule and run.",
+    "GET /api/bots/{botId}/schedules/{scheduleId}/runs": "Return runs in server order."
+  },
+  "chat": {
+    "endpoint": "POST /api/threads/{id}/messages",
+    "timezone": "Optionally add the native device timezone identifier. Omit it when unavailable. Preserve thread, model, voice and project fields."
+  },
+  "invariants": [
+    "Only Blasto Core schedules and dispatches work. Use Bots for all requests. No device timers, persisted schedules, offline writes or automatic retries of mutations.",
+    "Offer Schedules from the signed-in workspace for bots the user owns. Disable actions without v1 support. Pause or resume on a single tap without microphone access. Confirm deletion explicitly.",
+    "Localize controls, status and trigger summaries in English and Spanish. Format server instants in device time and daily wall times in their specified zone with the shared locale formatter."
+  ]
+}

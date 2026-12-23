@@ -5,7 +5,7 @@ If your team already runs Blasto Bots, ask for its HTTPS address and a workspace
 ## How the pieces fit
 
 ```text
-bots-app (Flutter)
+bots-mobile (Flutter)
     │ HTTPS /api
     ▼
 Blasto Bots (bots.blasto.dev)
@@ -45,11 +45,11 @@ To recover an account, test the same server on the connection screen, choose **F
 
 ## Troubleshooting
 
-- **Cannot connect** — check HTTPS, DNS and the Worker route. Enter the Bots origin without a path. Use **Switch server** to correct it.
-- **Wrong workspace or missing projects** — check Core pairing, workspace permissions and the Vibe project grant on the server.
-- **Unavailable feature** — older Workers may lack individual routes. The guide still shows a local checklist. Upgrade the relevant Worker and refresh. A permission message may require signing in or asking an administrator.
-- **Missing email** — check the recipient, spam folder, sender verification, sending limits and server delivery logs. Allow time for DNS changes. Request a fresh token if an earlier one expired.
-- **Settings did not save** — refresh to reload server values, check your session and retry.
+- **Cannot connect**. Check HTTPS, DNS and the Worker route. Enter the Bots origin without a path. Use **Switch server** to correct it.
+- **Wrong workspace or missing projects**. Check Core pairing, workspace permissions and the Vibe project grant on the server.
+- **Unavailable feature**. Older Workers may lack individual routes. The guide still shows a local checklist. Upgrade the relevant Worker and refresh. A permission message may require signing in or asking an administrator.
+- **Missing email**. Check the recipient, spam folder, sender verification, sending limits and server delivery logs. Allow time for DNS changes. Request a fresh token if an earlier one expired.
+- **Settings did not save**. Refresh to reload server values, check your session and retry.
 
 ## API expectations for server maintainers
 

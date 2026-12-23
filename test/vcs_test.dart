@@ -1,8 +1,8 @@
 import 'dart:convert';
 
-import 'package:bots_app/domain.dart';
-import 'package:bots_app/main.dart';
-import 'package:bots_app/vcs.dart';
+import 'package:bots_mobile/domain.dart';
+import 'package:bots_mobile/main.dart';
+import 'package:bots_mobile/vcs.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
