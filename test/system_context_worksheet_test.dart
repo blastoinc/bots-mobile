@@ -102,7 +102,11 @@ void main() {
         '',
         MockClient((r) async {
           if (r.method == 'POST') {
-            expect(jsonDecode(r.body), {'text': 'a', 'parent_id': 'm'});
+            expect(jsonDecode(r.body), {
+              'text': 'a',
+              'parent_id': 'm',
+              'model': 'auto',
+            });
             return http.Response('{"id":"reply"}', 200);
           }
           return http.Response(
