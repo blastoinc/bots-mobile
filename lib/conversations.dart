@@ -14,6 +14,7 @@ class Conversations {
       bot.isOwner ??
       (api == null || (userId != null && userId == bot.ownerUserId));
   List<Chat> chats = [];
+  ModelCatalog catalog = const ModelCatalog();
   final messages = <String, List<Message>>{};
   final parents = <String, String>{};
   final thinking = <String>{};
@@ -69,6 +70,7 @@ class Conversations {
     } else {
       parents.addAll(Map<String, String>.from(saved['parents'] ?? {}));
       final state = await api!.call('state');
+      catalog = ModelCatalog.read(state);
       final user = state['user'] ?? state['current_user'];
       userId =
           state['user_id'] ??
@@ -82,6 +84,12 @@ class Conversations {
           }),
       ];
     }
+  }
+
+  /// Picks up providers connected in Core since the last load.
+  Future<void> refreshCatalog() async {
+    if (api == null) return;
+    catalog = ModelCatalog.read(await api!.call('state'));
   }
 
   void save() => prefs.setString(
@@ -160,8 +168,11 @@ class Conversations {
           'text': text,
           'vibeProjectId': ?vibeProjectId,
           'parent_id': ?parent,
-          if (model != null) 'model': model.name,
-          if (voice != null) 'voice_model': voice.name,
+          // Auto keeps each bot's own routing. A picked model skips it.
+          'model': (model ?? Model.auto).id,
+          'provider': ?model?.provider,
+          if (model != null) 'smart_routing': false,
+          'voice_model': ?voice?.id,
         },
       );
       if (parent != null) {

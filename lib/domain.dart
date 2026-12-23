@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 
 import 'core/i18n/languages.dart';
 
+part 'model_catalog.dart';
 part 'planning_models.dart';
 
 const apiVersion = '2026-12-22';
@@ -149,27 +150,6 @@ class Api {
   }
 }
 
-typedef Model = ({String name, String family, String speed});
-const models = [
-  (name: 'Claude Sonnet 4', family: 'Claude', speed: 'Balanced'),
-  (name: 'GPT-5 Codex', family: 'OpenAI', speed: 'Deep'),
-  (name: 'Gemini Flash', family: 'Gemini', speed: 'Fast'),
-  (name: 'Grok 4', family: 'Grok', speed: 'Deep'),
-];
-const voices = [
-  (name: 'Grok Voice', family: 'Grok', speed: 'Realtime'),
-  (name: 'GPT-4o Realtime', family: 'OpenAI', speed: 'Realtime'),
-];
-Model autoModel(String text) =>
-    models[RegExp(
-          'code|debug|program|refactor',
-          caseSensitive: false,
-        ).hasMatch(text)
-        ? 1
-        : RegExp('quick|summar', caseSensitive: false).hasMatch(text)
-        ? 2
-        : 0];
-
 Color seed(String s) {
   var h = 0;
   for (final c in s.runes) {
@@ -226,6 +206,7 @@ class Chat {
     this.ownerUserId,
     this.isOwner,
     this.instructions = '',
+    this.routing,
     this.members,
     this.pin = false,
     this.prompt = '',
@@ -237,6 +218,7 @@ class Chat {
   final String workspaceId;
   final String? ownerUserId;
   final bool? isOwner;
+  final BotRouting? routing;
   final List<String>? members;
   bool pin;
   final Uint8List? bytes;
@@ -256,6 +238,7 @@ class Chat {
     'name': name,
     'role': role,
     'system_instructions': instructions,
+    'routing': ?routing?.json,
     'members': members,
     'description': role,
     'pin': pin,
@@ -274,6 +257,7 @@ class Chat {
     ownerUserId: j['owner_user_id'] ?? j['user_id'],
     isOwner: j['is_owner'],
     instructions: j['system_instructions'] ?? '',
+    routing: BotRouting.read(j['routing']),
     members: (j['members'] as List?)?.cast<String>(),
     pin: j['pin'] ?? false,
     prompt: j['prompt'] ?? '',

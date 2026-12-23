@@ -9,9 +9,10 @@ import 'domain.dart';
 import 'localization.dart';
 
 class Composer extends StatefulWidget {
-  const Composer(this.api, this.group, this.send, {super.key});
+  const Composer(this.api, this.chat, this.catalog, this.send, {super.key});
   final Api? api;
-  final bool group;
+  final Chat chat;
+  final ModelCatalog catalog;
   final Future<bool> Function(String, Model?, Model?) send;
   @override
   State<Composer> createState() => _ComposerState();
@@ -24,6 +25,11 @@ class _ComposerState extends State<Composer> {
   AudioRecorder? recorder;
   Timer? limit;
   final audio = <int>[];
+
+  /// Null means Auto, including when Core no longer serves the picked model.
+  Model? get selectedModel =>
+      widget.catalog.choices().where((m) => m == model).firstOrNull;
+
   @override
   void dispose() {
     limit?.cancel();
@@ -38,7 +44,7 @@ class _ComposerState extends State<Composer> {
     setState(() => busy = true);
     final ok = await widget.send(
       text,
-      model,
+      selectedModel,
       conversation ? voice ?? voices.first : null,
     );
     if (!mounted) return;
@@ -81,7 +87,7 @@ class _ComposerState extends State<Composer> {
             'audio': base64Encode(audio),
             'format': 'pcm16le',
             'sample_rate': 16000,
-            'model': (voice ?? voices.first).name,
+            'model': (voice ?? voices.first).id,
           },
         );
         if (mounted) draft.text = result['text'];
@@ -104,9 +110,11 @@ class _ComposerState extends State<Composer> {
   }
 
   Widget picker(bool sound) {
-    final selected = sound ? voice : model;
-    final options = sound ? voices : models;
-    final active = selected ?? (sound ? voices.first : autoModel(draft.text));
+    final selected = sound ? voice : selectedModel;
+    final options = sound ? voices : widget.catalog.choices().toList();
+    final active =
+        selected ??
+        (sound ? voices.first : widget.catalog.pinned(widget.chat.routing));
     return PopupMenuButton<int>(
       tooltip: sound ? context.l10n.voiceModel : context.l10n.model,
       enabled: !recording && !busy,
@@ -121,7 +129,20 @@ class _ComposerState extends State<Composer> {
       itemBuilder: (_) => [
         PopupMenuItem(value: -1, child: Text(context.l10n.auto)),
         for (var i = 0; i < options.length; i++)
-          PopupMenuItem(value: i, child: Text(options[i].name)),
+          PopupMenuItem(
+            value: i,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(options[i].name),
+                Text(
+                  context.modelDetails(options[i]),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ),
       ],
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 7),
@@ -134,13 +155,20 @@ class _ComposerState extends State<Composer> {
             const SizedBox(width: 6),
             Expanded(
               child: Text(
-                context.l10n.modelDetails(
-                  selected == null
-                      ? context.l10n.detailPair(context.l10n.auto, active.name)
-                      : active.name,
-                  active.family,
-                  context.l10n.label(active.speed),
-                ),
+                selected != null
+                    ? context.modelInfo(selected)
+                    : active != null
+                    ? context.l10n.detailPair(
+                        context.l10n.auto,
+                        context.modelInfo(active),
+                      )
+                    // Each member of a group uses its own routing.
+                    : widget.chat.group
+                    ? context.l10n.auto
+                    : context.l10n.detailPair(
+                        context.l10n.auto,
+                        context.l10n.coreChoice,
+                      ),
                 style: Theme.of(context).textTheme.labelMedium,
               ),
             ),
@@ -165,7 +193,7 @@ class _ComposerState extends State<Composer> {
           onChanged: (_) => setState(() {}),
           onSubmitted: (_) => submit(),
           decoration: InputDecoration(
-            hintText: widget.group
+            hintText: widget.chat.group
                 ? context.l10n.messageMention
                 : context.l10n.message,
             prefixIcon: IconButton(
