@@ -1,4 +1,4 @@
-import 'package:bots_app/main.dart';
+import 'package:bots_mobile/main.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

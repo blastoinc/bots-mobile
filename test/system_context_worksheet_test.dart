@@ -1,12 +1,12 @@
 import 'dart:convert';
 
-import 'package:bots_app/conversations.dart';
-import 'package:bots_app/domain.dart';
-import 'package:bots_app/l10n/app_localizations.dart';
-import 'package:bots_app/main.dart';
-import 'package:bots_app/questions.dart';
-import 'package:bots_app/system_context.dart';
-import 'package:bots_app/worksheets.dart';
+import 'package:bots_mobile/conversations.dart';
+import 'package:bots_mobile/domain.dart';
+import 'package:bots_mobile/l10n/app_localizations.dart';
+import 'package:bots_mobile/main.dart';
+import 'package:bots_mobile/questions.dart';
+import 'package:bots_mobile/system_context.dart';
+import 'package:bots_mobile/worksheets.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -67,6 +67,13 @@ void main() {
       expect(find.text('Release plan'), findsOneWidget);
     },
   );
+
+  test('system context preserves current and legacy mobile source IDs', () {
+    for (final id in ['bots-mobile', 'bots-app', 'vibe-mobile', 'vibe-app']) {
+      final row = {...entry, 'source_service': id};
+      expect(SystemContextEntry.read(row).json, row);
+    }
+  });
 
   test('context and question wire formats, legacy prompts and defaults', () {
     expect(SystemContextEntry.read(entry).json, entry);

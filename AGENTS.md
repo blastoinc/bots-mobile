@@ -47,7 +47,7 @@ git fetch origin main && base=$(mktemp) && git show origin/main:spec/service.jso
 
 ## App parity
 
-When a feature or API changes, keep the Flutter app in step with its web counterpart: `blastoinc/bots-app` with `blastoinc/bots`, and `blastoinc/vibe-app` with `blastoinc/vibe`.
+When a feature or API changes, keep the Flutter app in step with its web counterpart: `blastoinc/bots-mobile` with `blastoinc/bots`, and `blastoinc/vibe-mobile` with `blastoinc/vibe`.
 
 ## Collaboration
 

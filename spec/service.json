@@ -1,7 +1,7 @@
 {
   "version": 5,
   "name": "Blasto Bots",
-  "repository": "blastoinc/bots-app",
+  "repository": "blastoinc/bots-mobile",
   "help": {
     "service": "bots",
     "optional_endpoints": [
@@ -33,7 +33,7 @@
   },
   "kind": "service",
   "service": "bots-app",
-  "repo": "blastoinc/bots-app",
+  "repo": "blastoinc/bots-mobile",
   "revision": 1,
   "purpose": "Blasto Bots mobile: the thin Flutter client for iOS and Android. Chat, voice, operations, planning, learned context and collaboration through the Blasto Bots Worker API.",
   "runtime": [
@@ -47,6 +47,7 @@
     "min_client_api_version": "v1",
     "supports_unupdated_clients": true,
     "rules": [
+      "Preserve both bots-mobile and the legacy bots-app ID in System Context source_service values",
       "Ignore unknown additive response fields safely",
       "Never require backend fields without graceful fallback",
       "Support offline Preview mode when disconnected"

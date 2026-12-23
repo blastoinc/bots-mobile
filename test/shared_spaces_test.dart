@@ -1,9 +1,9 @@
 import 'dart:convert';
 
-import 'package:bots_app/conversations.dart';
-import 'package:bots_app/domain.dart';
-import 'package:bots_app/shared_spaces.dart';
-import 'package:bots_app/vibe_sync.dart';
+import 'package:bots_mobile/conversations.dart';
+import 'package:bots_mobile/domain.dart';
+import 'package:bots_mobile/shared_spaces.dart';
+import 'package:bots_mobile/vibe_sync.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';

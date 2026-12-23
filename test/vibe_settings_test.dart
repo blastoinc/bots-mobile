@@ -1,10 +1,10 @@
 import 'dart:convert';
 
-import 'package:bots_app/conversations.dart';
-import 'package:bots_app/domain.dart';
-import 'package:bots_app/l10n/app_localizations.dart';
-import 'package:bots_app/main.dart';
-import 'package:bots_app/vibe_sync.dart';
+import 'package:bots_mobile/conversations.dart';
+import 'package:bots_mobile/domain.dart';
+import 'package:bots_mobile/l10n/app_localizations.dart';
+import 'package:bots_mobile/main.dart';
+import 'package:bots_mobile/vibe_sync.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
