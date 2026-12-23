@@ -52,3 +52,5 @@ google-services.json
 GoogleService-Info.plist
 firebase-options.json
 /lib/l10n/app_localizations*.dart
+
+docs/blastospec-drift.md
