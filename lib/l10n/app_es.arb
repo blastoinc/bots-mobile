@@ -800,6 +800,87 @@
       }
     }
   },
+  "schedules": "Programaciones",
+  "newSchedule": "Nueva programación",
+  "editSchedule": "Editar programación",
+  "noSchedules": "Aún no hay tareas programadas",
+  "scheduleNeedsBot": "Cree un bot para programar tareas.",
+  "scheduleActive": "Activa",
+  "pauseSchedule": "Pausar",
+  "resumeSchedule": "Reanudar",
+  "nextRun": "Próxima ejecución",
+  "noNextRun": "Sin próxima ejecución",
+  "lastRun": "Última ejecución · {status}",
+  "@lastRun": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "runNow": "Ejecutar ahora",
+  "recentRuns": "Ejecuciones recientes",
+  "manualRun": "Manual",
+  "scheduledRun": "Programada",
+  "deleteSchedule": "¿Eliminar «{name}»?",
+  "@deleteSchedule": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteScheduleHistory": "También se eliminará el historial de ejecuciones. Los trabajos ya enviados continuarán.",
+  "schedulePrompt": "Instrucciones de la tarea",
+  "taskType": "Tipo de tarea",
+  "taskResearch": "Investigación",
+  "taskCode": "Código",
+  "taskPlan": "Planificación",
+  "deliverTo": "Enviar resultados a",
+  "directChat": "Chat directo con el bot",
+  "originalThread": "Hilo original",
+  "noDelivery": "No enviar al chat",
+  "scheduleTrigger": "Activación",
+  "scheduleInterval": "Intervalo",
+  "scheduleDaily": "A diario",
+  "scheduleEvent": "Evento",
+  "intervalMinutes": "Intervalo en minutos",
+  "intervalSeconds": "Intervalo en segundos",
+  "minimumInterval": "Ingrese un intervalo de al menos un minuto.",
+  "everyMinute": "Cada minuto",
+  "everyMinutes": "Cada {count} minutos",
+  "@everyMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "everySeconds": "Cada {count} segundos",
+  "@everySeconds": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "dailyAt": "A diario a las {time} ({zone})",
+  "@dailyAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "zone": {
+        "type": "String"
+      }
+    }
+  },
+  "scheduleTime": "Hora",
+  "scheduleZone": "Zona horaria (IANA)",
+  "eventType": "Tipo de evento",
+  "eventFilter": "Filtro de eventos (objeto JSON opcional)",
+  "invalidFilter": "Ingrese un objeto JSON válido.",
+  "eventNotice": "Blasto Core guarda la configuración de los eventos para su uso futuro. Los eventos aún no activan tareas automáticamente.",
   "carTitle": "Voz y modo coche",
   "carAsk": "Preguntar a mi bot",
   "carStatus": "Leer estado de bots activos",

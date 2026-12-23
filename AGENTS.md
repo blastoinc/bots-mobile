@@ -74,3 +74,9 @@ and the Bots article IDs in `spec/service.json`. Accept server docs only for
 the matching API version. Route questions through Bots, keep history in memory
 for the current Help screen and session, and preserve offline citations.
 Cover both languages in `test/help_test.dart`.
+
+## Scheduled tasks
+
+Follow [`spec/schedules.blasto.json`](spec/schedules.blasto.json) for the
+workspace Schedules view and optional chat timezone. Keep scheduling in
+Blasto Core through Bots and cover both locales in `test/schedules_test.dart`.

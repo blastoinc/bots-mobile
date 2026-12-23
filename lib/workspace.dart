@@ -14,6 +14,8 @@ import 'live_browser.dart';
 import 'localization.dart';
 import 'notifications.dart';
 import 'questions.dart';
+import 'schedules.dart';
+import 'schedules_page.dart';
 import 'shared_panel.dart';
 import 'shared_spaces.dart';
 import 'system_context.dart';
@@ -342,6 +344,24 @@ class _WorkspaceState extends State<Workspace> {
                 Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     builder: (_) => SharedSpacesPage(SpacesClient(widget.api!)),
+                  ),
+                );
+              },
+            ),
+          if (widget.api case final api?)
+            ListTile(
+              leading: const Icon(Icons.event_repeat),
+              title: Text(context.l10n.schedules),
+              onTap: loading || leaving || loadFailed ? null : () {
+                scaffold.currentState?.closeDrawer();
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => SchedulesPage(
+                      ScheduleClient(api),
+                      store.chats
+                          .where((chat) => chat.group || store.owns(chat))
+                          .toList(),
+                    ),
                   ),
                 );
               },

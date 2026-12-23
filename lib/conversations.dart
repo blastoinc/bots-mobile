@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'core/i18n/device_timezone.dart';
 import 'domain.dart';
 
 class Conversations {
@@ -154,10 +155,12 @@ class Conversations {
     String? vibeProjectId,
   }) async {
     if (api != null) {
+      final timezone = await deviceTimezone();
       final result = await api!.call(
         path(chat.id),
         data: {
           'text': text,
+          'timezone': ?timezone,
           'vibeProjectId': ?vibeProjectId,
           'parent_id': ?parent,
           if (model != null) 'model': model.name,
