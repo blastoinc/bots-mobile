@@ -334,6 +334,7 @@ void main() {
         'text': '',
         'attachment_ids': ['f1'],
         'parent_id': 'p',
+        'model': 'auto',
       });
       expect(store.usage[('a', 'p')]!.utilizationPct, 18);
       expect(store.usage[('a', null)], isNull);
@@ -350,7 +351,7 @@ void main() {
       expect(requests, hasLength(1));
       expect(store.usage[('b', null)], isNull);
       await store.send(chat, 'Hi', null, null, null);
-      expect(jsonDecode(requests.last.body), {'text': 'Hi'});
+      expect(jsonDecode(requests.last.body), {'text': 'Hi', 'model': 'auto'});
     });
   });
 
@@ -376,7 +377,8 @@ void main() {
           Scaffold(
             body: Composer(
               api,
-              false,
+              Chat('a', 'Atlas', ''),
+              const ModelCatalog(),
               (text, _, _, {attachmentIds = const []}) async {
                 sent.add((text, attachmentIds));
                 return true;
@@ -437,7 +439,8 @@ void main() {
             Scaffold(
               body: Composer(
                 server((_) async => reply({})),
-                false,
+                Chat('a', 'Atlas', ''),
+                const ModelCatalog(),
                 (_, _, _, {attachmentIds = const []}) async => true,
                 pick: (picked) async {
                   expect(picked, AttachmentSource.photos);
@@ -461,7 +464,8 @@ void main() {
           Scaffold(
             body: Composer(
               server((_) async => reply({}, 404)),
-              false,
+              Chat('a', 'Atlas', ''),
+              const ModelCatalog(),
               (_, _, _, {attachmentIds = const []}) async => true,
               pick: (_) async => [file('a.txt')],
             ),

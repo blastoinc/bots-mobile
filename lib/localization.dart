@@ -36,6 +36,22 @@ extension LocalizedContext on BuildContext {
   }
 
   AppLocalizations get l10n => AppLocalizations.of(this)!;
+
+  String modelInfo(Model m) => _details([m.name, ..._traits(m)]);
+
+  /// The second line under a model name, with its ID when that differs.
+  String modelDetails(Model m) =>
+      _details([if (m.name != m.id) m.id, ..._traits(m)]);
+
+  List<String> _traits(Model m) => [
+    ?m.provider,
+    m.family,
+    l10n.label(m.speed),
+  ];
+
+  String _details(List<String> parts) => parts
+      .where((s) => s.isNotEmpty)
+      .fold('', (a, b) => a.isEmpty ? b : l10n.detailPair(a, b));
 }
 
 extension LocalizedLabels on AppLocalizations {
@@ -43,9 +59,9 @@ extension LocalizedLabels on AppLocalizations {
     'Auto' => auto,
     'Upload' => upload,
     'Prompt' => prompt,
-    'Balanced' => balanced,
-    'Deep' => deep,
-    'Fast' => fast,
+    'standard' => balanced,
+    'deep' => deep,
+    'fast' => fast,
     'Realtime' => realtime,
     'Healthy' => healthy,
     'Off' => offLabel,

@@ -191,7 +191,8 @@
         "threads",
         "groups",
         "pins",
-        "push_notifications"
+        "push_notifications",
+        "smart_routing"
       ],
       "required_endpoints": [
         {
@@ -201,6 +202,21 @@
         {
           "method": "GET",
           "path": "/api/capabilities"
+        },
+        {
+          "method": "GET",
+          "path": "/api/state",
+          "required_response_fields": ["models", "core_models", "providers"]
+        },
+        {
+          "method": "POST",
+          "path": "/api/threads/{id}/messages",
+          "required_request_fields": ["text", "model", "provider", "smart_routing"]
+        },
+        {
+          "method": "PUT",
+          "path": "/api/bots/{id}",
+          "required_request_fields": ["routing"]
         },
         {
           "method": "GET",
@@ -239,7 +255,7 @@
           "path": "/api/push/unregister"
         }
       ],
-      "fallback_behavior": "Offline Preview mode with sample data when disconnected; unavailable capabilities are hidden or disabled."
+      "fallback_behavior": "Offline Preview mode with sample data when disconnected; unavailable capabilities are hidden or disabled. All model catalog fields are optional: use models when core_models is missing and built-in suggestions when both are. Auto is always offered. Send provider only when known, and hide the bot's smart routing switch unless capabilities.smart_routing is true."
     },
     {
       "service": "bots",

@@ -75,6 +75,13 @@ class _WorkspaceState extends State<Workspace> {
         unread.restore();
         update();
         if (current != null && !settings) await refresh(current!);
+        if (!mounted || loading || loadFailed) return;
+        try {
+          await store.refreshCatalog();
+          update();
+        } catch (_) {
+          // Keep the last known models until the server is reachable.
+        }
       },
     );
     load();
@@ -195,8 +202,13 @@ class _WorkspaceState extends State<Workspace> {
     scaffold.currentState?.closeDrawer();
     final result = await showDialog<Chat>(
       context: context,
-      builder: (_) =>
-          Editor(group, store.bots, old, preview: widget.api == null),
+      builder: (_) => Editor(
+        group,
+        store.bots,
+        old,
+        catalog: store.catalog,
+        preview: widget.api == null,
+      ),
     );
     if (result == null || !mounted) return;
     try {
@@ -658,7 +670,8 @@ class _WorkspaceState extends State<Workspace> {
           ),
         Composer(
           widget.api,
-          chat.group,
+          chat,
+          store.catalog,
           (text, model, voice, {attachmentIds = const []}) => send(
             chat,
             thread,

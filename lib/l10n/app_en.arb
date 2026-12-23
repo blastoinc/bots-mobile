@@ -62,6 +62,14 @@
   "voiceUnavailable": "Voice input unavailable",
   "voiceModel": "Voice model",
   "model": "Model",
+  "coreChoice": "Chosen by Blasto Core",
+  "difficulty": "Difficulty",
+  "low": "Low",
+  "medium": "Medium",
+  "high": "High",
+  "provider": "Provider",
+  "smartRouting": "Smart routing",
+  "smartRoutingHint": "Blasto Core chooses the model unless you pin one.",
   "messageMention": "Message or @mention",
   "message": "Message",
   "conversationMode": "Conversation mode",
@@ -778,24 +786,10 @@
       }
     }
   },
-  "missingValue": "{label} · —",
+  "missingValue": "{label} · -",
   "@missingValue": {
     "placeholders": {
       "label": {
-        "type": "Object"
-      }
-    }
-  },
-  "modelDetails": "{model} · {family} · {speed}",
-  "@modelDetails": {
-    "placeholders": {
-      "model": {
-        "type": "Object"
-      },
-      "family": {
-        "type": "Object"
-      },
-      "speed": {
         "type": "Object"
       }
     }
@@ -926,7 +920,7 @@
       }
     }
   },
-  "carDemoPrompt": "Demo — {prompt}",
+  "carDemoPrompt": "Demo · {prompt}",
   "@carDemoPrompt": {
     "placeholders": {
       "prompt": {
