@@ -31,3 +31,12 @@ Cover both languages in `test/help_test.dart`.
 Follow [`spec/schedules.blasto.json`](spec/schedules.blasto.json) for the
 workspace Schedules view and optional chat timezone. Keep scheduling in
 Blasto Core through Bots and cover both locales in `test/schedules_test.dart`.
+
+## Shared Blasto Core sign-in
+
+Follow [`spec/core-sso.blasto.json`](spec/core-sso.blasto.json) and keep the flow in
+`lib/core_sso.dart`.
+Use the system browser with PKCE S256 and `blasto-bots://auth/callback`. Check the
+issuer, state and nonce. Keep tokens in secure storage and out of logs, and send
+only the access token to Blasto Bots. Sign-out must end the Core session. Keep
+password and token sign-in unchanged. Cover changes in `test/core_sso_test.dart`.

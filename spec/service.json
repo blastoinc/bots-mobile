@@ -34,7 +34,7 @@
   "kind": "service",
   "service": "bots-app",
   "repo": "blastoinc/bots-mobile",
-  "revision": 2,
+  "revision": 3,
   "purpose": "Blasto Bots mobile: the thin Flutter client for iOS and Android. Chat, voice, operations, planning, learned context and collaboration through the Blasto Bots Worker API.",
   "runtime": [
     "flutter",
@@ -73,7 +73,8 @@
     "auth": {
       "mechanisms": [
         "bearer",
-        "session"
+        "session",
+        "core_oidc_pkce"
       ],
       "rbac_scopes": [
         "workspace",
@@ -85,7 +86,8 @@
         "passkey"
       ],
       "invariants": [
-        "Authenticate all workspace API calls through the signed-in Blasto Bots Worker"
+        "Authenticate all workspace API calls through the signed-in Blasto Bots Worker",
+        "Contact Blasto Core only to sign in, renew tokens and sign out"
       ]
     },
     "vcs_providers": [
@@ -102,6 +104,11 @@
     }
   },
   "invariants": [
+    {
+      "id": "core-shared-sign-in",
+      "rule": "Follow spec/core-sso.blasto.json. Use the system browser, Authorization Code with PKCE S256 and a matching state and nonce. Signing out ends the Core session in every Blasto app. Password and token sign-in keep working for every server.",
+      "severity": "must"
+    },
     {
       "id": "scheduled-tasks",
       "rule": "Follow spec/schedules.blasto.json. Blasto Core owns scheduling through Bots. The Schedules view pauses and resumes on a single tap without speech. Never queue offline writes. The timezone field on POST /api/threads/{id}/messages is optional.",
@@ -150,6 +157,20 @@
   ],
   "provides": [],
   "consumes": [
+    {
+      "service": "core",
+      "interface": "core.sso.v1",
+      "api_version": "v1",
+      "required_capabilities": [],
+      "required_endpoints": [
+        {"method": "GET", "path": "/.well-known/openid-configuration"},
+        {"method": "GET", "path": "/authorize"},
+        {"method": "POST", "path": "/token"},
+        {"method": "GET", "path": "/logout"},
+        {"method": "POST", "path": "/logout"}
+      ],
+      "fallback_behavior": "Used only when the Blasto Bots server reports sso_enabled. Otherwise hide Core sign-in and use password or token sign-in."
+    },
     {
       "service": "bots",
       "interface": "bots.schedules.v1",

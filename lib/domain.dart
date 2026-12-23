@@ -8,6 +8,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 
 import 'core/i18n/languages.dart';
+import 'core_sso.dart';
 
 part 'planning_models.dart';
 
@@ -54,9 +55,18 @@ class ApiException extends FormatException {
 
 class Api {
   Api(this.url, [this.session = '', this.client]);
+
+  /// Restores the saved session of any sign-in method.
+  factory Api.restore(String url, String saved, [http.Client? client]) {
+    final core = CoreSession.read(saved, client);
+    return Api(url, core == null ? saved : '', client)..core = core;
+  }
   final http.Client? client;
   final String url;
   String session;
+
+  /// Set for shared Blasto Core sign-in only.
+  CoreSession? core;
   String Function()? language;
   void Function(Json)? onState;
   String? _languageEndpoint;
@@ -99,6 +109,8 @@ class Api {
   );
 
   Future<Json> _request(String path, String method, [Json? data]) async {
+    final core = this.core;
+    if (core != null) session = await core.authorization();
     final req = http.Request(method, Uri.parse('$url/api/$path'))
       ..followRedirects = false
       ..headers['X-API-Version'] = apiVersion;
@@ -118,6 +130,7 @@ class Api {
     final res = await (client?.send(req) ?? req.send())
         .then(http.Response.fromStream)
         .timeout(const Duration(seconds: 20));
+    if (res.statusCode == 401 && path != 'logout') await core?.check();
     if (res.statusCode >= 300) {
       throw ApiException(res.statusCode);
     }

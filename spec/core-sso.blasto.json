@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "name": "Shared Blasto Core sign-in",
+  "module": "lib/core_sso.dart",
+  "discovery": {
+    "status": ["/api/auth/status", "/api/auth/session"],
+    "enabledField": "sso_enabled",
+    "loginUrl": "/api/auth/sso/login",
+    "openid": "/.well-known/openid-configuration",
+    "issuer": "The HTTPS origin that the login URL redirects to. It must match the issuer in the OpenID configuration and hold every endpoint."
+  },
+  "client": {
+    "id": "bots-mobile",
+    "type": "public",
+    "grants": ["authorization_code", "refresh_token"],
+    "pkce": "S256",
+    "scope": "openid profile email",
+    "redirectUri": "blasto-bots://auth/callback"
+  },
+  "browser": "system",
+  "tokens": {
+    "storage": "Device secure storage, one saved session per server",
+    "sentTo": "The access token goes to the Blasto Bots server only. The refresh and ID tokens go to Core only.",
+    "refresh": "Single use, shared by concurrent requests"
+  },
+  "signOut": {"endpoint": "end_session_endpoint", "idTokenHint": true, "scope": "all Blasto apps", "fallback": "Open the sign-out page in the browser when Core does not confirm"},
+  "withoutCore": "Password, API token, GitHub and Cloudflare Access sign-in are unchanged and stay available with Core"
+}
