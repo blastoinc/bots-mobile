@@ -110,6 +110,16 @@
       "severity": "must"
     },
     {
+      "id": "attachment-policy-mirror",
+      "rule": "lib/attachments.dart mirrors ATTACHMENT_POLICY in blastoinc/bots, and GET /api/attachments/policy takes precedence at runtime. Allow at most 10 files and 50 MB per message and reject empty files. Per file: images 10 MB, PDF 25 MB, documents and spreadsheets 15 MB, text and source 5 MB, audio, video and archives 25 MB. Block programs, scripts, active markup, macro files, shortcuts and disk images. Client checks are early feedback only. The server decides. Keep conversations and Shared Spaces in sync with blastoinc/bots and blastoinc/bots-desktop.",
+      "severity": "must"
+    },
+    {
+      "id": "server-managed-context",
+      "rule": "The Bots server alone builds prompts and budgets context. The app only displays the returned context_usage, hides the indicator when it is missing, and never estimates tokens, selects memories or files, or summarizes messages.",
+      "severity": "must"
+    },
+    {
       "id": "scheduled-tasks",
       "rule": "Follow spec/schedules.blasto.json. Blasto Core owns scheduling through Bots. The Schedules view pauses and resumes on a single tap without speech. Never queue offline writes. The timezone field on POST /api/threads/{id}/messages is optional.",
       "severity": "must"
@@ -202,7 +212,8 @@
         "threads",
         "groups",
         "pins",
-        "push_notifications"
+        "push_notifications",
+        "smart_routing"
       ],
       "required_endpoints": [
         {
@@ -212,6 +223,21 @@
         {
           "method": "GET",
           "path": "/api/capabilities"
+        },
+        {
+          "method": "GET",
+          "path": "/api/state",
+          "required_response_fields": ["models", "core_models", "providers"]
+        },
+        {
+          "method": "POST",
+          "path": "/api/threads/{id}/messages",
+          "required_request_fields": ["text", "model", "provider", "smart_routing"]
+        },
+        {
+          "method": "PUT",
+          "path": "/api/bots/{id}",
+          "required_request_fields": ["routing"]
         },
         {
           "method": "GET",
@@ -250,7 +276,23 @@
           "path": "/api/push/unregister"
         }
       ],
-      "fallback_behavior": "Offline Preview mode with sample data when disconnected; unavailable capabilities are hidden or disabled."
+      "fallback_behavior": "Offline Preview mode with sample data when disconnected; unavailable capabilities are hidden or disabled. All model catalog fields are optional: use models when core_models is missing and built-in suggestions when both are. Auto is always offered. Send provider only when known, and hide the bot's smart routing switch unless capabilities.smart_routing is true."
+    },
+    {
+      "service": "bots",
+      "interface": "bots.chat.v1",
+      "api_version": "v1",
+      "required_capabilities": ["attachments", "context_budget"],
+      "required_endpoints": [
+        {"method": "GET", "path": "/api/attachments/policy"},
+        {"method": "POST", "path": "/api/attachments"},
+        {"method": "GET", "path": "/api/attachments/{id}"},
+        {"method": "GET", "path": "/api/threads/{id}/messages"},
+        {"method": "POST", "path": "/api/threads/{id}/messages"},
+        {"method": "GET", "path": "/api/threads/{id}/context"},
+        {"method": "POST", "path": "/api/spaces/{id}/messages"}
+      ],
+      "fallback_behavior": "Text chat works without this interface. A server without the policy endpoint is reported as not supporting attachments. Hide the context indicator when context_usage is missing. Keep the draft and finished uploads after a failed send."
     },
     {
       "service": "bots",

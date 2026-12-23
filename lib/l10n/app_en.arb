@@ -70,6 +70,14 @@
   "voiceUnavailable": "Voice input unavailable",
   "voiceModel": "Voice model",
   "model": "Model",
+  "coreChoice": "Chosen by Blasto Core",
+  "difficulty": "Difficulty",
+  "low": "Low",
+  "medium": "Medium",
+  "high": "High",
+  "provider": "Provider",
+  "smartRouting": "Smart routing",
+  "smartRoutingHint": "Blasto Core chooses the model unless you pin one.",
   "messageMention": "Message or @mention",
   "message": "Message",
   "conversationMode": "Conversation mode",
@@ -786,24 +794,10 @@
       }
     }
   },
-  "missingValue": "{label} · —",
+  "missingValue": "{label} · -",
   "@missingValue": {
     "placeholders": {
       "label": {
-        "type": "Object"
-      }
-    }
-  },
-  "modelDetails": "{model} · {family} · {speed}",
-  "@modelDetails": {
-    "placeholders": {
-      "model": {
-        "type": "Object"
-      },
-      "family": {
-        "type": "Object"
-      },
-      "speed": {
         "type": "Object"
       }
     }
@@ -934,7 +928,7 @@
       }
     }
   },
-  "carDemoPrompt": "Demo — {prompt}",
+  "carDemoPrompt": "Demo · {prompt}",
   "@carDemoPrompt": {
     "placeholders": {
       "prompt": {
@@ -952,14 +946,14 @@
   "helpIntro": "Ask how to use Blasto Bots. Your question and recent messages go to Blasto Bots and, when connected, Blasto Core. Leave out passwords and tokens.",
   "helpLocal": "Answers from the guides on this device",
   "helpSources": "Guide excerpts",
-  "helpStartBody": "Enter your Blasto Bots HTTPS address, test the connection and sign in. To explore with sample data instead, choose Try preview.\n\nTap + beside Bots. Give the bot a name, a role and instructions. Save it, open its chat and try a small task. Check the model and reply before adding the bot to a group. Tap a message to reply in a thread.",
+  "helpStartBody": "Enter your Blasto Bots HTTPS address, test the connection and sign in. To explore with sample data instead, choose Try preview.\n\nTap + beside Bots. Give the bot a name, a role and instructions. Save it, open its chat and try a small task. Check the model and reply before adding the bot to a group. Tap a message to reply in a thread.\n\nTo share files, tap Attach files above the message box and choose files or photos. You can add up to 10 files and 50 MB per message, including images, PDFs, documents, spreadsheets, source files, audio, video and archives. Programs, scripts and web pages are blocked. Tap a file in a message to save it. Tap Context to see how much of the model window is in use.",
   "helpCoreBody": "Ask the workspace administrator to pair Blasto Bots with Blasto Core and test the connection. On your phone, sign in to Blasto Bots using your workspace address.\n\nIn Blasto Core, configure the AI provider, model and credentials for the account linked to the Core token. The bot model picker does not change your Help Assistant provider. If AI is unavailable, open the cited guides.",
   "helpAppsTitle": "Sync Blasto Bots on mobile and desktop",
   "helpAppsBody": "Sign in on your phone and desktop with the same Blasto Bots workspace URL and account. Use the Blasto Bots address even if Blasto Core runs on a different server.\n\nCompare your bots and groups. If they differ, check the server in Settings and confirm you are in the same workspace. Preview uses sample data. Help conversations stay in memory until you leave Help.",
   "helpStartTitle": "Getting started with Blasto Bots",
   "helpStartCategory": "Setup",
   "helpStartSummary": "Create an autonomous bot and test its first assignment.",
-  "helpStartKeywords": "create,manage,bots,edit,prompt,autonomous",
+  "helpStartKeywords": "create,manage,bots,edit,prompt,autonomous,files,attachments,context",
   "helpCoreTitle": "Connecting to Blasto Core and per-user AI providers",
   "helpCoreCategory": "Setup",
   "helpCoreSummary": "Connect your workspace and choose the AI provider for your account.",
@@ -981,5 +975,138 @@
   "helpSupportCategory": "Operations",
   "helpSupportSummary": "Diagnose missing replies and report a problem safely.",
   "helpSupportBody": "If a bot stops replying, check the thread for a pending question. Check the server address in Settings. For an authentication error, verify the token and project. For a timeout, check worker health and whether the task is still running before sending it again.\n\nIf the problem persists, contact the installation owner with the action, workspace, approximate time and exact error. Remove credentials and private conversation text from screenshots.",
-  "helpSupportKeywords": "errors,offline,timeout,failed,fix"
+  "helpSupportKeywords": "errors,offline,timeout,failed,fix",
+  "attachFiles": "Attach files",
+  "attachPreview": "Connect a server to attach files",
+  "chooseFiles": "Choose files",
+  "choosePhotos": "Choose photos",
+  "removeFile": "Remove {name}",
+  "@removeFile": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "uploadingFiles": "Uploading files…",
+  "downloadFile": "Download {name}",
+  "@downloadFile": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "fileSaved": "File saved",
+  "downloadFailed": "Could not download the file. Try again.",
+  "archiveFiles": "Files inside: {count}",
+  "@archiveFiles": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "attachmentInvalid": "The file could not be read. Choose it again.",
+  "attachmentBlocked": "This file type is blocked for safety.",
+  "attachmentType": "This file type is not supported.",
+  "attachmentEmpty": "The file is empty.",
+  "attachmentTooLarge": "This file is too large. The limit is {limit} MB.",
+  "@attachmentTooLarge": {
+    "placeholders": {
+      "limit": {
+        "type": "Object"
+      }
+    }
+  },
+  "attachmentCount": "You can attach up to {limit} files per message.",
+  "@attachmentCount": {
+    "placeholders": {
+      "limit": {
+        "type": "Object"
+      }
+    }
+  },
+  "attachmentTotal": "Files in one message can total up to {limit} MB.",
+  "@attachmentTotal": {
+    "placeholders": {
+      "limit": {
+        "type": "Object"
+      }
+    }
+  },
+  "attachmentUnavailable": "This server does not support attachments yet.",
+  "contextUsed": "Context {percent}%",
+  "@contextUsed": {
+    "placeholders": {
+      "percent": {
+        "type": "Object"
+      }
+    }
+  },
+  "contextModel": "Model window: {count} tokens",
+  "@contextModel": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "contextTokens": "In use: {used} of {limit} tokens",
+  "@contextTokens": {
+    "placeholders": {
+      "used": {
+        "type": "Object"
+      },
+      "limit": {
+        "type": "Object"
+      }
+    }
+  },
+  "contextReply": "Reserved for the reply: {count} tokens",
+  "@contextReply": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "contextMemories": "Memories: {included} of {total}",
+  "@contextMemories": {
+    "placeholders": {
+      "included": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "contextFiles": "Files and excerpts: {included} of {total}",
+  "@contextFiles": {
+    "placeholders": {
+      "included": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "contextRecent": "Messages in full: {count}",
+  "@contextRecent": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "contextSummarized": "Earlier messages summarized: {count}",
+  "@contextSummarized": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  }
 }

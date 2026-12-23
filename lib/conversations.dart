@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'attachments.dart';
 import 'core/i18n/device_timezone.dart';
 import 'domain.dart';
 
@@ -15,9 +16,13 @@ class Conversations {
       bot.isOwner ??
       (api == null || (userId != null && userId == bot.ownerUserId));
   List<Chat> chats = [];
+  ModelCatalog catalog = const ModelCatalog();
   final messages = <String, List<Message>>{};
   final parents = <String, String>{};
   final thinking = <String>{};
+
+  /// Context usage reported by the server, by conversation and reply thread.
+  final usage = <(String, String?), ContextUsage?>{};
   String id() => DateTime.now().microsecondsSinceEpoch.toString();
   List<Chat> get bots => chats.where((b) => !b.group).toList();
   Chat? find(String? id) => chats.where((c) => c.id == id).firstOrNull;
@@ -70,6 +75,7 @@ class Conversations {
     } else {
       parents.addAll(Map<String, String>.from(saved['parents'] ?? {}));
       final state = await api!.call('state');
+      catalog = ModelCatalog.read(state);
       final user = state['user'] ?? state['current_user'];
       userId =
           state['user_id'] ??
@@ -83,6 +89,12 @@ class Conversations {
           }),
       ];
     }
+  }
+
+  /// Picks up providers connected in Core since the last load.
+  Future<void> refreshCatalog() async {
+    if (api == null) return;
+    catalog = ModelCatalog.read(await api!.call('state'));
   }
 
   void save() => prefs.setString(
@@ -139,11 +151,38 @@ class Conversations {
         changed = true;
       }
       history.add(
-        Message(m.id, m.sender, m.text, p, m.question, m.worksheetId),
+        Message(
+          m.id,
+          m.sender,
+          m.text,
+          p,
+          m.question,
+          m.worksheetId,
+          m.attachments,
+        ),
       );
     }
     messages[chat] = history;
+    _report(chat, null, body);
     if (changed) save();
+  }
+
+  void _report(String chat, String? parent, Json body) {
+    final reported = ContextUsage.read(body['context_usage']);
+    if (reported != null) usage[(chat, parent)] = reported;
+  }
+
+  /// Asks the server once for a conversation that has no stored usage yet.
+  Future<void> loadUsage(String chat, String? parent) async {
+    final key = (chat, parent);
+    if (api == null || usage.containsKey(key) || history(chat).isEmpty) return;
+    usage[key] = null;
+    try {
+      final reported = await api!.fetchThreadContext(chat, parentId: parent);
+      usage[key] ??= reported;
+    } catch (_) {
+      // Older servers do not measure context. Chat works without it.
+    }
   }
 
   Future<void> send(
@@ -153,6 +192,7 @@ class Conversations {
     Model? model,
     Model? voice, {
     String? vibeProjectId,
+    List<String> attachmentIds = const [],
   }) async {
     if (api != null) {
       final timezone = await deviceTimezone();
@@ -160,13 +200,18 @@ class Conversations {
         path(chat.id),
         data: {
           'text': text,
+          if (attachmentIds.isNotEmpty) 'attachment_ids': attachmentIds,
           'timezone': ?timezone,
           'vibeProjectId': ?vibeProjectId,
           'parent_id': ?parent,
-          if (model != null) 'model': model.name,
-          if (voice != null) 'voice_model': voice.name,
+          // Auto keeps each bot's own routing. A picked model skips it.
+          'model': (model ?? Model.auto).id,
+          'provider': ?model?.provider,
+          if (model != null) 'smart_routing': false,
+          'voice_model': ?voice?.id,
         },
       );
+      _report(chat.id, parent, result);
       if (parent != null) {
         parents[result['id']] = parent;
         save();

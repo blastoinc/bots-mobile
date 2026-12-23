@@ -24,16 +24,13 @@ void main() {
     t,
   ) async {
     await preview(t);
-    expect(
-      find.text('Auto · Claude Sonnet 4 · Claude · Balanced'),
-      findsOneWidget,
-    );
-    await t.enterText(find.byType(TextField), 'debug code');
-    await t.pump();
-    expect(find.text('Auto · GPT-5 Codex · OpenAI · Deep'), findsOneWidget);
+    expect(find.text('Auto · Chosen by Blasto Core'), findsOneWidget);
     await tap(t, find.byTooltip('Model'));
-    await tap(t, find.text('Gemini Flash'));
-    expect(find.text('Gemini Flash · Gemini · Fast'), findsOneWidget);
+    await tap(t, find.text('gemini-2.5-flash'));
+    expect(find.text('gemini-2.5-flash · Gemini · Fast'), findsOneWidget);
+    await tap(t, find.byTooltip('Model'));
+    await tap(t, find.text('Auto'));
+    expect(find.text('Auto · Chosen by Blasto Core'), findsOneWidget);
     await tap(t, find.byTooltip('Conversation mode'));
     expect(find.text('Auto · Grok Voice · Grok · Realtime'), findsOneWidget);
     await tap(t, find.byTooltip('Voice model'));

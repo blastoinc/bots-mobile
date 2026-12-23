@@ -1,3 +1,4 @@
+import 'attachments.dart';
 import 'domain.dart';
 
 DateTime? _date(dynamic value) => DateTime.tryParse(value?.toString() ?? '');
@@ -49,11 +50,13 @@ class SpaceMessage {
       author = SpaceParticipant.fromJson(j['author'] ?? <String, dynamic>{}),
       content = j['content'] ?? '',
       mentions = List<Object?>.from(j['mentions'] ?? []),
+      attachments = AttachmentRef.list(j['attachments']),
       createdAt = _date(j['created_at']);
 
   final String id, spaceId, content;
   final SpaceParticipant author;
   final List<Object?> mentions;
+  final List<AttachmentRef> attachments;
   final DateTime? createdAt;
 }
 
@@ -136,10 +139,15 @@ class SpacesClient {
     String id,
     String content, {
     List<String>? mentions,
+    List<String> attachmentIds = const [],
   }) async {
     await api.call(
       '${_space(id)}/messages',
-      data: {'content': content, 'mentions': ?mentions},
+      data: {
+        'content': content,
+        'mentions': ?mentions,
+        if (attachmentIds.isNotEmpty) 'attachment_ids': attachmentIds,
+      },
     );
   }
 

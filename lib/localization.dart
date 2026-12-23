@@ -1,10 +1,15 @@
 import 'package:flutter/widgets.dart';
 
+import 'attachments.dart';
 import 'domain.dart';
 import 'l10n/app_localizations.dart';
 
 extension LocalizedContext on BuildContext {
   String messageText(Message message, bool preview) {
+    // A message may carry only files.
+    if (message.text.isEmpty) {
+      return message.attachments.map((a) => a.name).join(', ');
+    }
     if (!preview || message.sender == 'You') return message.text;
     if (message.id == 'hello') return l10n.welcome;
     final match = RegExp(
@@ -14,7 +19,39 @@ extension LocalizedContext on BuildContext {
     return match == null ? message.text : l10n.received(match[1]!);
   }
 
+  String attachmentError(AttachmentError e) {
+    final limit = '${e.limit}';
+    final text = switch (e.problem) {
+      AttachmentProblem.blocked => l10n.attachmentBlocked,
+      AttachmentProblem.unsupported => l10n.attachmentType,
+      AttachmentProblem.empty => l10n.attachmentEmpty,
+      AttachmentProblem.tooLarge => l10n.attachmentTooLarge(limit),
+      AttachmentProblem.tooMany => l10n.attachmentCount(limit),
+      AttachmentProblem.totalTooLarge => l10n.attachmentTotal(limit),
+      AttachmentProblem.unreadable => l10n.attachmentInvalid,
+      AttachmentProblem.rejected => e.message ?? l10n.attachmentInvalid,
+      AttachmentProblem.unavailable => l10n.attachmentUnavailable,
+    };
+    return e.name == null ? text : l10n.detailPair(e.name!, text);
+  }
+
   AppLocalizations get l10n => AppLocalizations.of(this)!;
+
+  String modelInfo(Model m) => _details([m.name, ..._traits(m)]);
+
+  /// The second line under a model name, with its ID when that differs.
+  String modelDetails(Model m) =>
+      _details([if (m.name != m.id) m.id, ..._traits(m)]);
+
+  List<String> _traits(Model m) => [
+    ?m.provider,
+    m.family,
+    l10n.label(m.speed),
+  ];
+
+  String _details(List<String> parts) => parts
+      .where((s) => s.isNotEmpty)
+      .fold('', (a, b) => a.isEmpty ? b : l10n.detailPair(a, b));
 }
 
 extension LocalizedLabels on AppLocalizations {
@@ -22,9 +59,9 @@ extension LocalizedLabels on AppLocalizations {
     'Auto' => auto,
     'Upload' => upload,
     'Prompt' => prompt,
-    'Balanced' => balanced,
-    'Deep' => deep,
-    'Fast' => fast,
+    'standard' => balanced,
+    'deep' => deep,
+    'fast' => fast,
     'Realtime' => realtime,
     'Healthy' => healthy,
     'Off' => offLabel,

@@ -70,6 +70,14 @@
   "voiceUnavailable": "Entrada de voz no disponible",
   "voiceModel": "Modelo de voz",
   "model": "Modelo",
+  "coreChoice": "Selección de Blasto Core",
+  "difficulty": "Dificultad",
+  "low": "Baja",
+  "medium": "Media",
+  "high": "Alta",
+  "provider": "Proveedor",
+  "smartRouting": "Enrutamiento inteligente",
+  "smartRoutingHint": "Blasto Core selecciona el modelo, salvo que usted fije uno.",
   "messageMention": "Mensaje o @mención",
   "message": "Mensaje",
   "conversationMode": "Modo de conversación",
@@ -786,24 +794,10 @@
       }
     }
   },
-  "missingValue": "{label} · —",
+  "missingValue": "{label} · -",
   "@missingValue": {
     "placeholders": {
       "label": {
-        "type": "Object"
-      }
-    }
-  },
-  "modelDetails": "{model} · {family} · {speed}",
-  "@modelDetails": {
-    "placeholders": {
-      "model": {
-        "type": "Object"
-      },
-      "family": {
-        "type": "Object"
-      },
-      "speed": {
         "type": "Object"
       }
     }
@@ -952,14 +946,14 @@
   "helpIntro": "Pregunte cómo usar Blasto Bots. Su pregunta y los mensajes recientes se envían a Blasto Bots y, si está conectado, a Blasto Core. Omita contraseñas y tokens.",
   "helpLocal": "Respuestas de las guías de este dispositivo",
   "helpSources": "Fragmentos de las guías",
-  "helpStartBody": "Ingrese la dirección HTTPS de Blasto Bots, pruebe la conexión e inicie sesión. Para explorar con datos de ejemplo, elija Probar vista previa.\n\nPulse + junto a Bots. Dele un nombre, un rol e instrucciones al bot. Guárdelo, abra su chat y pruebe una tarea pequeña. Revise el modelo y la respuesta antes de añadir el bot a un grupo. Pulse un mensaje para responder en un hilo.",
+  "helpStartBody": "Ingrese la dirección HTTPS de Blasto Bots, pruebe la conexión e inicie sesión. Para explorar con datos de ejemplo, elija Probar vista previa.\n\nPulse + junto a Bots. Dele un nombre, un rol e instrucciones al bot. Guárdelo, abra su chat y pruebe una tarea pequeña. Revise el modelo y la respuesta antes de añadir el bot a un grupo. Pulse un mensaje para responder en un hilo.\n\nPara compartir archivos, pulse Adjuntar archivos encima del cuadro de mensaje y elija archivos o fotos. Puede añadir hasta 10 archivos y 50 MB por mensaje, incluidos imágenes, PDF, documentos, hojas de cálculo, código fuente, audio, video y archivos comprimidos. Los programas, scripts y páginas web están bloqueados. Pulse un archivo de un mensaje para guardarlo. Pulse Contexto para ver qué parte de la ventana del modelo está en uso.",
   "helpCoreBody": "Pida al administrador del espacio que vincule Blasto Bots con Blasto Core y pruebe la conexión. En el teléfono, inicie sesión en Blasto Bots con la dirección de su espacio.\n\nEn Blasto Core, configure el proveedor de IA, el modelo y las credenciales de la cuenta vinculada al token de Core. El selector de modelo del bot no cambia el proveedor del asistente de ayuda. Si no hay IA disponible, abra las guías citadas.",
   "helpAppsTitle": "Sincronizar Blasto Bots en el móvil y el ordenador",
   "helpAppsBody": "Inicie sesión en el teléfono y el ordenador con la misma URL del espacio de Blasto Bots y la misma cuenta. Use la dirección de Blasto Bots aunque Blasto Core esté en otro servidor.\n\nCompare sus bots y grupos. Si difieren, revise el servidor en Ajustes y compruebe que esté en el mismo espacio. La vista previa usa datos de ejemplo. La conversación de ayuda se conserva en memoria hasta que salga de la ayuda.",
   "helpStartTitle": "Primeros pasos con Blasto Bots",
   "helpStartCategory": "Configuración",
   "helpStartSummary": "Cree un bot autónomo y pruebe su primera tarea.",
-  "helpStartKeywords": "crear,gestionar,bots,editar,instrucciones,autónomos",
+  "helpStartKeywords": "crear,gestionar,bots,editar,instrucciones,autónomos,archivos,adjuntos,contexto",
   "helpCoreTitle": "Conexión a Blasto Core y proveedores de IA por usuario",
   "helpCoreCategory": "Configuración",
   "helpCoreSummary": "Conecte su espacio y elija el proveedor de IA de su cuenta.",
@@ -981,5 +975,138 @@
   "helpSupportCategory": "Operaciones",
   "helpSupportSummary": "Investigue la falta de respuestas e informe de un problema de forma segura.",
   "helpSupportBody": "Si un bot deja de responder, busque preguntas pendientes en el hilo. Revise la dirección del servidor en Ajustes. Ante un error de autenticación, revise el token y el proyecto. Si se agota el tiempo de espera, compruebe el estado del trabajador y si la tarea sigue en curso antes de reenviarla.\n\nSi persiste el problema, indique al propietario de la instalación la acción, el espacio, la hora aproximada y el error exacto. Oculte las credenciales y las conversaciones privadas en las capturas.",
-  "helpSupportKeywords": "errores,sin conexión,fallo,ayuda"
+  "helpSupportKeywords": "errores,sin conexión,fallo,ayuda",
+  "attachFiles": "Adjuntar archivos",
+  "attachPreview": "Conecte un servidor para adjuntar archivos",
+  "chooseFiles": "Elegir archivos",
+  "choosePhotos": "Elegir fotos",
+  "removeFile": "Quitar {name}",
+  "@removeFile": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "uploadingFiles": "Subiendo archivos…",
+  "downloadFile": "Descargar {name}",
+  "@downloadFile": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "fileSaved": "Archivo guardado",
+  "downloadFailed": "No se pudo descargar el archivo. Inténtelo de nuevo.",
+  "archiveFiles": "Archivos incluidos: {count}",
+  "@archiveFiles": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "attachmentInvalid": "No se pudo leer el archivo. Elíjalo de nuevo.",
+  "attachmentBlocked": "Este tipo de archivo está bloqueado por seguridad.",
+  "attachmentType": "Este tipo de archivo no es compatible.",
+  "attachmentEmpty": "El archivo está vacío.",
+  "attachmentTooLarge": "El archivo es demasiado grande. El límite es de {limit} MB.",
+  "@attachmentTooLarge": {
+    "placeholders": {
+      "limit": {
+        "type": "Object"
+      }
+    }
+  },
+  "attachmentCount": "Puede adjuntar hasta {limit} archivos por mensaje.",
+  "@attachmentCount": {
+    "placeholders": {
+      "limit": {
+        "type": "Object"
+      }
+    }
+  },
+  "attachmentTotal": "Los archivos de un mensaje pueden sumar hasta {limit} MB.",
+  "@attachmentTotal": {
+    "placeholders": {
+      "limit": {
+        "type": "Object"
+      }
+    }
+  },
+  "attachmentUnavailable": "Este servidor aún no admite archivos adjuntos.",
+  "contextUsed": "Contexto {percent}%",
+  "@contextUsed": {
+    "placeholders": {
+      "percent": {
+        "type": "Object"
+      }
+    }
+  },
+  "contextModel": "Ventana del modelo: {count} tokens",
+  "@contextModel": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "contextTokens": "En uso: {used} de {limit} tokens",
+  "@contextTokens": {
+    "placeholders": {
+      "used": {
+        "type": "Object"
+      },
+      "limit": {
+        "type": "Object"
+      }
+    }
+  },
+  "contextReply": "Reservado para la respuesta: {count} tokens",
+  "@contextReply": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "contextMemories": "Memorias: {included} de {total}",
+  "@contextMemories": {
+    "placeholders": {
+      "included": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "contextFiles": "Archivos y fragmentos: {included} de {total}",
+  "@contextFiles": {
+    "placeholders": {
+      "included": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "contextRecent": "Mensajes completos: {count}",
+  "@contextRecent": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "contextSummarized": "Mensajes anteriores resumidos: {count}",
+  "@contextSummarized": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  }
 }

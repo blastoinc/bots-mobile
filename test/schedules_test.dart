@@ -175,6 +175,7 @@ void main() {
 
   test('chat adds the native timezone and preserves thread metadata', () async {
     mockDeviceTimezone();
+    final model = const ModelCatalog().models.first;
     final api = server((r) async {
       expect(r.url.path, '/api/threads/b/messages');
       expect(jsonDecode(r.body), {
@@ -182,8 +183,9 @@ void main() {
         'timezone': 'America/New_York',
         'parent_id': 'm',
         'vibeProjectId': 'p',
-        'model': models.first.name,
-        'voice_model': voices.first.name,
+        'model': model.id,
+        'smart_routing': false,
+        'voice_model': voices.first.id,
       });
       return response({'id': 'reply'});
     });
@@ -191,7 +193,7 @@ void main() {
       Chat('b', 'Atlas', ''),
       'Daily digest',
       'm',
-      models.first,
+      model,
       voices.first,
       vibeProjectId: 'p',
     );
@@ -199,7 +201,7 @@ void main() {
 
   test('chat omits timezone when the native channel is unavailable', () async {
     final api = server((r) async {
-      expect(jsonDecode(r.body), {'text': 'Hello'});
+      expect(jsonDecode(r.body), {'text': 'Hello', 'model': 'auto'});
       return response({'id': 'reply'});
     });
     await Conversations(prefs, api).send(
