@@ -1,6 +1,8 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import 'attachment_widgets.dart';
+import 'attachments.dart';
 import 'domain.dart';
 import 'localization.dart';
 import 'shared_spaces.dart';
@@ -108,9 +110,11 @@ class _FeedPageState<T> extends State<FeedPage<T>> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              e is ApiException
-                  ? context.l10n.httpError(e.statusCode)
-                  : context.l10n.actionFailed,
+              switch (e) {
+                AttachmentError() => context.attachmentError(e),
+                ApiException() => context.l10n.httpError(e.statusCode),
+                _ => context.l10n.actionFailed,
+              },
             ),
           ),
         );
@@ -180,8 +184,13 @@ class _FeedPageState<T> extends State<FeedPage<T>> {
 }
 
 class SharedSpacesPage extends StatelessWidget {
-  const SharedSpacesPage(this.client, {super.key});
+  const SharedSpacesPage(
+    this.client, {
+    super.key,
+    this.pick = pickAttachments,
+  });
   final SpacesClient client;
+  final PickAttachments pick;
 
   @override
   Widget build(BuildContext context) => FeedPage<SharedSpace>(
@@ -192,7 +201,7 @@ class SharedSpacesPage extends StatelessWidget {
       title: Text(space.name),
       subtitle: scopeBadge(context, space.scope),
       trailing: const Icon(Icons.chevron_right),
-      onTap: () => _open(context, _Thread(client, space)),
+      onTap: () => _open(context, _Thread(client, space, pick)),
     ),
     backLabel: context.l10n.personalWorkspace,
     header: (submit) => Wrap(
@@ -283,15 +292,16 @@ Widget _identity(BuildContext context, SpaceParticipant p) => Icon(
 );
 
 class _Thread extends StatefulWidget {
-  const _Thread(this.client, this.space);
+  const _Thread(this.client, this.space, this.pick);
   final SpacesClient client;
   final SharedSpace space;
+  final PickAttachments pick;
 
   @override
   State<_Thread> createState() => _ThreadState();
 }
 
-class _ThreadState extends State<_Thread> {
+class _ThreadState extends State<_Thread> with AttachmentDraft<_Thread> {
   final draft = TextEditingController();
   SpacesClient get client => widget.client;
   String get id => widget.space.id;
@@ -367,7 +377,15 @@ class _ThreadState extends State<_Thread> {
     (m, submit) => ListTile(
       leading: _identity(context, m.author),
       title: Text(m.author.displayName),
-      subtitle: Text(m.content),
+      subtitle: m.attachments.isEmpty
+          ? Text(m.content)
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (m.content.isNotEmpty) Text(m.content),
+                AttachmentChips(m.attachments, client.api),
+              ],
+            ),
     ),
     header: (_) => ListTile(
       title: Text(context.l10n.participants),
@@ -377,25 +395,39 @@ class _ThreadState extends State<_Thread> {
     ),
     footer: (submit) => Padding(
       padding: const EdgeInsets.all(12),
-      child: TextField(
-        controller: draft,
-        minLines: 1,
-        maxLines: 4,
-        decoration: InputDecoration(
-          hintText: context.l10n.messageSpace,
-          suffixIcon: IconButton(
-            icon: const Icon(Icons.send),
-            tooltip: context.l10n.send,
-            onPressed: () {
-              final content = draft.text.trim();
-              if (content.isEmpty) return;
-              submit(() async {
-                await client.sendMessage(id, content);
-                if (mounted && draft.text.trim() == content) draft.clear();
-              });
-            },
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          pendingFiles(enabled: !uploading),
+          TextField(
+            controller: draft,
+            minLines: 1,
+            maxLines: 4,
+            decoration: InputDecoration(
+              hintText: context.l10n.messageSpace,
+              prefixIcon: attachButton(
+                client.api,
+                widget.pick,
+                enabled: !uploading,
+              ),
+              suffixIcon: IconButton(
+                icon: const Icon(Icons.send),
+                tooltip: context.l10n.send,
+                onPressed: () {
+                  final content = draft.text.trim();
+                  if (content.isEmpty && files.isEmpty) return;
+                  submit(() async {
+                    final ids = await uploadFiles(client.api, spaceId: id);
+                    await client.sendMessage(id, content, attachmentIds: ids);
+                    if (!mounted) return;
+                    if (draft.text.trim() == content) draft.clear();
+                    setState(() => files = const []);
+                  });
+                },
+              ),
+            ),
           ),
-        ),
+        ],
       ),
     ),
   );

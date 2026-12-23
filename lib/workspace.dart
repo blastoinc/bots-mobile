@@ -4,6 +4,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'attachment_widgets.dart';
 import 'car_voice.dart';
 import 'composer.dart';
 import 'conversations.dart';
@@ -158,6 +159,9 @@ class _WorkspaceState extends State<Workspace> {
         }
       }
       update();
+      for (final thread in {null, if (id == current) parent}) {
+        unawaited(store.loadUsage(id, thread).then((_) => update()));
+      }
     } catch (e) {
       fail(e);
     }
@@ -525,6 +529,8 @@ class _WorkspaceState extends State<Workspace> {
                     context.messageText(m, widget.api == null),
                     style: TextStyle(color: colors.text),
                   ),
+                if (m.attachments.isNotEmpty)
+                  AttachmentChips(m.attachments, widget.api),
                 if (question != null && response != null) ...[
                   Text(context.l10n.sample(question.question)),
                   Text(
@@ -645,9 +651,25 @@ class _WorkspaceState extends State<Workspace> {
         ),
         if (store.thinking.contains(chat.id) || sending.contains(chat.id))
           const LinearProgressIndicator(),
-        Composer(widget.api, chat.group, (text, model, voice) async {
-          return send(chat, thread, text, model, voice);
-        }, key: ValueKey((chat.id, thread))),
+        if (store.usage[(chat.id, thread)] case final usage?)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: ContextIndicator(usage),
+          ),
+        Composer(
+          widget.api,
+          chat.group,
+          (text, model, voice, {attachmentIds = const []}) => send(
+            chat,
+            thread,
+            text,
+            model,
+            voice,
+            attachmentIds: attachmentIds,
+          ),
+          threadId: chat.id,
+          key: ValueKey((chat.id, thread)),
+        ),
       ],
     );
   }
@@ -657,8 +679,9 @@ class _WorkspaceState extends State<Workspace> {
     String? thread,
     String text,
     Model? model,
-    Model? voice,
-  ) async {
+    Model? voice, {
+    List<String> attachmentIds = const [],
+  }) async {
     if (!sending.add(chat.id)) return false;
     update();
     try {
@@ -669,6 +692,7 @@ class _WorkspaceState extends State<Workspace> {
         model,
         voice,
         vibeProjectId: widget.prefs.getString(vibe.linkKey(chat.id)),
+        attachmentIds: attachmentIds,
       );
       if (mounted) await refresh(chat.id);
       return true;
