@@ -5,19 +5,37 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:record/record.dart';
 
+import 'attachment_widgets.dart';
+import 'attachments.dart';
 import 'domain.dart';
 import 'localization.dart';
 
 class Composer extends StatefulWidget {
-  const Composer(this.api, this.group, this.send, {super.key});
+  const Composer(
+    this.api,
+    this.group,
+    this.send, {
+    super.key,
+    this.threadId,
+    this.pick = pickAttachments,
+  });
   final Api? api;
   final bool group;
-  final Future<bool> Function(String, Model?, Model?) send;
+  final String? threadId;
+  final PickAttachments pick;
+  final Future<bool> Function(
+    String,
+    Model?,
+    Model?, {
+    List<String> attachmentIds,
+  })
+  send;
   @override
   State<Composer> createState() => _ComposerState();
 }
 
-class _ComposerState extends State<Composer> {
+class _ComposerState extends State<Composer>
+    with AttachmentDraft<Composer> {
   final draft = TextEditingController();
   Model? model, voice;
   bool conversation = false, busy = false, recording = false;
@@ -34,15 +52,35 @@ class _ComposerState extends State<Composer> {
 
   Future<void> submit() async {
     final text = draft.text.trim();
-    if (text.isEmpty || busy || recording) return;
+    if ((text.isEmpty && files.isEmpty) || busy || recording) return;
     setState(() => busy = true);
-    final ok = await widget.send(
-      text,
-      model,
-      conversation ? voice ?? voices.first : null,
-    );
+    var ok = false;
+    try {
+      final ids = await uploadFiles(widget.api, threadId: widget.threadId);
+      ok = await widget.send(
+        text,
+        model,
+        conversation ? voice ?? voices.first : null,
+        attachmentIds: ids,
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(switch (e) {
+              AttachmentError() => context.attachmentError(e),
+              ApiException() => context.l10n.httpError(e.statusCode),
+              _ => context.l10n.unreachable,
+            }),
+          ),
+        );
+      }
+    }
     if (!mounted) return;
-    if (ok) draft.clear();
+    if (ok) {
+      draft.clear();
+      files = const [];
+    }
     setState(() => busy = false);
   }
 
@@ -157,8 +195,18 @@ class _ComposerState extends State<Composer> {
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        picker(false),
+        Row(
+          children: [
+            Expanded(child: picker(false)),
+            attachButton(
+              widget.api,
+              widget.pick,
+              enabled: !busy && !recording,
+            ),
+          ],
+        ),
         if (conversation) picker(true),
+        pendingFiles(enabled: !busy),
         TextField(
           controller: draft,
           enabled: !busy && !recording,

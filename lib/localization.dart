@@ -1,10 +1,15 @@
 import 'package:flutter/widgets.dart';
 
+import 'attachments.dart';
 import 'domain.dart';
 import 'l10n/app_localizations.dart';
 
 extension LocalizedContext on BuildContext {
   String messageText(Message message, bool preview) {
+    // A message may carry only files.
+    if (message.text.isEmpty) {
+      return message.attachments.map((a) => a.name).join(', ');
+    }
     if (!preview || message.sender == 'You') return message.text;
     if (message.id == 'hello') return l10n.welcome;
     final match = RegExp(
@@ -12,6 +17,22 @@ extension LocalizedContext on BuildContext {
       dotAll: true,
     ).firstMatch(message.text);
     return match == null ? message.text : l10n.received(match[1]!);
+  }
+
+  String attachmentError(AttachmentError e) {
+    final limit = '${e.limit}';
+    final text = switch (e.problem) {
+      AttachmentProblem.blocked => l10n.attachmentBlocked,
+      AttachmentProblem.unsupported => l10n.attachmentType,
+      AttachmentProblem.empty => l10n.attachmentEmpty,
+      AttachmentProblem.tooLarge => l10n.attachmentTooLarge(limit),
+      AttachmentProblem.tooMany => l10n.attachmentCount(limit),
+      AttachmentProblem.totalTooLarge => l10n.attachmentTotal(limit),
+      AttachmentProblem.unreadable => l10n.attachmentInvalid,
+      AttachmentProblem.rejected => e.message ?? l10n.attachmentInvalid,
+      AttachmentProblem.unavailable => l10n.attachmentUnavailable,
+    };
+    return e.name == null ? text : l10n.detailPair(e.name!, text);
   }
 
   AppLocalizations get l10n => AppLocalizations.of(this)!;
