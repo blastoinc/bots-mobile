@@ -4,6 +4,7 @@ import 'package:bots_mobile/conversations.dart';
 import 'package:bots_mobile/core/i18n/date_time_format.dart';
 import 'package:bots_mobile/domain.dart';
 import 'package:bots_mobile/l10n/app_localizations.dart';
+import 'package:bots_mobile/schedule_editor.dart';
 import 'package:bots_mobile/schedules.dart';
 import 'package:bots_mobile/schedules_page.dart';
 // ignore: deprecated_member_use
@@ -163,13 +164,17 @@ void main() {
     expect(calls, 3);
   });
 
-  test('chat adds the native timezone and preserves thread metadata', () async {
+  void mockDeviceTimezone() {
     const channel = MethodChannel('dev.blasto.bots_app/timezone');
     messenger.setMockMethodCallHandler(channel, (call) async {
       expect(call.method, 'identifier');
       return 'America/New_York';
     });
     addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+  }
+
+  test('chat adds the native timezone and preserves thread metadata', () async {
+    mockDeviceTimezone();
     final api = server((r) async {
       expect(r.url.path, '/api/threads/b/messages');
       expect(jsonDecode(r.body), {
@@ -203,6 +208,8 @@ void main() {
   });
 
   Future<void> showPage(WidgetTester t, Api api, [String lang = 'en']) async {
+    // Opening the editor awaits a platform reply that fake time can't deliver.
+    mockDeviceTimezone();
     t.view.devicePixelRatio = 1;
     t.view.physicalSize = const Size(390, 900);
     addTearDown(t.view.reset);
@@ -296,6 +303,8 @@ void main() {
       final save = es ? 'Guardar' : 'Save';
       final delete = es ? 'Eliminar' : 'Delete';
       await tap(t, es ? 'Nueva programación' : 'New schedule');
+      final editor = t.widget<ScheduleEditor>(find.byType(ScheduleEditor));
+      expect(editor.deviceZone, 'America/New_York');
       await tap(t, save);
       expect(find.text(es ? 'Obligatorio' : 'Required'), findsOneWidget);
       expect(writes, isEmpty);
