@@ -295,7 +295,9 @@ class _SchedulesPageState extends State<SchedulesPage> {
       else if (schedules == null)
         TextButton(onPressed: load, child: Text(strings.loadFailed))
       else ...[
-        if (busy) const LinearProgressIndicator(),
+        // Keep actions locked while a dialog is open, without animating behind it.
+        if (busy && ModalRoute.isCurrentOf(context) == true)
+          const LinearProgressIndicator(),
         FilledButton.icon(
           onPressed: busy || !hasBots ? null : () => change(edit),
           icon: const Icon(Icons.add),
