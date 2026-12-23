@@ -73,7 +73,8 @@
     "auth": {
       "mechanisms": [
         "bearer",
-        "session"
+        "session",
+        "core_oidc_pkce"
       ],
       "rbac_scopes": [
         "workspace",
@@ -85,7 +86,8 @@
         "passkey"
       ],
       "invariants": [
-        "Authenticate all workspace API calls through the signed-in Blasto Bots Worker"
+        "Authenticate all workspace API calls through the signed-in Blasto Bots Worker",
+        "Contact Blasto Core only to sign in, renew tokens and sign out"
       ]
     },
     "vcs_providers": [
@@ -102,6 +104,11 @@
     }
   },
   "invariants": [
+    {
+      "id": "core-shared-sign-in",
+      "rule": "Follow spec/core-sso.blasto.json. Use the system browser, Authorization Code with PKCE S256 and a matching state and nonce. Signing out ends the Core session in every Blasto app. Password and token sign-in keep working for every server.",
+      "severity": "must"
+    },
     {
       "id": "attachment-policy-mirror",
       "rule": "lib/attachments.dart mirrors ATTACHMENT_POLICY in blastoinc/bots, and GET /api/attachments/policy takes precedence at runtime. Allow at most 10 files and 50 MB per message and reject empty files. Per file: images 10 MB, PDF 25 MB, documents and spreadsheets 15 MB, text and source 5 MB, audio, video and archives 25 MB. Block programs, scripts, active markup, macro files, shortcuts and disk images. Client checks are early feedback only. The server decides. Keep conversations and Shared Spaces in sync with blastoinc/bots and blastoinc/bots-desktop.",
@@ -160,6 +167,20 @@
   ],
   "provides": [],
   "consumes": [
+    {
+      "service": "core",
+      "interface": "core.sso.v1",
+      "api_version": "v1",
+      "required_capabilities": [],
+      "required_endpoints": [
+        {"method": "GET", "path": "/.well-known/openid-configuration"},
+        {"method": "GET", "path": "/authorize"},
+        {"method": "POST", "path": "/token"},
+        {"method": "GET", "path": "/logout"},
+        {"method": "POST", "path": "/logout"}
+      ],
+      "fallback_behavior": "Used only when the Blasto Bots server reports sso_enabled. Otherwise hide Core sign-in and use password or token sign-in."
+    },
     {
       "service": "bots",
       "interface": "bots.schedules.v1",

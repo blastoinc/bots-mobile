@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 
 import 'attachments.dart';
 import 'core/i18n/languages.dart';
+import 'core_sso.dart';
 
 part 'model_catalog.dart';
 part 'planning_models.dart';
@@ -60,9 +61,18 @@ class ApiException extends FormatException {
 
 class Api {
   Api(this.url, [this.session = '', this.client]);
+
+  /// Restores the saved session of any sign-in method.
+  factory Api.restore(String url, String saved, [http.Client? client]) {
+    final core = CoreSession.read(saved, client);
+    return Api(url, core == null ? saved : '', client)..core = core;
+  }
   final http.Client? client;
   final String url;
   String session;
+
+  /// Set for shared Blasto Core sign-in only.
+  CoreSession? core;
   String Function()? language;
   void Function(Json)? onState;
   String? _languageEndpoint;
@@ -160,6 +170,8 @@ class Api {
     http.BaseRequest req, [
     Duration timeout = const Duration(seconds: 20),
   ]) async {
+    final core = this.core;
+    if (core != null) session = await core.authorization();
     req
       ..followRedirects = false
       ..headers['X-API-Version'] = apiVersion;
@@ -175,6 +187,9 @@ class Api {
     final res = await (client?.send(req) ?? req.send())
         .then(http.Response.fromStream)
         .timeout(timeout);
+    if (res.statusCode == 401 && !req.url.path.endsWith('/api/logout')) {
+      await core?.check();
+    }
     if (res.statusCode >= 300) {
       throw ApiException(res.statusCode, _errorMessage(res));
     }

@@ -3,11 +3,13 @@ import 'dart:async';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'attachment_widgets.dart';
 import 'car_voice.dart';
 import 'composer.dart';
 import 'conversations.dart';
+import 'core_sso.dart';
 import 'domain.dart';
 import 'editor.dart';
 import 'help_screen.dart';
@@ -238,6 +240,18 @@ class _WorkspaceState extends State<Workspace> {
     }
   }
 
+  /// Opens Core's sign-out page when the app could not confirm the sign-out.
+  Future<void> finishSignOut(CoreSession core) async {
+    if (mounted) fail(context.l10n.coreSignOutPending);
+    final url = core.logoutUrl;
+    if (url == null) return;
+    try {
+      await launchUrl(url, mode: LaunchMode.externalApplication);
+    } catch (_) {
+      // The message above says how to finish.
+    }
+  }
+
   Future<void> leave(bool logout) async {
     setState(() => leaving = true);
     try {
@@ -249,13 +263,17 @@ class _WorkspaceState extends State<Workspace> {
         }
       }
       if (widget.api != null) {
+        final core = widget.api!.core;
         if (logout) {
           try {
             await widget.api!.call('logout', data: {});
           } catch (e) {
-            fail(e);
+            // Core sign-out below also ends the server's session.
+            if (core == null) fail(e);
           }
+          if (core != null && !await core.signOut()) await finishSignOut(core);
         }
+        core?.close();
         await storage.delete(key: widget.api!.url);
       }
       if (!mounted) return;
@@ -488,7 +506,11 @@ class _WorkspaceState extends State<Workspace> {
       if (widget.api != null)
         OutlinedButton(
           onPressed: leaving || push?.busy == true ? null : () => leave(true),
-          child: Text(context.l10n.signOut),
+          child: Text(
+            widget.api!.core == null
+                ? context.l10n.signOut
+                : context.l10n.coreSignOut,
+          ),
         ),
     ],
   );

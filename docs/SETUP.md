@@ -14,7 +14,7 @@ Blasto Bots (bots.blasto.dev)
     └── Cloudflare Email Sending       transactional delivery
 ```
 
-The app talks to one Blasto Bots Worker. The Worker handles the server integrations. Flutter uses a bearer token or session cookie and saves the signed-in session in secure storage. Keep provider keys, database credentials and service tokens on the servers. Email and device push are separate settings.
+The app talks to one Blasto Bots Worker. The Worker handles the server integrations. Flutter uses a bearer token or session cookie and saves the signed-in session in secure storage. With shared sign-in it also contacts Blasto Core to sign in, renew tokens and sign out. Keep provider keys, database credentials and service tokens on the servers. Email and device push are separate settings.
 
 ## Deploy and pair the services
 
@@ -29,11 +29,29 @@ For administrators using the Blasto Inc services, confirm which hosts your organ
 ## Connect the app
 
 1. Open **Guided setup** for a six-step checklist. Close it, enter `https://bots.blasto.dev` as **Server URL** and choose **Test connection**. The app adds `/api` itself.
-2. Sign in with your username and password or choose **Use API token**. Complete any authenticator challenge. Confirm that the workspace shows the expected conversations.
+2. Sign in with your username and password or choose **Use API token**. Complete any authenticator challenge. If the server uses Blasto Core, you can choose **Sign in with Blasto Core** instead and finish in the browser. Confirm that the workspace shows the expected conversations.
 3. Open **Settings → Guided setup** and choose **Refresh** after changes. Complete steps are ready, pending steps need attention, and optional steps can be skipped. **Dismiss walkthrough** saves the collapsed state. Return here and choose **Reopen walkthrough** to restore it.
 4. Choose **Verify email**, request a message for your account address, then enter the verification token and select **Confirm email**. This panel is also available after testing the server before sign-in.
 5. Open **Email notification preferences**, change the categories offered by the server and select **Save preferences**. Security alerts and password resets stay enabled. Refresh to check the saved values.
 6. Optionally select a Blasto Vibe project in a conversation. Use **Sync context** and check the linked project before sending tasks with **Create in Vibe**.
+
+## Shared Blasto Core sign-in
+
+One Blasto Core sign-in works across the Blasto apps. The app offers it when the Bots server reports `sso_enabled: true` with `sso_login_url: "/api/auth/sso/login"` at `/api/auth/status` or `/api/auth/session`. Other servers keep password and token sign-in.
+
+In Blasto Core, register this public client before you use it. Without it, Core shows an error page in the browser.
+
+```json
+{
+  "client_id": "bots-mobile",
+  "app": "bots",
+  "name": "Blasto Bots mobile",
+  "public": true,
+  "redirect_uris": ["blasto-bots://auth/callback"]
+}
+```
+
+**Settings → Sign out of all Blasto apps** ends the Core session everywhere. If you sign out in another app, this app returns to sign-in after its next request to the server. **Switch server** removes the session from this device only.
 
 ## Configure and check Cloudflare Email Sending
 

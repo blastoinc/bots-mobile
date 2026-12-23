@@ -1,12 +1,14 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'core/i18n/date_time_format.dart';
 import 'core/i18n/languages.dart';
 import 'core/i18n/locale_controller.dart';
+import 'core_sso.dart';
 import 'credentials_sheet.dart';
 import 'domain.dart';
 import 'l10n/app_localizations.dart';
@@ -24,7 +26,7 @@ Future<void> main() async {
   if (url != null && prefs.getBool('preview') != true) {
     try {
       final session = await storage.read(key: url);
-      if (session != null) api = Api(url, session);
+      if (session != null) api = Api.restore(url, session);
     } on PlatformException catch (_) {}
   }
   runApp(Bots(prefs, initial: api));
@@ -85,19 +87,41 @@ class _BotsState extends State<Bots> {
       preview = prefs.getBool('preview') ?? false;
   late Api? api = widget.initial;
   late final locales = LocaleController(prefs, api);
+  final callbacks = CoreCallbacks();
+  final navigator = GlobalKey<NavigatorState>();
+  bool coreEnded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    watch(api);
+  }
+
+  /// Returns to sign-in when the Core session ends in another Blasto app.
+  void watch(Api? next) {
+    next?.core?.onEnded = () {
+      if (!mounted || api != next) return;
+      navigator.currentState?.popUntil((route) => route.isFirst);
+      connect(null, false);
+      setState(() => coreEnded = true);
+    };
+  }
 
   @override
   void dispose() {
+    callbacks.dispose();
     locales.dispose();
     super.dispose();
   }
 
   void connect(Api? next, bool demo) {
     locales.connect(next);
+    watch(next);
     prefs.setBool('preview', demo);
     setState(() {
       preview = demo;
       api = next;
+      coreEnded = false;
     });
   }
 
@@ -105,6 +129,7 @@ class _BotsState extends State<Bots> {
   Widget build(BuildContext context) => ValueListenableBuilder<Locale?>(
     valueListenable: locales,
     builder: (_, locale, _) => MaterialApp(
+      navigatorKey: navigator,
       locale: locale,
       localeListResolutionCallback: (devices, _) =>
           Locale(deviceLanguage((devices ?? []).map((l) => l.languageCode))),
@@ -125,16 +150,38 @@ class _BotsState extends State<Bots> {
               key: ValueKey(api),
               serverSettings: ServerSettings(api, locales: locales),
             )
-          : Setup(prefs, connect, locales: locales),
+          : Setup(
+              prefs,
+              connect,
+              locales: locales,
+              callbacks: callbacks,
+              coreEnded: coreEnded,
+            ),
     ),
   );
 }
 
 enum _SetupError { tokenRequired, browserFailed }
 
+Future<bool> openBrowser(Uri url) =>
+    launchUrl(url, mode: LaunchMode.externalApplication);
+
 class Setup extends StatefulWidget {
-  const Setup(this.prefs, this.connect, {this.locales, super.key});
+  const Setup(
+    this.prefs,
+    this.connect, {
+    this.locales,
+    this.callbacks,
+    this.coreEnded = false,
+    this.client,
+    this.open = openBrowser,
+    super.key,
+  });
   final LocaleController? locales;
+  final CoreCallbacks? callbacks;
+  final bool coreEnded;
+  final http.Client? client;
+  final Future<bool> Function(Uri url) open;
   final SharedPreferences prefs;
   final Connect connect;
   @override
@@ -150,10 +197,19 @@ class _SetupState extends State<Setup> {
   late final servers = widget.prefs.getStringList('servers') ?? [];
   Api? api;
   String? status, challenge;
-  bool busy = false, bearer = false, ok = false;
+  bool busy = false, bearer = false, ok = false, core = false;
   List<String> methods = [];
   @override
+  void initState() {
+    super.initState();
+    widget.callbacks?.addListener(finishCore);
+    // The link may have started the app.
+    WidgetsBinding.instance.addPostFrameCallback((_) => finishCore());
+  }
+
+  @override
   void dispose() {
+    widget.callbacks?.removeListener(finishCore);
     for (final c in [url, user, password, token, code]) {
       c.dispose();
     }
@@ -175,6 +231,9 @@ class _SetupState extends State<Setup> {
         InvalidServerUrl() => context.l10n.invalidUrl,
         _SetupError.tokenRequired => context.l10n.tokenRequired,
         _SetupError.browserFailed => context.l10n.browserFailed,
+        CoreSsoException(reason: CoreFailure.denied) =>
+          context.l10n.coreSignInDenied,
+        CoreSsoException() => context.l10n.coreSignInFailed,
         _ => context.l10n.connectionFailed,
       };
     } finally {
@@ -182,11 +241,16 @@ class _SetupState extends State<Setup> {
     }
   }
 
-  Future<void> check() async {
-    final server = normalize(url.text);
-    final client = Api(server);
+  Api connection(String server) {
+    final client = Api(server, '', widget.client);
     final controller = widget.locales;
     if (controller != null) client.language = () => controller.language;
+    return client;
+  }
+
+  Future<void> check() async {
+    final server = normalize(url.text);
+    final client = connection(server);
     try {
       await client.call('state');
       if (!mounted) return;
@@ -200,10 +264,36 @@ class _SetupState extends State<Setup> {
     }
     if (!servers.contains(server)) servers.add(server);
     await widget.prefs.setStringList('servers', servers);
+    core = await coreEnabled(server, widget.client);
     if (!mounted) return;
     url.text = server;
     api = client;
     ok = true;
+  }
+
+  Future<void> startCore() async {
+    final attempt = await CoreSignIn.start(api!.url, widget.client);
+    if (!await widget.open(attempt.authorizationUrl)) {
+      throw _SetupError.browserFailed;
+    }
+    if (!mounted) return;
+    status = context.l10n.coreContinue;
+    ok = true;
+  }
+
+  Future<void> finishCore() async {
+    final callback = widget.callbacks?.take();
+    if (callback == null || !mounted) return;
+    await run(() async {
+      final attempt = await CoreSignIn.pending();
+      if (attempt == null) return;
+      final session = await attempt.finish(callback, widget.client);
+      final a = connection(attempt.server)..core = session;
+      await a.call('state');
+      await session.save();
+      await widget.prefs.setString('url', a.url);
+      if (mounted) widget.connect(a, false);
+    });
   }
 
   Future<void> login() async {
@@ -241,10 +331,7 @@ class _SetupState extends State<Setup> {
       );
   Widget hook(String label, String path) => OutlinedButton(
     onPressed: () => run(() async {
-      if (!await launchUrl(
-        Uri.parse('${api!.url}$path'),
-        mode: LaunchMode.externalApplication,
-      )) {
+      if (!await widget.open(Uri.parse('${api!.url}$path'))) {
         throw _SetupError.browserFailed;
       }
       bearer = true;
@@ -299,6 +386,11 @@ class _SetupState extends State<Setup> {
                         letterSpacing: -1,
                       ),
                     ),
+                    if (widget.coreEnded && status == null)
+                      Text(
+                        context.l10n.coreEnded,
+                        style: TextStyle(color: colors.error),
+                      ),
                     if (api == null) ...[
                       Text(context.l10n.enterUrl),
                       TextField(
@@ -341,6 +433,15 @@ class _SetupState extends State<Setup> {
                         }),
                         child: Text(context.l10n.changeServer(api!.url)),
                       ),
+                      if (core && challenge == null) ...[
+                        FilledButton.icon(
+                          onPressed: () => run(startCore),
+                          icon: const Icon(Icons.login),
+                          label: Text(context.l10n.coreSignIn),
+                        ),
+                        Text(context.l10n.coreSignInHint),
+                        const Divider(),
+                      ],
                       if (challenge != null) ...[
                         if (methods.contains('totp'))
                           TextField(
