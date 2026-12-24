@@ -27,6 +27,13 @@
 	<string>$(FLUTTER_BUILD_NAME)</string>
 	<key>CFBundleSignature</key>
 	<string>????</string>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>blasto-command-center</string>
+		<string>blasto-vibe</string>
+		<string>blasto-pulse</string>
+		<string>blasto-bots</string>
+	</array>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

@@ -75,6 +75,9 @@ class Api {
   CoreSession? core;
   String Function()? language;
   void Function(Json)? onState;
+  VoidCallback? onSuspended;
+  VoidCallback? onSessionEnd;
+  ValueChanged<int>? onSwitcherRevision;
   String? _languageEndpoint;
   AttachmentPolicy? _attachmentPolicy;
 
@@ -191,17 +194,32 @@ class Api {
       await core?.check();
     }
     if (res.statusCode >= 300) {
-      throw ApiException(res.statusCode, _errorMessage(res));
+      final error = _errorBody(res);
+      if (res.statusCode == 402 &&
+          (error?['code'] == 'LICENSE_SUSPENDED' ||
+              error?['error'] == 'suspended_unpaid')) {
+        onSuspended?.call();
+      }
+      final detail = error?['error'];
+      final message = detail is Json ? detail['message'] : detail;
+      throw ApiException(
+        res.statusCode,
+        message is String && message.isNotEmpty ? message : null,
+      );
+    }
+    final revision = int.tryParse(
+      res.headers['x-blasto-switcher-revision'] ?? '',
+    );
+    if (revision != null && req.url.path.endsWith('/api/state/unread')) {
+      onSwitcherRevision?.call(revision);
     }
     return res;
   }
 
-  static String? _errorMessage(http.Response res) {
+  static Json? _errorBody(http.Response res) {
     try {
       final body = jsonDecode(utf8.decode(res.bodyBytes));
-      final error = body is Json ? body['error'] : null;
-      final message = error is Json ? error['message'] : error;
-      return message is String && message.isNotEmpty ? message : null;
+      return body is Json ? body : null;
     } on FormatException {
       return null;
     }
