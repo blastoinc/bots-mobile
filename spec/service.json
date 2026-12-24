@@ -156,7 +156,7 @@
     },
     {
       "id": "guided-setup-and-email-preferences",
-      "rule": "The app offers guided setup walkthroughs and lets users manage their own email preferences.",
+      "rule": "The app offers guided setup walkthroughs and lets users manage their own email preferences. After a successful sign-in or restored session, POST {\"client\":\"bots-mobile\"} once to /api/setup/walkthrough/progress so Core can mark Mobile app pairing complete. A 404 or network error never blocks pairing or login.",
       "severity": "must"
     },
     {
@@ -454,7 +454,15 @@
           "path": "/api/email/preferences"
         }
       ],
-      "fallback_behavior": "Collaboration features are hidden when unavailable; bot scope is never widened by default."
+      "optional_endpoints": [
+        {"method": "GET", "path": "/api/setup/walkthrough"},
+        {
+          "method": "POST",
+          "path": "/api/setup/walkthrough/progress",
+          "request": ["dismissed", "client"]
+        }
+      ],
+      "fallback_behavior": "Collaboration features are hidden when unavailable; bot scope is never widened by default. Keep the local setup checklist when walkthrough routes are missing. Pairing acknowledgment failures never block login."
     }
   ]
 }

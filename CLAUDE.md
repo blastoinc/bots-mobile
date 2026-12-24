@@ -18,6 +18,10 @@ tests aligned with spec/service.json and docs/CAR_VOICE.md.
 
 Read `spec/service.json` before making any change.
 
+## Guided setup
+
+Follow [`spec/setup.blastospec`](spec/setup.blastospec). After a successful sign-in, acknowledge mobile pairing once with `{"client":"bots-mobile"}`. Never let that call block login.
+
 ## Mobile help
 
 Keep the six frozen guides in both ARB catalogs aligned with the app release
