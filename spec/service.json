@@ -168,6 +168,11 @@
       "id": "blasto-branding",
       "rule": "User-facing surfaces use consistent Blasto Bots and Blasto branding only.",
       "severity": "must"
+    },
+    {
+      "id": "theme-preference",
+      "rule": "Follow spec/theme.blastospec. Light mode is 06 Iridescent Horizon and dark mode is 03 Dusk Atelier. theme_preference is system (default), light or dark, persisted locally and synced through Bots GET and PUT /api/profile/theme when Core profile sync is available.",
+      "severity": "must"
     }
   ],
   "provides": [],
@@ -471,6 +476,18 @@
         }
       ],
       "fallback_behavior": "Collaboration features are hidden when unavailable; bot scope is never widened by default. Keep the local setup checklist when walkthrough routes are missing. Pairing acknowledgment failures never block login."
+    },
+    {
+      "service": "bots",
+      "interface": "bots.theme.v1",
+      "api_version": "v1",
+      "required_capabilities": [],
+      "required_endpoints": [],
+      "optional_endpoints": [
+        {"method": "GET", "path": "/api/profile/theme", "response": ["theme_preference", "synced"]},
+        {"method": "PUT", "path": "/api/profile/theme", "request": ["theme_preference"], "response": ["theme_preference", "synced"]}
+      ],
+      "fallback_behavior": "Keep theme_preference on the device when the route is missing, Core is unreachable or synced is false. Ignore unknown values and default missing theme_preference to system."
     }
   ]
 }

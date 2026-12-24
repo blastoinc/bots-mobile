@@ -22,6 +22,14 @@ Read `spec/service.json` before making any change.
 
 Follow [`spec/setup.blastospec`](spec/setup.blastospec). After a successful sign-in, acknowledge mobile pairing once with `{"client":"bots-mobile"}`. Never let that call block login.
 
+## Theme
+
+Follow [`spec/theme.blastospec`](spec/theme.blastospec). Light mode is 06
+Iridescent Horizon and dark mode is 03 Dusk Atelier. Support `theme_preference`
+as `system` (default), `light` or `dark`, persist it locally, and sync it
+through Bots `/api/profile/theme` when Core profile sync exists. Cover both
+languages in `test/theme_test.dart`.
+
 ## Mobile help
 
 Keep the six frozen guides in both ARB catalogs aligned with the app release

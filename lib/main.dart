@@ -18,7 +18,10 @@ import 'localization.dart';
 import 'remote_control.dart';
 import 'setup_email.dart';
 import 'setup_email_panel.dart';
+import 'theme.dart';
 import 'workspace.dart';
+
+export 'theme.dart' show theme, blastoTheme, ThemeController;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -35,47 +38,6 @@ Future<void> main() async {
   runApp(Bots(prefs, initial: api));
 }
 
-ThemeData theme(bool dark) {
-  Color c(int light, int night) => Color(0xff000000 | (dark ? night : light));
-  final bg = c(0xf7f6f2, 0x1f1e1d),
-      card = c(0xfffefa, 0x282725),
-      ink = c(0x302d29, 0xeeeae3),
-      line = c(0xdedbd4, 0x45413d);
-  final colors =
-      ColorScheme.fromSeed(
-        seedColor: c(0xad4828, 0xf29a75),
-        brightness: dark ? Brightness.dark : Brightness.light,
-      ).copyWith(
-        surface: card,
-        onSurface: ink,
-        onSurfaceVariant: c(0x716e68, 0xb2aba1),
-        primary: c(0xad4828, 0xf29a75),
-        secondary: c(0x315d99, 0xa0cafa),
-        tertiary: c(0x10734f, 0x70dbab),
-        error: c(0xbc3438, 0xff9393),
-        outline: line,
-        outlineVariant: line,
-      );
-  return ThemeData(
-    colorScheme: colors,
-    scaffoldBackgroundColor: bg,
-    dividerColor: line,
-    drawerTheme: DrawerThemeData(backgroundColor: card),
-    inputDecorationTheme: InputDecorationTheme(
-      filled: true,
-      fillColor: card,
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-    ),
-    filledButtonTheme: FilledButtonThemeData(
-      style: FilledButton.styleFrom(
-        backgroundColor: colors.primary,
-        foregroundColor: dark ? bg : card,
-        minimumSize: const Size(48, 48),
-      ),
-    ),
-  );
-}
-
 class Bots extends StatefulWidget {
   const Bots(this.prefs, {this.initial, super.key});
   final SharedPreferences prefs;
@@ -86,10 +48,10 @@ class Bots extends StatefulWidget {
 
 class _BotsState extends State<Bots> {
   SharedPreferences get prefs => widget.prefs;
-  late bool dark = prefs.getBool('dark') ?? false,
-      preview = prefs.getBool('preview') ?? false;
+  late bool preview = prefs.getBool('preview') ?? false;
   late Api? api = widget.initial;
   late final locales = LocaleController(prefs, api);
+  late final themes = ThemeController(prefs);
   final callbacks = CoreCallbacks();
   final navigator = GlobalKey<NavigatorState>();
   bool coreEnded = false;
@@ -98,6 +60,7 @@ class _BotsState extends State<Bots> {
   void initState() {
     super.initState();
     watch(api);
+    themes.connect(api);
     if (api != null) unawaited(api!.acknowledgeMobilePairing());
   }
 
@@ -115,12 +78,14 @@ class _BotsState extends State<Bots> {
   void dispose() {
     callbacks.dispose();
     locales.dispose();
+    themes.dispose();
     super.dispose();
   }
 
   void connect(Api? next, bool demo) {
     api?.onSessionEnd?.call();
     locales.connect(next);
+    themes.connect(next);
     watch(next);
     if (next != null && !demo) unawaited(next.acknowledgeMobilePairing());
     prefs.setBool('preview', demo);
@@ -132,37 +97,39 @@ class _BotsState extends State<Bots> {
   }
 
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder<Locale?>(
-    valueListenable: locales,
-    builder: (_, locale, _) => MaterialApp(
-      navigatorKey: navigator,
-      locale: locale,
-      localeListResolutionCallback: (devices, _) =>
-          Locale(deviceLanguage((devices ?? []).map((l) => l.languageCode))),
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      onGenerateTitle: (context) => context.l10n.appTitle,
-      debugShowCheckedModeBanner: false,
-      theme: theme(dark),
-      home: preview || api != null
-          ? Workspace(
-              prefs,
-              api,
-              connect,
-              () {
-                setState(() => dark = !dark);
-                prefs.setBool('dark', dark);
-              },
-              key: ValueKey(api),
-              serverSettings: ServerSettings(api, locales: locales),
-            )
-          : Setup(
-              prefs,
-              connect,
-              locales: locales,
-              callbacks: callbacks,
-              coreEnded: coreEnded,
-            ),
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: themes,
+    builder: (_, _) => ValueListenableBuilder<Locale?>(
+      valueListenable: locales,
+      builder: (_, locale, _) => MaterialApp(
+        navigatorKey: navigator,
+        locale: locale,
+        localeListResolutionCallback: (devices, _) =>
+            Locale(deviceLanguage((devices ?? []).map((l) => l.languageCode))),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        onGenerateTitle: (context) => context.l10n.appTitle,
+        debugShowCheckedModeBanner: false,
+        theme: blastoTheme(false),
+        darkTheme: blastoTheme(true),
+        themeMode: themes.mode,
+        home: preview || api != null
+            ? Workspace(
+                prefs,
+                api,
+                connect,
+                themes: themes,
+                key: ValueKey(api),
+                serverSettings: ServerSettings(api, locales: locales),
+              )
+            : Setup(
+                prefs,
+                connect,
+                locales: locales,
+                callbacks: callbacks,
+                coreEnded: coreEnded,
+              ),
+      ),
     ),
   );
 }

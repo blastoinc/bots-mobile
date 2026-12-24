@@ -24,6 +24,7 @@ import 'shared_panel.dart';
 import 'shared_spaces.dart';
 import 'switcher_bar.dart';
 import 'system_context.dart';
+import 'theme.dart';
 import 'vcs.dart';
 import 'vcs_panel.dart';
 import 'vibe_sync.dart';
@@ -34,16 +35,16 @@ class Workspace extends StatefulWidget {
   const Workspace(
     this.prefs,
     this.api,
-    this.connect,
-    this.toggleTheme, {
+    this.connect, {
     super.key,
     this.device,
     this.serverSettings,
+    this.themes,
   });
   final SharedPreferences prefs;
   final Api? api;
   final Connect connect;
-  final VoidCallback toggleTheme;
+  final ThemeController? themes;
   final Widget? serverSettings;
   final PushDevice? device;
   @override
@@ -411,19 +412,21 @@ class _WorkspaceState extends State<Workspace> {
             ListTile(
               leading: const Icon(Icons.event_repeat),
               title: Text(context.l10n.schedules),
-              onTap: loading || leaving || loadFailed ? null : () {
-                scaffold.currentState?.closeDrawer();
-                Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => SchedulesPage(
-                      ScheduleClient(api),
-                      store.chats
-                          .where((chat) => chat.group || store.owns(chat))
-                          .toList(),
-                    ),
-                  ),
-                );
-              },
+              onTap: loading || leaving || loadFailed
+                  ? null
+                  : () {
+                      scaffold.currentState?.closeDrawer();
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => SchedulesPage(
+                            ScheduleClient(api),
+                            store.chats
+                                .where((chat) => chat.group || store.owns(chat))
+                                .toList(),
+                          ),
+                        ),
+                      );
+                    },
             ),
           section(context.l10n.pinned, store.chats.where((c) => c.pin)),
           section(context.l10n.bots, store.bots, group: false),
@@ -441,12 +444,16 @@ class _WorkspaceState extends State<Workspace> {
           ListTile(
             leading: const Icon(Icons.help_outline),
             title: Text(context.l10n.helpTitle),
-            onTap: leaving ? null : () {
-              scaffold.currentState?.closeDrawer();
-              Navigator.of(context).push(
-                MaterialPageRoute<void>(builder: (_) => HelpScreen(widget.api)),
-              );
-            },
+            onTap: leaving
+                ? null
+                : () {
+                    scaffold.currentState?.closeDrawer();
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => HelpScreen(widget.api),
+                      ),
+                    );
+                  },
           ),
           ListTile(
             leading: const Icon(Icons.settings_outlined),
@@ -476,11 +483,50 @@ class _WorkspaceState extends State<Workspace> {
         onPressed: leaving || push?.busy == true ? null : () => leave(false),
         child: Text(context.l10n.switchServer),
       ),
-      SwitchListTile(
-        title: Text(context.l10n.darkTheme),
-        value: Theme.of(context).brightness == Brightness.dark,
-        onChanged: (_) => widget.toggleTheme(),
-      ),
+      if (widget.themes case final themes?)
+        ListenableBuilder(
+          listenable: themes,
+          builder: (context, _) => Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(context.l10n.theme),
+                  subtitle: DropdownButton<String>(
+                    isExpanded: true,
+                    value: themes.preference,
+                    items: [
+                      DropdownMenuItem(
+                        value: 'system',
+                        child: Text(context.l10n.themeSystem),
+                      ),
+                      DropdownMenuItem(
+                        value: 'light',
+                        child: Text(context.l10n.themeLight),
+                      ),
+                      DropdownMenuItem(
+                        value: 'dark',
+                        child: Text(context.l10n.themeDark),
+                      ),
+                    ],
+                    onChanged: (value) {
+                      if (value != null) themes.select(value);
+                    },
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  themes.synced
+                      ? context.l10n.themeHint
+                      : context.l10n.themeLocalOnly,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ),
+        ),
       SwitchListTile(
         title: Text(context.l10n.pushNotifications),
         subtitle: Text(
@@ -562,7 +608,7 @@ class _WorkspaceState extends State<Workspace> {
         elevation: 0,
         color: colors.bg,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(radiusCard),
           side: BorderSide(color: colors.border),
         ),
         clipBehavior: Clip.antiAlias,
@@ -996,10 +1042,12 @@ class CarVoiceModeScreen extends StatelessWidget {
               label: Text(strings.carSpeak),
             ),
             if (voice.reply.isNotEmpty)
-              Card(child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Text(voice.reply),
-              )),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Text(voice.reply),
+                ),
+              ),
             for (final item in voice.labels.entries)
               ListTile(
                 title: Text(item.value),

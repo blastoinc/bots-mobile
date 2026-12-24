@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import 'app_switcher.dart';
 import 'localization.dart';
+import 'theme.dart';
 
 class _BrandIcon extends StatelessWidget {
   const _BrandIcon(this.id);
@@ -14,7 +15,7 @@ class _BrandIcon extends StatelessWidget {
     decoration: BoxDecoration(
       borderRadius: BorderRadius.circular(5.25),
       border: Theme.of(context).brightness == Brightness.dark
-          ? Border.all(color: const Color.fromRGBO(169, 167, 157, 0.70))
+          ? Border.all(color: BlastoPalette.night.muted.withValues(alpha: 0.70))
           : null,
     ),
     child: Image.asset(
@@ -35,18 +36,16 @@ class SwitcherBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final ink = Color(dark ? 0xfff7f6f2 : 0xff1f1e1d);
-    final muted = Color(dark ? 0xffa9a79d : 0xff5b5c53);
+    final palette = BlastoPalette.of(context);
     return AppBar(
       automaticallyImplyLeading: false,
       centerTitle: false,
       titleSpacing: 4,
       toolbarHeight: 56,
       scrolledUnderElevation: 0,
-      shape: Border(bottom: BorderSide(
-        color: Color(dark ? 0xff3a3936 : 0xffd9d9cf),
-      )),
+      backgroundColor: palette.surface,
+      foregroundColor: palette.ink,
+      shape: Border(bottom: BorderSide(color: palette.line)),
       title: ListenableBuilder(
         listenable: controller,
         builder: (context, _) {
@@ -56,18 +55,21 @@ class SwitcherBar extends StatelessWidget implements PreferredSizeWidget {
             spacing: 8,
             children: [
               const _BrandIcon('bots'),
-              Flexible(child: Text(
-                context.l10n.appTitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: ink,
-                  fontFamily: 'Inter',
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
+              Flexible(
+                child: Text(
+                  context.l10n.appTitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: palette.ink,
+                    fontFamily: 'Inter',
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
-              )),
-              if (enabled) Icon(Icons.expand_more, size: 16, color: muted),
+              ),
+              if (enabled)
+                Icon(Icons.expand_more, size: 16, color: palette.muted),
             ],
           );
           const inset = EdgeInsets.only(left: 8, right: 12);
@@ -96,7 +98,7 @@ class SwitcherBar extends StatelessWidget implements PreferredSizeWidget {
   ) {
     final colors = Theme.of(context).colorScheme;
     return TextButton.styleFrom(
-      minimumSize: Size(48, height),
+      minimumSize: Size(touchTarget, height),
       visualDensity: VisualDensity.standard,
       padding: padding,
       shape: shape,
@@ -108,10 +110,11 @@ class SwitcherBar extends StatelessWidget implements PreferredSizeWidget {
         }
         return null;
       }),
-      side: WidgetStateProperty.resolveWith((states) =>
-          states.contains(WidgetState.focused)
-              ? BorderSide(width: 2, color: colors.primary)
-              : BorderSide.none),
+      side: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.focused)
+            ? BorderSide(width: 2, color: colors.primary)
+            : BorderSide.none,
+      ),
     );
   }
 
@@ -119,18 +122,18 @@ class SwitcherBar extends StatelessWidget implements PreferredSizeWidget {
     if (controller.apps.length <= 1) {
       return;
     }
-    final dark = Theme.of(context).brightness == Brightness.dark;
+    final palette = BlastoPalette.of(context);
     final target = await showModalBottomSheet<SwitcherApp>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
       showDragHandle: false,
       barrierLabel: context.l10n.switcher_close,
-      barrierColor: Color(dark ? 0x8f000000 : 0x661f1e1d),
-      backgroundColor: Theme.of(context).colorScheme.surface,
+      barrierColor: palette.ink.withValues(alpha: palette.dark ? 0.56 : 0.40),
+      backgroundColor: palette.raised,
       constraints: const BoxConstraints(maxWidth: 480),
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(radiusSheet)),
       ),
       sheetAnimationStyle: MediaQuery.disableAnimationsOf(context)
           ? AnimationStyle.noAnimation
@@ -140,7 +143,8 @@ class SwitcherBar extends StatelessWidget implements PreferredSizeWidget {
         builder: (context, _) {
           if (controller.apps.length <= 1) {
             WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (context.mounted && ModalRoute.of(context)?.isCurrent == true) {
+              if (context.mounted &&
+                  ModalRoute.of(context)?.isCurrent == true) {
                 Navigator.pop(context);
               }
             });
@@ -148,19 +152,24 @@ class SwitcherBar extends StatelessWidget implements PreferredSizeWidget {
           }
           return SingleChildScrollView(
             padding: EdgeInsets.fromLTRB(
-              8, 12, 8, 16 + MediaQuery.viewPaddingOf(context).bottom,
+              8,
+              12,
+              8,
+              16 + MediaQuery.viewPaddingOf(context).bottom,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Center(child: Container(
-                  width: 32,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(2),
-                    color: Color(dark ? 0xffa9a79d : 0xff5b5c53),
+                Center(
+                  child: Container(
+                    width: 32,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(2),
+                      color: palette.muted,
+                    ),
                   ),
-                )),
+                ),
                 const SizedBox(height: 8),
                 Padding(
                   padding: const EdgeInsets.all(8),
@@ -169,12 +178,14 @@ class SwitcherBar extends StatelessWidget implements PreferredSizeWidget {
                     child: Text(
                       context.l10n.switcher_sheet_title,
                       style: const TextStyle(
-                        fontFamily: 'Inter', fontSize: 16, fontWeight: FontWeight.w600,
+                        fontFamily: 'Inter',
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
                 ),
-                for (final app in controller.apps) _row(context, app, dark),
+                for (final app in controller.apps) _row(context, app),
               ],
             ),
           );
@@ -186,40 +197,46 @@ class SwitcherBar extends StatelessWidget implements PreferredSizeWidget {
     }
     final opened = await controller.open(target);
     if (!opened && context.mounted && controller.apps.length > 1) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(context.l10n.switcher_error)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(context.l10n.switcher_error)));
     }
   }
 
-  Widget _row(BuildContext context, SwitcherApp app, bool dark) {
+  Widget _row(BuildContext context, SwitcherApp app) {
     final current = app.id == 'bots';
-    final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(10));
+    final palette = BlastoPalette.of(context);
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(radiusInput),
+    );
     return Semantics(
       selected: current,
       hint: current ? context.l10n.switcher_current_badge : null,
       child: Material(
-        color: current
-            ? Color(dark ? 0xff2e2521 : 0xfffff1e6)
-            : Colors.transparent,
+        color: current ? palette.accentSoft : Colors.transparent,
         shape: shape,
         child: TextButton(
-          style: _style(context, const EdgeInsets.symmetric(horizontal: 16), 56, shape),
+          style: _style(
+            context,
+            const EdgeInsets.symmetric(horizontal: 16),
+            56,
+            shape,
+          ),
           onPressed: () => Navigator.pop(context, current ? null : app),
           child: Row(
             spacing: 12,
             children: [
               _BrandIcon(app.id),
-              Expanded(child: Text(
-                app.name,
-                style: TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 16,
-                  fontWeight: current ? FontWeight.w600 : FontWeight.w500,
+              Expanded(
+                child: Text(
+                  app.name,
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 16,
+                    fontWeight: current ? FontWeight.w600 : FontWeight.w500,
+                  ),
                 ),
-              )),
-              if (current)
-                Icon(Icons.check, size: 20, color: Theme.of(context).colorScheme.primary),
+              ),
+              if (current) Icon(Icons.check, size: 20, color: palette.accent),
             ],
           ),
         ),

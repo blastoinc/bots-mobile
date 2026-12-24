@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 
 import 'core/i18n/date_time_format.dart';
 import 'localization.dart';
+import 'ops_panel.dart';
+import 'theme.dart';
 import 'vcs.dart';
 
 class VcsPanel extends StatefulWidget {
@@ -121,22 +123,8 @@ class _VcsPanelState extends State<VcsPanel> {
     }
   }
 
-  Widget badge(String status) {
-    final colors = Theme.of(context).colorScheme;
-    final color = switch (status) {
-      'passed' || 'merged' => colors.tertiary,
-      'failed' => colors.error,
-      _ => colors.secondary,
-    };
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Text(context.l10n.label(status), style: TextStyle(color: color)),
-    );
-  }
+  Widget badge(String status) =>
+      StatusPill(context.l10n.label(status), status: statusKind(status));
 
   Widget pullCard(PullRequestItem pr) => Card.outlined(
     key: ValueKey((provider, repository, pr.id)),

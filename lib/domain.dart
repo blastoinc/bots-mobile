@@ -102,8 +102,10 @@ class Api {
     );
   }
 
-  Future<AttachmentPolicy> fetchAttachmentPolicy() async => _attachmentPolicy ??=
-      AttachmentPolicy.fromJson(await call('attachments/policy'));
+  Future<AttachmentPolicy> fetchAttachmentPolicy() async =>
+      _attachmentPolicy ??= AttachmentPolicy.fromJson(
+        await call('attachments/policy'),
+      );
 
   Future<AttachmentRef> uploadAttachment({
     required String name,
@@ -301,11 +303,11 @@ Future<Color> dominant(Uint8List bytes) async {
 }
 
 ({Color bg, Color border, Color text}) bubble(Color color, bool dark) {
-  final base = dark ? const Color(0xff1f1e1d) : const Color(0xfffffefa);
+  final base = dark ? const Color(0xFF1E1D24) : const Color(0xFFF6F5FC);
   return (
     bg: Color.lerp(base, color, .17)!,
     border: Color.lerp(base, color, .48)!,
-    text: dark ? const Color(0xffeeeae3) : const Color(0xff302d29),
+    text: dark ? const Color(0xFFF6F5FA) : const Color(0xFF161529),
   );
 }
 

@@ -30,6 +30,11 @@ optional. Tap a file in a message to save it. The Bots server validates and
 processes uploads and manages the model context. **Context** above the message
 box shows the usage it reports. Uploads need a connected workspace.
 
+In **Settings**, choose **System**, **Light** or **Dark**. System follows the
+device appearance. Light is Iridescent Horizon and Dark is Dusk Atelier. The
+choice is saved on this device and, when the signed-in Bots server can reach
+Blasto Core, synced as `theme_preference`.
+
 In **Settings**, inspect fleet health and request a remote recovery check.
 **Remote Server Storage Config** edits mode, backend, isolation and retention
 label on the connected Blasto Bots server. The app is a thin client. Database access

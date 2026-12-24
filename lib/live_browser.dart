@@ -7,6 +7,7 @@ import 'credentials_sheet.dart';
 import 'localization.dart';
 import 'ops_panel.dart';
 import 'remote_control.dart';
+import 'theme.dart';
 
 export 'remote_control.dart';
 
@@ -342,10 +343,10 @@ class _LiveBrowserPanelState extends State<LiveBrowserPanel> {
                     Positioned(
                       left: cursor.dx * size.width - 12,
                       top: cursor.dy * size.height - 12,
-                      child: const IgnorePointer(
+                      child: IgnorePointer(
                         child: Icon(
                           Icons.my_location,
-                          color: Colors.orange,
+                          color: BlastoPalette.of(context).warning,
                           size: 24,
                         ),
                       ),
@@ -388,7 +389,11 @@ class _LiveBrowserPanelState extends State<LiveBrowserPanel> {
                   : s.controlled
                   ? context.l10n.remoteUserControl
                   : context.l10n.remoteAiControl,
-              s.controlled ? colors.tertiary : colors.primary,
+              status: paused
+                  ? BlastoStatus.warning
+                  : s.controlled
+                  ? BlastoStatus.success
+                  : BlastoStatus.info,
             ),
             if (!s.controlled)
               FilledButton(
@@ -697,7 +702,7 @@ class _LiveBrowserPanelState extends State<LiveBrowserPanel> {
           children: [
             StatusPill(
               s.controlled ? context.l10n.userControl : context.l10n.aiControl,
-              s.controlled ? colors.tertiary : colors.secondary,
+              status: s.controlled ? BlastoStatus.success : BlastoStatus.info,
             ),
             FilledButton(
               onPressed: busy || error != null

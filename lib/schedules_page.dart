@@ -9,6 +9,7 @@ import 'localization.dart';
 import 'ops_panel.dart';
 import 'schedule_editor.dart';
 import 'schedules.dart';
+import 'theme.dart';
 
 String _summary(Schedule schedule, AppLocalizations strings) {
   final trigger = schedule.trigger;
@@ -29,11 +30,15 @@ String _summary(Schedule schedule, AppLocalizations strings) {
   }
 }
 
-String _status(ScheduleRun run, AppLocalizations strings) => switch (run.status) {
-  'submitted' || 'failed' || 'queued' || 'running' || 'complete' =>
-    strings.label(run.status),
-  _ => strings.unknownStatus,
-};
+String _status(ScheduleRun run, AppLocalizations strings) =>
+    switch (run.status) {
+      'submitted' ||
+      'failed' ||
+      'queued' ||
+      'running' ||
+      'complete' => strings.label(run.status),
+      _ => strings.unknownStatus,
+    };
 
 class SchedulesPage extends StatefulWidget {
   const SchedulesPage(this.client, this.chats, {super.key});
@@ -70,7 +75,8 @@ class _SchedulesPageState extends State<SchedulesPage> {
   }
 
   void notify(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> change(Future<void> Function() action) async {
@@ -91,12 +97,8 @@ class _SchedulesPageState extends State<SchedulesPage> {
     final saved = await showDialog<Schedule>(
       context: context,
       barrierDismissible: false,
-      builder: (_) => ScheduleEditor(
-        client,
-        widget.chats,
-        schedule,
-        zone ?? 'UTC',
-      ),
+      builder: (_) =>
+          ScheduleEditor(client, widget.chats, schedule, zone ?? 'UTC'),
     );
     if (saved == null || !mounted) return;
     if (schedule == null) {
@@ -174,14 +176,13 @@ class _SchedulesPageState extends State<SchedulesPage> {
                     );
                     return ListTile(
                       title: Text(time ?? strings.unknown),
-                      subtitle: Text(strings.detailPair(
-                        switch (run.triggeredBy) {
+                      subtitle: Text(
+                        strings.detailPair(switch (run.triggeredBy) {
                           'manual' => strings.manualRun,
                           'schedule' => strings.scheduledRun,
                           _ => strings.unknown,
-                        },
-                        _status(run, strings),
-                      )),
+                        }, _status(run, strings)),
+                      ),
                     );
                   },
                 );
@@ -205,7 +206,6 @@ class _SchedulesPageState extends State<SchedulesPage> {
     final next = formatTimestamp(schedule.nextRunAt, strings.localeName);
     final last = schedule.lastRun;
     final started = formatTimestamp(last?.startedAt, strings.localeName);
-    final colors = Theme.of(context).colorScheme;
     final title = schedule.name.isEmpty ? schedule.prompt : schedule.name;
     final botName = bot?.name ?? schedule.botId;
     final active = schedule.status == 'active';
@@ -231,36 +231,48 @@ class _SchedulesPageState extends State<SchedulesPage> {
                     'paused' => strings.paused,
                     _ => strings.unknown,
                   },
-                  active ? colors.tertiary : colors.onSurfaceVariant,
+                  status: active ? BlastoStatus.success : BlastoStatus.warning,
                 ),
               ],
             ),
             Text(strings.detailPair(botName, _summary(schedule, strings))),
             const SizedBox(height: 8),
-            Text(next == null
-                ? strings.noNextRun
-                : strings.detailPair(strings.nextRun, next)),
-            Text(last == null
-                ? strings.noRuns
-                : strings.lastRun(started == null
-                    ? _status(last, strings)
-                    : strings.detailPair(_status(last, strings), started))),
+            Text(
+              next == null
+                  ? strings.noNextRun
+                  : strings.detailPair(strings.nextRun, next),
+            ),
+            Text(
+              last == null
+                  ? strings.noRuns
+                  : strings.lastRun(
+                      started == null
+                          ? _status(last, strings)
+                          : strings.detailPair(_status(last, strings), started),
+                    ),
+            ),
             Wrap(
               children: [
                 TextButton(
-                  onPressed: disabled ? null : () => change(() => edit(schedule)),
+                  onPressed: disabled
+                      ? null
+                      : () => change(() => edit(schedule)),
                   child: Text(strings.edit),
                 ),
                 TextButton(
                   onPressed: disabled || !knownStatus
                       ? null
                       : () => change(() => toggle(schedule)),
-                  child: Text(schedule.paused
-                      ? strings.resumeSchedule
-                      : strings.pauseSchedule),
+                  child: Text(
+                    schedule.paused
+                        ? strings.resumeSchedule
+                        : strings.pauseSchedule,
+                  ),
                 ),
                 TextButton(
-                  onPressed: disabled ? null : () => change(() => run(schedule)),
+                  onPressed: disabled
+                      ? null
+                      : () => change(() => run(schedule)),
                   child: Text(strings.runNow),
                 ),
                 TextButton(
@@ -306,7 +318,9 @@ class _SchedulesPageState extends State<SchedulesPage> {
         if (!hasBots || schedules.isEmpty)
           Padding(
             padding: const EdgeInsets.all(24),
-            child: Text(hasBots ? strings.noSchedules : strings.scheduleNeedsBot),
+            child: Text(
+              hasBots ? strings.noSchedules : strings.scheduleNeedsBot,
+            ),
           ),
         for (final schedule in schedules) card(schedule),
       ],

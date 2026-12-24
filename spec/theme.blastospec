@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "name": "Blasto Bots mobile theme",
+  "contract": "blastoinc/branding/tokens/brand-tokens.json",
+  "module": "lib/theme.dart",
+  "setting": "theme_preference",
+  "values": ["system", "light", "dark"],
+  "default": "system",
+  "themes": {
+    "light": "06-iridescent-horizon",
+    "dark": "03-dusk-atelier"
+  },
+  "optional_endpoints": [
+    {"method": "GET", "path": "/api/profile/theme", "response": ["theme_preference", "synced"]},
+    {"method": "PUT", "path": "/api/profile/theme", "request": ["theme_preference"], "response": ["theme_preference", "synced"]}
+  ],
+  "files": [
+    "lib/theme.dart", "lib/main.dart", "lib/workspace.dart", "lib/switcher_bar.dart",
+    "lib/ops_panel.dart", "lib/domain.dart",
+    "lib/l10n/app_en.arb", "lib/l10n/app_es.arb",
+    "test/theme_test.dart", "spec/service.json"
+  ],
+  "palette": {
+    "light": {
+      "canvas": "#F8F7FC",
+      "sunken": "#F0EEF9",
+      "surface": "#FFFFFF",
+      "alt": "#F6F5FC",
+      "ink": "#161529",
+      "muted": "#5B587A",
+      "border": "#E3E0F2",
+      "borderStrong": "#CDC8E8",
+      "accent": "#7C3AED",
+      "accentPressed": "#6C23EB",
+      "accentSoft": "#F3ECFF",
+      "onAccent": "#FFFFFF"
+    },
+    "dark": {
+      "canvas": "#141318",
+      "sunken": "#1B1A22",
+      "surface": "#1E1D24",
+      "raised": "#262530",
+      "ink": "#F6F5FA",
+      "muted": "#A4A1B5",
+      "border": "#2E2C3A",
+      "borderStrong": "#3F3C50",
+      "accent": "#FF785A",
+      "accentPressed": "#FF896E",
+      "accentSoft": "rgba(255, 120, 90, 0.16)",
+      "onAccent": "#141318"
+    }
+  },
+  "radii": {
+    "button": 11,
+    "input": 10,
+    "card": 16,
+    "sheet": 20,
+    "pill": 999
+  },
+  "touchTarget": 44,
+  "invariants": [
+    "Resolve theme_preference as system (default), light or dark. System follows the operating system appearance. Light always renders 06 Iridescent Horizon and dark always renders 03 Dusk Atelier.",
+    "Persist theme_preference locally. After sign-in, GET /api/profile/theme and apply the value only when synced is true and the user has not chosen again meanwhile. PUT the caller's choice through Bots so Core can store the profile. Never contact Core except to sign in, renew tokens and sign out.",
+    "Keep the local choice when the route is missing, the server is older, Core is unreachable or synced is false, and say that the preference stays on this device.",
+    "Ignore unknown theme_preference values and default missing ones to system. A leftover dark boolean migrates to light or dark once.",
+    "Use branding tokens for canvas, sunken, surface, cards, ink, muted, borders, accent, status pills, sign-in, Cross-App Switcher, tab and nav chrome, and modals. Buttons use 11 px radii, inputs 10 px, cards 16 px, sheets and dialogs 20 px, pills 999 px, and touch targets at least 44 px.",
+    "Ship English and formal Spanish labels for System, Light and Dark. Cover both languages in test/theme_test.dart."
+  ]
+}
