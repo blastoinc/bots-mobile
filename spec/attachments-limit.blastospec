@@ -1,0 +1,30 @@
+{
+  "version": 2,
+  "operation": "bots.mobile.attachments.files.v1",
+  "revision": 1,
+  "purpose": "Accept a message when the attached file count is within the ten-file limit.",
+  "inputs": {
+    "files": { "min": 0, "max": 20, "unit": "files" }
+  },
+  "output": { "min": 0, "max": 1, "unit": "accepted" },
+  "examples": [
+    {
+      "id": "none",
+      "rule": "A message with no files is within the limit.",
+      "inputs": { "files": 0 },
+      "expected": 1
+    },
+    {
+      "id": "ten",
+      "rule": "Ten files are allowed on one message.",
+      "inputs": { "files": 10 },
+      "expected": 1
+    },
+    {
+      "id": "eleven",
+      "rule": "Eleven files exceed the per-message limit.",
+      "inputs": { "files": 11 },
+      "expected": 0
+    }
+  ]
+}

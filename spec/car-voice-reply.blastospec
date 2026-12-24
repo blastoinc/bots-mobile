@@ -1,0 +1,30 @@
+{
+  "version": 2,
+  "operation": "bots.mobile.car.reply.v1",
+  "revision": 1,
+  "purpose": "Keep a spoken car reply within two hundred twenty characters.",
+  "inputs": {
+    "chars": { "min": 0, "max": 400, "unit": "chars" }
+  },
+  "output": { "min": 0, "max": 220, "unit": "chars" },
+  "examples": [
+    {
+      "id": "short",
+      "rule": "A short reply is spoken unchanged.",
+      "inputs": { "chars": 40 },
+      "expected": 40
+    },
+    {
+      "id": "limit",
+      "rule": "A reply of exactly 220 characters is kept.",
+      "inputs": { "chars": 220 },
+      "expected": 220
+    },
+    {
+      "id": "long",
+      "rule": "A longer reply is cut to 220 characters.",
+      "inputs": { "chars": 300 },
+      "expected": 220
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "version": 5,
+  "name": "Blasto Bots mobile setup and email",
+  "module": "lib/setup_email.dart",
+  "purpose": "Guide first-run setup, verify email, recover a password, and let users manage their own email preferences.",
+  "invariants": [
+    "The app offers a guided setup walkthrough and lets users manage their own email preferences.",
+    "Security alerts and password resets stay enabled.",
+    "Keep password and token sign-in unchanged. GitHub and Cloudflare Access open in the system browser.",
+    "Cover setup and email in test/setup_email_test.dart."
+  ],
+  "consumes": [
+    {
+      "service": "bots",
+      "interface": "bots.setup.v1",
+      "api_version": "v1",
+      "required_capabilities": ["guided_setup_wizard", "email_preferences"],
+      "required_endpoints": [
+        {"method": "GET", "path": "/api/setup/walkthrough"},
+        {"method": "POST", "path": "/api/setup/walkthrough/progress"},
+        {"method": "POST", "path": "/api/auth/forgot-password"},
+        {"method": "POST", "path": "/api/auth/reset-password"},
+        {"method": "POST", "path": "/api/auth/verify-email/request"},
+        {"method": "POST", "path": "/api/auth/verify-email/confirm"},
+        {"method": "GET", "path": "/api/notifications/email/preferences"},
+        {"method": "PUT", "path": "/api/notifications/email/preferences"},
+        {"method": "GET", "path": "/api/email/status"},
+        {"method": "POST", "path": "/api/email/test"},
+        {"method": "GET", "path": "/api/onboarding/status"},
+        {"method": "GET", "path": "/api/email/preferences"},
+        {"method": "PUT", "path": "/api/email/preferences"}
+      ],
+      "fallback_behavior": "Show setup and email as unavailable on older Workers. Never report a failed save or test email as done."
+    }
+  ]
+}

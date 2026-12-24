@@ -1,0 +1,32 @@
+{
+  "version": 5,
+  "name": "Blasto Bots mobile workspace and server settings",
+  "module": "lib/workspace.dart",
+  "purpose": "Connect to a Blasto Bots HTTPS server, sign in, inspect fleet health, and edit remote storage labels without talking to databases directly.",
+  "invariants": [
+    "Accept only HTTPS server URLs with a dotted host. The app adds /api itself.",
+    "Authenticate workspace API calls through the signed-in Blasto Bots Worker.",
+    "Durable and blob storage stay behind the Worker. Settings edit mode, backend, isolation and retentionLabel on the server.",
+    "Preview actions use sample data. Connected writes never fake success.",
+    "User-facing surfaces use consistent Blasto Bots and Blasto branding only.",
+    "Support offline Preview mode when disconnected."
+  ],
+  "consumes": [
+    {
+      "service": "bots",
+      "interface": "bots.workspace.v1",
+      "api_version": "v1",
+      "required_endpoints": [
+        {"method": "GET", "path": "/api/state"},
+        {"method": "POST", "path": "/api/login"},
+        {"method": "POST", "path": "/api/logout"},
+        {"method": "GET", "path": "/api/health"},
+        {"method": "GET", "path": "/api/health/fleet"},
+        {"method": "POST", "path": "/api/health/fleet/recover"},
+        {"method": "GET", "path": "/api/storage/config"},
+        {"method": "PUT", "path": "/api/storage/config"}
+      ],
+      "fallback_behavior": "Preview uses sample fleet and storage values. A 401, 403 or 302 on Test connection still marks the server reachable."
+    }
+  ]
+}

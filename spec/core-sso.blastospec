@@ -1,0 +1,62 @@
+{
+  "version": 5,
+  "name": "Shared Blasto Core sign-in",
+  "module": "lib/core_sso.dart",
+  "purpose": "Sign in to Blasto Bots with shared Blasto Core using the system browser, PKCE S256 and blasto-bots://auth/callback, without changing password or token sign-in.",
+  "discovery": {
+    "status": ["/api/auth/status", "/api/auth/session"],
+    "enabledField": "sso_enabled",
+    "loginUrl": "/api/auth/sso/login",
+    "openid": "/.well-known/openid-configuration",
+    "issuer": "The HTTPS origin that the login URL redirects to. It must match the issuer in the OpenID configuration and hold every endpoint."
+  },
+  "client": {
+    "id": "bots-mobile",
+    "type": "public",
+    "grants": ["authorization_code", "refresh_token"],
+    "pkce": "S256",
+    "scope": "openid profile email",
+    "redirectUri": "blasto-bots://auth/callback"
+  },
+  "browser": "system",
+  "tokens": {
+    "storage": "Device secure storage, one saved session per server",
+    "sentTo": "The access token goes to the Blasto Bots server only. The refresh and ID tokens go to Core only.",
+    "refresh": "Single use, shared by concurrent requests"
+  },
+  "signOut": {"endpoint": "end_session_endpoint", "idTokenHint": true, "scope": "all Blasto apps", "fallback": "Open the sign-out page in the browser when Core does not confirm"},
+  "withoutCore": "Password, API token, GitHub and Cloudflare Access sign-in are unchanged and stay available with Core",
+  "invariants": [
+    "Offer Core sign-in only when GET /api/auth/status or GET /api/auth/session returns sso_enabled true and sso_login_url /api/auth/sso/login.",
+    "Use the system browser with Authorization Code, PKCE S256, state and nonce. Reject a callback with another state, an error or no single code.",
+    "Check issuer, state and nonce. Keep tokens in secure storage and out of logs. Send only the access token to Blasto Bots.",
+    "Signing out ends the Core session in every Blasto app. Keep password and token sign-in unchanged.",
+    "Cover changes in test/core_sso_test.dart."
+  ],
+  "consumes": [
+    {
+      "service": "bots",
+      "interface": "bots.sso.v1",
+      "api_version": "v1",
+      "required_endpoints": [
+        {"method": "GET", "path": "/api/auth/status"},
+        {"method": "GET", "path": "/api/auth/session"},
+        {"method": "GET", "path": "/api/auth/sso/login"}
+      ],
+      "fallback_behavior": "Hide Core sign-in unless discovery reports sso_enabled."
+    },
+    {
+      "service": "core",
+      "interface": "core.sso.v1",
+      "api_version": "v1",
+      "required_endpoints": [
+        {"method": "GET", "path": "/.well-known/openid-configuration"},
+        {"method": "GET", "path": "/authorize"},
+        {"method": "POST", "path": "/token"},
+        {"method": "GET", "path": "/logout"},
+        {"method": "POST", "path": "/logout"}
+      ],
+      "fallback_behavior": "Keep password or token sign-in when Core is unavailable."
+    }
+  ]
+}

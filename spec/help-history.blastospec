@@ -1,0 +1,30 @@
+{
+  "version": 2,
+  "operation": "bots.mobile.help.history.v1",
+  "revision": 1,
+  "purpose": "Keep at most twenty-four Help messages in memory for the current screen.",
+  "inputs": {
+    "messages": { "min": 0, "max": 48, "unit": "messages" }
+  },
+  "output": { "min": 0, "max": 24, "unit": "messages" },
+  "examples": [
+    {
+      "id": "empty",
+      "rule": "An empty Help history stays empty.",
+      "inputs": { "messages": 0 },
+      "expected": 0
+    },
+    {
+      "id": "full",
+      "rule": "Twenty-four messages are kept.",
+      "inputs": { "messages": 24 },
+      "expected": 24
+    },
+    {
+      "id": "trim",
+      "rule": "Older messages beyond twenty-four are dropped.",
+      "inputs": { "messages": 30 },
+      "expected": 24
+    }
+  ]
+}

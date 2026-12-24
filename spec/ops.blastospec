@@ -1,0 +1,44 @@
+{
+  "version": 5,
+  "name": "Blasto Bots mobile live browser and remote control",
+  "module": "lib/live_browser.dart",
+  "purpose": "Watch the live browser, take control, hand it back to the AI, and fill credentials without exposing secrets in the client.",
+  "invariants": [
+    "The user can take over the live browser and hand it back to the AI. Who holds control is always shown.",
+    "Require Take control before navigate, tap, type or credential fill.",
+    "If /api/remote-sessions is missing, fall back to /api/browser/sessions.",
+    "Never put a session in a URL. Secrets stay on the Worker.",
+    "Cover remote control in test/remote_control_test.dart and ops panels in test/ops_panels_test.dart."
+  ],
+  "consumes": [
+    {
+      "service": "bots",
+      "interface": "bots.browser.v1",
+      "api_version": "v1",
+      "required_capabilities": ["live_browser", "worker_telemetry"],
+      "required_endpoints": [
+        {"method": "GET", "path": "/api/browser/session"},
+        {"method": "POST", "path": "/api/browser/session"},
+        {"method": "GET", "path": "/api/browser/sessions"},
+        {"method": "POST", "path": "/api/browser/sessions/{id}/takeover"},
+        {"method": "POST", "path": "/api/browser/sessions/{id}/release"},
+        {"method": "POST", "path": "/api/browser/sessions/{id}/navigate"},
+        {"method": "POST", "path": "/api/browser/sessions/{id}/tap"},
+        {"method": "POST", "path": "/api/browser/sessions/{id}/type"},
+        {"method": "GET", "path": "/api/remote-sessions"},
+        {"method": "POST", "path": "/api/remote-sessions/{id}/takeover"},
+        {"method": "POST", "path": "/api/remote-sessions/{id}/release_to_ai"},
+        {"method": "POST", "path": "/api/remote-sessions/{id}/pause_ai"},
+        {"method": "GET", "path": "/api/remote-sessions/{id}/webauthn/challenges"},
+        {"method": "POST", "path": "/api/remote-sessions/{id}/fill-credential"},
+        {"method": "GET", "path": "/api/secrets"},
+        {"method": "POST", "path": "/api/secrets"},
+        {"method": "DELETE", "path": "/api/secrets/{id}"},
+        {"method": "GET", "path": "/api/connectors/1password/status"},
+        {"method": "GET", "path": "/api/workers"},
+        {"method": "GET", "path": "/api/workers/telemetry"}
+      ],
+      "fallback_behavior": "Preview uses in-memory sample sessions. Connected failures are reported. Never fake a successful takeover or fill."
+    }
+  ]
+}

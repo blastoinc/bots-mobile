@@ -1,0 +1,48 @@
+{
+  "version": 5,
+  "name": "Blasto Bots mobile attachments and context",
+  "module": "lib/attachments.dart",
+  "purpose": "Attach files in conversations and Shared Spaces, download them through the authenticated API, and display only the server-reported context_usage.",
+  "policy": {
+    "source": "ATTACHMENT_POLICY in blastoinc/bots src/attachments.ts, mirrored in lib/attachments.dart",
+    "runtime": "GET /api/attachments/policy",
+    "maxFiles": 10,
+    "maxTotalMegabytes": 50,
+    "rejectEmpty": true,
+    "perFileMegabytes": {
+      "images": 10,
+      "pdf": 25,
+      "documentsAndSpreadsheets": 15,
+      "textAndSource": 5,
+      "audioVideoArchives": 25
+    },
+    "blocked": "programs, scripts, active markup, macro files, shortcuts and disk images"
+  },
+  "invariants": [
+    "Prefer GET /api/attachments/policy at runtime. Client checks are early feedback only. The server decides.",
+    "Allow up to 10 files and 50 MB per message and reject empty files.",
+    "Upload with Api.uploadAttachment, then send attachment_ids in chats and Shared Spaces. Text is optional with files.",
+    "Download through the authenticated Api and never put a session in a URL.",
+    "The Bots server alone builds prompts and budgets context. Display returned context_usage and hide the indicator when it is missing.",
+    "Never estimate tokens, select memories or files, or summarize messages in Flutter.",
+    "Keep attachments, attachment_ids and context_usage optional. Cover both features in test/attachments_test.dart."
+  ],
+  "consumes": [
+    {
+      "service": "bots",
+      "interface": "bots.chat.v1",
+      "api_version": "v1",
+      "required_capabilities": ["attachments", "context_budget"],
+      "required_endpoints": [
+        {"method": "GET", "path": "/api/attachments/policy"},
+        {"method": "POST", "path": "/api/attachments"},
+        {"method": "GET", "path": "/api/attachments/{id}"},
+        {"method": "GET", "path": "/api/threads/{id}/messages"},
+        {"method": "POST", "path": "/api/threads/{id}/messages"},
+        {"method": "GET", "path": "/api/threads/{id}/context"},
+        {"method": "POST", "path": "/api/spaces/{id}/messages"}
+      ],
+      "fallback_behavior": "Text chat works without this interface. Hide the context indicator when context_usage is missing. Keep the draft and finished uploads after a failed send."
+    }
+  ]
+}

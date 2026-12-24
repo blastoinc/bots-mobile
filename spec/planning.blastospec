@@ -1,0 +1,30 @@
+{
+  "version": 5,
+  "name": "Blasto Bots mobile planning",
+  "module": "lib/worksheets.dart",
+  "purpose": "Show structured clarifying questions and Planning Worksheets, including jump navigation and one-click apply, in parity with Blasto Bots web.",
+  "invariants": [
+    "Clarifying prompts and Planning Worksheets stay in parity with Blasto Bots web.",
+    "Plain chat stays usable when planning is unavailable.",
+    "Preview uses in-memory worksheets. Never report an unsaved or unsubmitted worksheet as done.",
+    "Cover worksheets with test/system_context_worksheet_test.dart."
+  ],
+  "consumes": [
+    {
+      "service": "bots",
+      "interface": "bots.planning.v1",
+      "api_version": "v1",
+      "required_capabilities": ["structured_clarifying_prompts", "planning_worksheets", "worksheet_jump_nav", "worksheet_one_click_apply"],
+      "required_endpoints": [
+        {"method": "POST", "path": "/api/prompts/clarify"},
+        {"method": "GET", "path": "/api/worksheets"},
+        {"method": "GET", "path": "/api/worksheets/{id}"},
+        {"method": "PATCH", "path": "/api/worksheets/{id}"},
+        {"method": "POST", "path": "/api/worksheets/{id}/apply"},
+        {"method": "POST", "path": "/api/worksheets"},
+        {"method": "POST", "path": "/api/worksheets/{id}/submit"}
+      ],
+      "fallback_behavior": "Plain chat stays usable when planning is unavailable."
+    }
+  ]
+}

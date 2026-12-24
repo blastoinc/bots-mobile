@@ -1,0 +1,34 @@
+{
+  "version": 5,
+  "name": "Blasto Bots mobile localization",
+  "module": "lib/core/i18n",
+  "screens": ["lib/help_screen.dart", "lib/schedules_page.dart"],
+  "supported_languages": ["en", "es"],
+  "default_language": "en",
+  "intl_locales": {"en": "en-US", "es": "es-ES"},
+  "catalogs": ["lib/l10n/app_en.arb", "lib/l10n/app_es.arb"],
+  "purpose": "Keep every phone, Help, schedule and car-voice surface in matching English and Spanish, with locale-aware dates and optional language sync.",
+  "invariants": [
+    "Localize every user-facing string through AppLocalizations. No hardcoded UI copy.",
+    "Use plain, formal usted in all Spanish copy, including frozen Help guides and native voice fallbacks. Avoid em dashes except as empty-value symbols. Enforce this in test/i18n_test.dart.",
+    "Require 100% key and placeholder parity, non-empty translations and resolution of every referenced key in both catalogs.",
+    "Use lib/core/i18n/date_time_format.dart and intl DateFormat for English and Spanish dates and times. Never display raw ISO timestamps or hardcode English-only dates or times.",
+    "Normalize the primary BCP-47 subtag. Respect explicit preferences, then negotiate ordered device locales or Accept-Language by descending positive q-value with stable ties, then fall back to en.",
+    "Keep locale and preferred_language optional and additive. Preserve existing request and response shapes and support servers without preference sync.",
+    "Persist System Default, English or Español per server. Apply changes immediately to text, dates and Accept-Language.",
+    "Send preferred_language only when GET /api/state advertises language support on settings, the user or the root object."
+  ],
+  "consumes": [
+    {
+      "service": "bots",
+      "interface": "bots.workspace.v1",
+      "api_version": "v1",
+      "required_endpoints": [
+        {"method": "GET", "path": "/api/state"},
+        {"method": "PUT", "path": "/api/settings"},
+        {"method": "POST", "path": "/api/preferences"}
+      ],
+      "fallback_behavior": "Keep the local language choice when the server has no preference fields."
+    }
+  ]
+}

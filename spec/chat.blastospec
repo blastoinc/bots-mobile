@@ -1,0 +1,42 @@
+{
+  "version": 5,
+  "name": "Blasto Bots mobile chat",
+  "module": "lib/conversations.dart",
+  "purpose": "Load bots and rooms, send thread messages with model and voice choices, and keep Preview sample chats when disconnected.",
+  "invariants": [
+    "Read the live Core model catalog from GET /api/state. Use models when core_models is missing and built-in suggestions when both are missing. Auto is always offered.",
+    "Send provider only when known. Hide the bot smart routing switch unless capabilities.smart_routing is true.",
+    "A picked model sends smart_routing false. Auto keeps each bot's own routing.",
+    "Ignore unknown response fields and default missing ones.",
+    "Optional timezone on POST /api/threads/{id}/messages comes from the native device identifier and is omitted when unavailable.",
+    "Voice dictation posts PCM audio to POST /api/voice/transcribe and writes the returned text into the draft."
+  ],
+  "consumes": [
+    {
+      "service": "bots",
+      "interface": "bots.chat.v1",
+      "api_version": "v1",
+      "required_capabilities": ["health", "bot_icons", "bubble_colors", "model_picker", "voice_ws", "threads", "groups", "pins", "push_notifications", "smart_routing"],
+      "required_endpoints": [
+        {"method": "GET", "path": "/api/health"},
+        {"method": "GET", "path": "/api/capabilities"},
+        {"method": "GET", "path": "/api/state", "required_response_fields": ["models", "core_models", "providers"]},
+        {"method": "POST", "path": "/api/threads/{id}/messages", "required_request_fields": ["text", "model", "provider", "smart_routing"]},
+        {"method": "PUT", "path": "/api/bots/{id}", "required_request_fields": ["routing"]},
+        {"method": "GET", "path": "/api/bots"},
+        {"method": "POST", "path": "/api/bots"},
+        {"method": "GET", "path": "/api/conversations"},
+        {"method": "POST", "path": "/api/conversations/{id}/messages"},
+        {"method": "GET", "path": "/api/threads"},
+        {"method": "GET", "path": "/api/threads/{id}/messages"},
+        {"method": "GET", "path": "/api/groups"},
+        {"method": "POST", "path": "/api/rooms"},
+        {"method": "PUT", "path": "/api/rooms/{id}"},
+        {"method": "POST", "path": "/api/pins"},
+        {"method": "WS", "path": "/api/voice"},
+        {"method": "POST", "path": "/api/voice/transcribe"}
+      ],
+      "fallback_behavior": "Offline Preview mode with sample data when disconnected. Unavailable capabilities are hidden or disabled."
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "version": 5,
+  "name": "Blasto Bots mobile collaboration",
+  "module": "lib/shared_spaces.dart",
+  "purpose": "Share spaces and projects with humans and bots, keep tenant isolation, and show who is human and who is a bot.",
+  "invariants": [
+    "Each user's tenant is isolated by default. Share projects only explicitly, with RBAC checked on the server.",
+    "Bot system_wide scope is opt-in only. Never widen bot scope by default.",
+    "Shared spaces clearly tell humans from bots.",
+    "Bot activity and item or milestone marks reach Vibe with server-side attribution.",
+    "Collaboration features are hidden when unavailable."
+  ],
+  "consumes": [
+    {
+      "service": "bots",
+      "interface": "bots.collaboration.v1",
+      "api_version": "v1",
+      "required_capabilities": ["per_user_tenant_isolation", "opt_in_system_wide_bot_scope", "shared_human_bot_spaces", "human_bot_identity_badges", "bot_activity_updates", "bot_item_marking", "guided_setup_wizard", "email_preferences"],
+      "required_endpoints": [
+        {"method": "GET", "path": "/api/spaces"},
+        {"method": "POST", "path": "/api/spaces"},
+        {"method": "PUT", "path": "/api/bots/{id}/scope"},
+        {"method": "PATCH", "path": "/api/bots/{id}/scope"},
+        {"method": "POST", "path": "/api/vibe/activity"},
+        {"method": "POST", "path": "/api/vibe/marks"},
+        {"method": "GET", "path": "/api/onboarding/status"},
+        {"method": "GET", "path": "/api/email/preferences"},
+        {"method": "PUT", "path": "/api/email/preferences"},
+        {"method": "POST", "path": "/api/spaces/{id}/participants"},
+        {"method": "DELETE", "path": "/api/spaces/{id}/participants/{participantId}"},
+        {"method": "GET", "path": "/api/spaces/{id}/messages"},
+        {"method": "POST", "path": "/api/spaces/{id}/messages"},
+        {"method": "GET", "path": "/api/projects/{id}/shares"},
+        {"method": "POST", "path": "/api/projects/{id}/shares"},
+        {"method": "DELETE", "path": "/api/projects/{id}/shares/{userId}"},
+        {"method": "GET", "path": "/api/projects/shared"}
+      ],
+      "fallback_behavior": "Collaboration features are hidden when unavailable; bot scope is never widened by default."
+    }
+  ]
+}

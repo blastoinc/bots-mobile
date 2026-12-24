@@ -16,7 +16,7 @@ tests aligned with spec/service.json and docs/CAR_VOICE.md.
 
 @AGENTS.md
 
-Read `spec/service.json` before making any change.
+Read `spec/service.json` and `spec/service.blastospec` before making any change. Module rules live in the other `spec/*.blastospec` files.
 
 ## Mobile help
 

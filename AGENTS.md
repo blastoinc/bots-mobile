@@ -23,7 +23,7 @@ For Claude Code, Codex and every other coding agent. This is the thin Flutter ap
 
 ## Before any change
 
-Read [`spec/service.json`](spec/service.json). It defines what the app consumes from `blastoinc/bots` and the invariants. A declared contract is a target, not proof that the app or server implements it: check `lib/` for the calls actually shipped.
+Read [`spec/service.json`](spec/service.json) and [`spec/service.blastospec`](spec/service.blastospec). They define what the app consumes from `blastoinc/bots` and the invariants. Module rules live in the other `spec/*.blastospec` files. A declared contract is a target, not proof that the app or server implements it: check `lib/` for the calls actually shipped.
 
 ## Contracts
 

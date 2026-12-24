@@ -1,0 +1,25 @@
+{
+  "version": 5,
+  "name": "Blasto Bots mobile push notifications",
+  "module": "lib/notifications.dart",
+  "purpose": "Register and unregister the device push token with the signed-in Blasto Bots Worker.",
+  "invariants": [
+    "Register only after the user enables notifications and grants permission.",
+    "Unregister the previous token when it changes or notifications are turned off.",
+    "Sign-out unregisters push when a token is stored.",
+    "Cover registration in test/notifications_test.dart."
+  ],
+  "consumes": [
+    {
+      "service": "bots",
+      "interface": "bots.chat.v1",
+      "api_version": "v1",
+      "required_capabilities": ["push_notifications"],
+      "required_endpoints": [
+        {"method": "POST", "path": "/api/push/register"},
+        {"method": "POST", "path": "/api/push/unregister"}
+      ],
+      "fallback_behavior": "Leave notifications off when Firebase or permission is unavailable. Never report a failed registration as done."
+    }
+  ]
+}

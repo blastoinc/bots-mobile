@@ -1,0 +1,31 @@
+{
+  "version": 5,
+  "name": "Blasto Bots mobile learned context",
+  "module": "lib/system_context.dart",
+  "purpose": "Show, pin, forget and sync system learned context through Blasto Bots. The app never stores canonical context itself.",
+  "invariants": [
+    "Learned context is shown as unavailable when the server cannot serve it.",
+    "Pin and forget are never reported as done without server confirmation.",
+    "Preserve both bots-mobile and the legacy bots-app ID in System Context source_service values.",
+    "Categories are background, interest, preference, convention, project_learning and goal."
+  ],
+  "consumes": [
+    {
+      "service": "bots",
+      "interface": "bots.context.v1",
+      "api_version": "v1",
+      "required_capabilities": ["system_learned_context", "bidirectional_sync", "context_pin", "context_forget"],
+      "required_endpoints": [
+        {"method": "GET", "path": "/api/context/system"},
+        {"method": "PUT", "path": "/api/context/system"},
+        {"method": "POST", "path": "/api/context/system/{id}/pin"},
+        {"method": "DELETE", "path": "/api/context/system/{id}"},
+        {"method": "POST", "path": "/api/context/system/learn"},
+        {"method": "PATCH", "path": "/api/context/system/{id}"},
+        {"method": "PUT", "path": "/api/context/system/settings"},
+        {"method": "POST", "path": "/api/context/system/sync"}
+      ],
+      "fallback_behavior": "Learned context is shown as unavailable; pin and forget are never reported as done without server confirmation."
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "version": 5,
+  "name": "Blasto Bots mobile Help",
+  "module": "lib/help_docs.dart",
+  "screens": ["lib/help_screen.dart"],
+  "purpose": "Show six frozen Help guides and an in-app assistant that asks Blasto Bots, with offline citations when the server is missing or incompatible.",
+  "help": {
+    "service": "bots",
+    "platform": "mobile",
+    "languages": ["en", "es"],
+    "article_ids": ["getting-started", "core-ai", "shared-spaces", "browser-control", "mobile-desktop", "troubleshooting"],
+    "history": "Memory only for the current Help screen and session. At most 24 messages of 4000 Unicode code points each.",
+    "fallback": "Use the bundled articles in Preview and for missing or incompatible server docs. Resolve citations locally and rank frozen excerpts when the assistant is unavailable."
+  },
+  "invariants": [
+    "Keep the six frozen guides in both ARB catalogs aligned with the app release and the Bots article IDs.",
+    "Accept server docs only when app_version matches the client API version and the language matches.",
+    "Route questions through POST /api/help/ask with platform mobile. Keep history in memory for the current Help screen and session.",
+    "Preserve offline citations. Cover both languages in test/help_test.dart."
+  ],
+  "consumes": [
+    {
+      "service": "bots",
+      "interface": "bots.help.v1",
+      "api_version": "v1",
+      "required_endpoints": [
+        {"method": "GET", "path": "/api/help/docs"},
+        {"method": "POST", "path": "/api/help/ask"}
+      ],
+      "fallback_behavior": "Use bundled articles and local citation ranking when Help endpoints fail or return another version."
+    }
+  ]
+}

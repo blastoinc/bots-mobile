@@ -1,0 +1,46 @@
+{
+  "version": 5,
+  "name": "Blasto Bots mobile source control",
+  "module": "lib/vcs.dart",
+  "purpose": "Inspect GitHub, Bitbucket or Origin pipelines and pull requests through the Worker, and merge only after Confirm Merge.",
+  "invariants": [
+    "No pull request is merged without the user's explicit Confirm Merge.",
+    "The Worker manages provider credentials. The app never stores VCS tokens.",
+    "Preview uses in-memory sample pipelines and pull requests.",
+    "Connected sessions report errors and never fake a successful write.",
+    "Cover merge confirmation in test/vcs_test.dart."
+  ],
+  "declared_routes": [
+    "GET /api/vcs/{provider}/repos/{owner}/{repo}/pipelines",
+    "POST /api/vcs/{provider}/repos/{owner}/{repo}/pipelines/{runId}/rerun",
+    "GET /api/vcs/{provider}/repos/{owner}/{repo}/pulls",
+    "POST /api/vcs/{provider}/repos/{owner}/{repo}/pulls/{number}/comments",
+    "POST /api/vcs/{provider}/repos/{owner}/{repo}/pulls/{number}/merge"
+  ],
+  "shipped_routes": [
+    "GET /api/vcs/pipelines?provider&repo",
+    "GET /api/vcs/pulls?provider&repo",
+    "POST /api/vcs/pipelines/{id}/rerun",
+    "POST /api/vcs/pulls/{id}/merge"
+  ],
+  "consumes": [
+    {
+      "service": "bots",
+      "interface": "bots.ops.v1",
+      "api_version": "v1",
+      "required_capabilities": ["vcs_github", "vcs_bitbucket", "vcs_origin"],
+      "required_endpoints": [
+        {"method": "GET", "path": "/api/vcs/{provider}/repos/{owner}/{repo}/pipelines"},
+        {"method": "POST", "path": "/api/vcs/{provider}/repos/{owner}/{repo}/pipelines/{runId}/rerun"},
+        {"method": "GET", "path": "/api/vcs/{provider}/repos/{owner}/{repo}/pulls"},
+        {"method": "POST", "path": "/api/vcs/{provider}/repos/{owner}/{repo}/pulls/{number}/comments"},
+        {"method": "POST", "path": "/api/vcs/{provider}/repos/{owner}/{repo}/pulls/{number}/merge"},
+        {"method": "GET", "path": "/api/vcs/pipelines"},
+        {"method": "GET", "path": "/api/vcs/pulls"},
+        {"method": "POST", "path": "/api/vcs/pipelines/{id}/rerun"},
+        {"method": "POST", "path": "/api/vcs/pulls/{id}/merge"}
+      ],
+      "fallback_behavior": "Preview mode uses in-memory sample data; connected sessions report errors and never fake a successful write."
+    }
+  ]
+}

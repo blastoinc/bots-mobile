@@ -1,0 +1,41 @@
+{
+  "version": 5,
+  "name": "Blasto Bots voice and car mode",
+  "module": "lib/car_voice.dart",
+  "purpose": "Run the same spoken bot commands on the phone, Apple CarPlay, Siri AppIntents and Android Auto, in English and Spanish, with a fresh spoken confirmation for writes.",
+  "carVoice": {
+    "channel": "dev.blasto.bots_app/car_voice",
+    "clients": ["phone", "carPlay", "siri", "androidAuto"],
+    "requiredLocales": ["en", "es"],
+    "requiredCommands": ["ask", "status", "approvals", "pause", "resume"],
+    "maxCharacters": 220,
+    "maxSentences": 2,
+    "worker": {
+      "status": "proposed",
+      "method": "POST",
+      "path": "/api/car/voice",
+      "readOnly": ["ask", "status", "approvals", "preparePause", "prepareResume"],
+      "requiresFreshSpokenConfirmationAndSingleUseToken": ["approve", "pause", "resume"],
+      "confirmation": {"en": "confirm", "es": "confirmar"},
+      "offlineWrites": false
+    }
+  },
+  "invariants": [
+    "Keep phone, Apple CarPlay, Siri AppIntents and Android Auto commands in parity.",
+    "Ship English and Spanish prompts, labels and localized shortcut phrases together.",
+    "Require a fresh, explicit spoken confirmation for every approval, pause or resume. Never accept a caller-supplied confirmation.",
+    "Never queue offline writes. Keep replies within two sentences and 220 characters.",
+    "Cover both languages in test/car_voice_test.dart."
+  ],
+  "consumes": [
+    {
+      "service": "bots",
+      "interface": "bots.car.v1",
+      "api_version": "v1",
+      "required_endpoints": [
+        {"method": "POST", "path": "/api/car/voice"}
+      ],
+      "fallback_behavior": "Preview changes only in-memory Atlas state. A failed write has unknown outcome. Do not retry automatically."
+    }
+  ]
+}

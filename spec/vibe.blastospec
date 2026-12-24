@@ -1,0 +1,30 @@
+{
+  "version": 5,
+  "name": "Blasto Bots mobile Vibe sync",
+  "module": "lib/vibe_sync.dart",
+  "purpose": "Link a Blasto Vibe project to a conversation, sync context, and create a Vibe item from recent messages.",
+  "invariants": [
+    "The app talks only to the signed-in Blasto Bots Worker. Vibe credentials stay on the server.",
+    "Preview uses sample projects. Never report an unsynced context or unsent item as done.",
+    "Create in Vibe reviews a task drafted from recent messages before sending."
+  ],
+  "consumes": [
+    {
+      "service": "bots",
+      "interface": "bots.vibe.v1",
+      "api_version": "v1",
+      "required_capabilities": ["vibe_bridge"],
+      "required_endpoints": [
+        {"method": "GET", "path": "/api/vibe/projects"},
+        {"method": "GET", "path": "/api/vibe/activity"},
+        {"method": "GET", "path": "/api/vibe/projects/{id}/activity"},
+        {"method": "POST", "path": "/api/vibe/projects/{id}/activity"},
+        {"method": "POST", "path": "/api/vibe/items"},
+        {"method": "POST", "path": "/api/vibe/sync"},
+        {"method": "POST", "path": "/api/vibe/activity"},
+        {"method": "POST", "path": "/api/vibe/marks"}
+      ],
+      "fallback_behavior": "Preview uses sample projects. Connected failures are reported and never faked as success."
+    }
+  ]
+}
