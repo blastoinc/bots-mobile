@@ -207,11 +207,14 @@ class Api {
         message is String && message.isNotEmpty ? message : null,
       );
     }
-    final revision = int.tryParse(
-      res.headers['x-blasto-switcher-revision'] ?? '',
-    );
-    if (revision != null && req.url.path.endsWith('/api/state/unread')) {
-      onSwitcherRevision?.call(revision);
+    if (req.url.path.endsWith('/api/state/unread')) {
+      for (final header in res.headers.entries) {
+        if (header.key.toLowerCase() == 'x-blasto-switcher-revision') {
+          final revision = int.tryParse(header.value);
+          if (revision != null) onSwitcherRevision?.call(revision);
+          break;
+        }
+      }
     }
     return res;
   }

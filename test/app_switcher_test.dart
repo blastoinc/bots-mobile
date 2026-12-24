@@ -96,6 +96,7 @@ void main() {
       }
       return paths.length == 2 ? success() : success([rows().last]);
     }));
+    addTearDown(controller.dispose);
     await controller.refresh();
     await controller.refresh(resumed: true);
     expect(paths, ['/api/app-switcher', '/api/entitlements']);
@@ -106,9 +107,18 @@ void main() {
       }
     });
     await controller.checkRevision();
-    await changed.future;
+    await changed.future.timeout(
+      const Duration(seconds: 2),
+      onTimeout: () => fail('Expected one app after revision 5. Requests: $paths'),
+    );
     expect(headers, everyElement('Bearer sample'));
-    expect(paths.last, '/api/entitlements');
+    expect(paths, [
+      '/api/app-switcher',
+      '/api/entitlements',
+      '/api/state/unread',
+      '/api/app-switcher',
+      '/api/entitlements',
+    ]);
   });
 
   test('cache is session scoped and suspension invalidates pending reads', () async {
