@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "name": "Guided setup and mobile pairing acknowledgment",
+  "module": "lib/setup_email.dart",
+  "walkthrough": {
+    "read": {"method": "GET", "path": "/api/setup/walkthrough"},
+    "progress": {"method": "POST", "path": "/api/setup/walkthrough/progress"}
+  },
+  "mobilePairing": {
+    "client": "bots-mobile",
+    "body": {"client": "bots-mobile"},
+    "when": "Once after a successful password, token or Blasto Core sign-in, and once after restoring a saved session.",
+    "core": "Core marks Setup Walkthrough Step 6 (Mobile app pairing) complete when it receives POST /api/setup/walkthrough/progress with {\"client\":\"bots-mobile\"}.",
+    "idempotent": true,
+    "blocking": false,
+    "errors": "A 404, 4xx, 5xx or network error is ignored. Pairing and login continue."
+  },
+  "invariants": [
+    "Send the pairing acknowledgment through the signed-in Blasto Bots Worker. Do not contact Core except to sign in, renew tokens and sign out.",
+    "Keep dismissed progress writes unchanged.",
+    "Never queue the acknowledgment for offline retry beyond the next successful connection.",
+    "Older servers without the walkthrough route stay usable."
+  ]
+}

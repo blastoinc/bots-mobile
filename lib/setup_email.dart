@@ -1,4 +1,8 @@
+import 'package:shared_preferences/shared_preferences.dart';
+
 import 'domain.dart';
+
+const mobilePairingClient = 'bots-mobile';
 
 enum StepStatus { complete, pending, optional }
 
@@ -129,11 +133,43 @@ class EmailStatus {
 }
 
 extension SetupEmailApi on Api {
+  static final _pairingAck = Expando<Future<void>>();
+  static final _pairingAcked = Expando<bool>();
+
   Future<Walkthrough> walkthrough() async =>
       Walkthrough.fromJson(await call('setup/walkthrough'));
 
   Future<Json> setDismissed(bool dismissed) =>
       call('setup/walkthrough/progress', data: {'dismissed': dismissed});
+
+  /// Records Core walkthrough Step 6 after a successful sign-in.
+  /// Failures never throw, so pairing and login stay available.
+  Future<void> acknowledgeMobilePairing() {
+    if (_pairingAcked[this] == true) return Future.value();
+    return _pairingAck[this] ??= _acknowledgeMobilePairing().whenComplete(() {
+      if (_pairingAcked[this] != true) _pairingAck[this] = null;
+    });
+  }
+
+  Future<void> _acknowledgeMobilePairing() async {
+    if (session.isEmpty && core == null) return;
+    final key = 'mobile-pairing:$url';
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getBool(key) == true) {
+        _pairingAcked[this] = true;
+        return;
+      }
+      await call(
+        'setup/walkthrough/progress',
+        data: {'client': mobilePairingClient},
+      );
+      _pairingAcked[this] = true;
+      await prefs.setBool(key, true);
+    } catch (_) {
+      // A 404 or network error must not block pairing or login.
+    }
+  }
 
   Future<Json> forgotPassword(String email) =>
       call('auth/forgot-password', data: {'email': email});

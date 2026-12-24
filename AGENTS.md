@@ -53,7 +53,7 @@ When a feature or API changes, keep the Flutter app in step with its web counter
 
 - **Tenancy:** each user's tenant is isolated by default. Share projects only explicitly, with RBAC checked on the server. Bot `system_wide` scope is opt-in only.
 - **Identity:** shared spaces clearly tell humans from bots. Bot activity and item or milestone marks reach Vibe with server-side attribution.
-- **Setup:** keep the guided setup walkthrough current.
+- **Setup:** keep the guided setup walkthrough current. Follow [`spec/setup.blastospec`](spec/setup.blastospec). After a successful sign-in, acknowledge mobile pairing once with `{"client":"bots-mobile"}`. Never let that call block login.
 - **Email:** Cloudflare Email Sending, with user preferences.
 
 ## Branding

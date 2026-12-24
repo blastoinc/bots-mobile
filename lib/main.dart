@@ -1,3 +1,5 @@
+import 'dart:async';
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -14,6 +16,7 @@ import 'domain.dart';
 import 'l10n/app_localizations.dart';
 import 'localization.dart';
 import 'remote_control.dart';
+import 'setup_email.dart';
 import 'setup_email_panel.dart';
 import 'workspace.dart';
 
@@ -95,6 +98,7 @@ class _BotsState extends State<Bots> {
   void initState() {
     super.initState();
     watch(api);
+    if (api != null) unawaited(api!.acknowledgeMobilePairing());
   }
 
   /// Returns to sign-in when the Core session ends in another Blasto app.
@@ -117,6 +121,7 @@ class _BotsState extends State<Bots> {
   void connect(Api? next, bool demo) {
     locales.connect(next);
     watch(next);
+    if (next != null && !demo) unawaited(next.acknowledgeMobilePairing());
     prefs.setBool('preview', demo);
     setState(() {
       preview = demo;

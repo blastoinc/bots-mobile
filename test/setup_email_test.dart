@@ -9,8 +9,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   final requests = <http.Request>[];
   final api = Api(
     'https://bots.example',
@@ -40,7 +42,10 @@ void main() {
       return http.Response(jsonEncode(body), 200);
     }),
   );
-  setUp(requests.clear);
+  setUp(() {
+    requests.clear();
+    SharedPreferences.setMockInitialValues({});
+  });
 
   test(
     'partial walkthrough preserves six steps and serializes status',
@@ -139,6 +144,70 @@ void main() {
     expect(find.text('Connect Blasto Bots'), findsOneWidget);
     expect(find.text('Dismiss walkthrough'), findsNothing);
     expect(find.text('Send test email'), findsNothing);
+  });
+
+  test('pairing acknowledgment posts bots-mobile once', () async {
+    await api.acknowledgeMobilePairing();
+    expect(requests, hasLength(1));
+    expect(requests.single.method, 'POST');
+    expect(requests.single.url.path, '/api/setup/walkthrough/progress');
+    expect(jsonDecode(requests.single.body), {'client': 'bots-mobile'});
+    await api.acknowledgeMobilePairing();
+    expect(requests, hasLength(1));
+    final again = Api(
+      'https://bots.example',
+      'Bearer sample',
+      MockClient((r) async {
+        requests.add(r);
+        return http.Response('{"ok":true}', 200);
+      }),
+    );
+    await again.acknowledgeMobilePairing();
+    expect(requests, hasLength(1));
+  });
+
+  test('pairing acknowledgment ignores 404 and network errors', () async {
+    final missing = Api(
+      'https://old.example',
+      'Bearer sample',
+      MockClient((r) async {
+        requests.add(r);
+        return http.Response('', 404);
+      }),
+    );
+    await missing.acknowledgeMobilePairing();
+    expect(requests.single.url.path, '/api/setup/walkthrough/progress');
+    requests.clear();
+    final offline = Api(
+      'https://offline.example',
+      'Bearer sample',
+      MockClient((_) => throw http.ClientException('offline')),
+    );
+    await offline.acknowledgeMobilePairing();
+    expect(requests, isEmpty);
+    final retry = Api(
+      'https://old.example',
+      'Bearer sample',
+      MockClient((r) async {
+        requests.add(r);
+        return http.Response('{"ok":true}', 200);
+      }),
+    );
+    await retry.acknowledgeMobilePairing();
+    expect(jsonDecode(requests.single.body), {'client': 'bots-mobile'});
+  });
+
+  test('pairing acknowledgment skips unsigned sessions', () async {
+    final unsigned = Api(
+      'https://bots.example',
+      '',
+      MockClient((r) async {
+        requests.add(r);
+        return http.Response('{"ok":true}', 200);
+      }),
+    );
+    await unsigned.acknowledgeMobilePairing();
+    expect(requests, isEmpty);
   });
 
   testWidgets('forgot password advances to reset with empty secret fields', (
