@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'app_switcher.dart';
 import 'attachment_widgets.dart';
 import 'car_voice.dart';
 import 'composer.dart';
@@ -21,6 +22,7 @@ import 'schedules.dart';
 import 'schedules_page.dart';
 import 'shared_panel.dart';
 import 'shared_spaces.dart';
+import 'switcher_bar.dart';
 import 'system_context.dart';
 import 'vcs.dart';
 import 'vcs_panel.dart';
@@ -63,6 +65,18 @@ class _WorkspaceState extends State<Workspace> {
   final scaffold = GlobalKey<ScaffoldState>();
   final sending = <String>{};
   Timer? timer;
+  Timer? revisionTimer;
+  late final switcher = SwitcherController(widget.api);
+
+  void monitorSwitcher() {
+    revisionTimer?.cancel();
+    if (widget.api != null && !leaving) {
+      revisionTimer = Timer.periodic(const Duration(minutes: 1), (_) {
+        unawaited(switcher.checkRevision());
+      });
+    }
+  }
+
   AppLifecycleListener? lifecycle;
   Chat? get active => store.find(current);
   bool get wide => MediaQuery.sizeOf(context).width >= 760;
@@ -70,8 +84,14 @@ class _WorkspaceState extends State<Workspace> {
   void initState() {
     super.initState();
     unread.addListener(update);
+    switcher.addListener(update);
+    unawaited(switcher.refresh());
+    monitorSwitcher();
     lifecycle = AppLifecycleListener(
+      onInactive: () => revisionTimer?.cancel(),
       onResume: () async {
+        monitorSwitcher();
+        unawaited(switcher.refresh(resumed: true));
         await widget.prefs.reload();
         if (!mounted) return;
         unread.restore();
@@ -103,6 +123,9 @@ class _WorkspaceState extends State<Workspace> {
   void dispose() {
     timer?.cancel();
     lifecycle?.dispose();
+    revisionTimer?.cancel();
+    switcher.removeListener(update);
+    switcher.dispose();
     voice.dispose();
     unread.dispose();
     push?.dispose();
@@ -253,6 +276,8 @@ class _WorkspaceState extends State<Workspace> {
   }
 
   Future<void> leave(bool logout) async {
+    revisionTimer?.cancel();
+    switcher.clear();
     setState(() => leaving = true);
     try {
       if (push?.registered != null) {
@@ -762,6 +787,30 @@ class _WorkspaceState extends State<Workspace> {
 
   @override
   Widget build(BuildContext context) {
+    if (switcher.suspended) {
+      return Scaffold(
+        appBar: SwitcherBar(switcher),
+        body: SafeArea(
+          child: Center(
+            child: ListView(
+              shrinkWrap: true,
+              padding: const EdgeInsets.all(24),
+              children: [
+                Text(context.l10n.billingBody),
+                TextButton(
+                  onPressed: () => switcher.refresh(),
+                  child: Text(context.l10n.switcher_retry),
+                ),
+                TextButton(
+                  onPressed: leaving ? null : () => leave(true),
+                  child: Text(context.l10n.signOut),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     final chat = active;
     final split = wide && parent != null && !settings && chat != null;
     return PopScope(
@@ -771,6 +820,7 @@ class _WorkspaceState extends State<Workspace> {
       },
       child: Scaffold(
         key: scaffold,
+        appBar: SwitcherBar(switcher),
         drawer: wide ? null : Drawer(child: sidebar()),
         body: SafeArea(
           child: Row(

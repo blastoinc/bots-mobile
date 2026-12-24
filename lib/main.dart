@@ -119,6 +119,7 @@ class _BotsState extends State<Bots> {
   }
 
   void connect(Api? next, bool demo) {
+    api?.onSessionEnd?.call();
     locales.connect(next);
     watch(next);
     if (next != null && !demo) unawaited(next.acknowledgeMobilePairing());
