@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'localization.dart';
 import 'ops_panel.dart';
 import 'remote_control.dart';
+import 'theme.dart';
 
 class CredentialsSheet extends StatefulWidget {
   const CredentialsSheet(
@@ -103,10 +104,7 @@ class _CredentialsSheetState extends State<CredentialsSheet> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                StatusPill(
-                                  name,
-                                  Theme.of(context).colorScheme.primary,
-                                ),
+                                StatusPill(name, status: BlastoStatus.info),
                                 Text(
                                   c.title,
                                   style: Theme.of(context)

@@ -10,16 +10,20 @@ import 'package:intl/intl.dart' show NumberFormat;
 import 'attachments.dart';
 import 'domain.dart';
 import 'localization.dart';
+import 'theme.dart';
 
 enum AttachmentSource { files, photos }
 
 /// Opens a device picker. Tests replace it to avoid platform channels.
-typedef PickAttachments =
-    Future<List<PendingAttachment>> Function(AttachmentSource source);
+typedef PickAttachments = Future<List<PendingAttachment>> Function(
+  AttachmentSource source,
+);
 
 /// Saves a downloaded file and returns false when the user cancels.
-typedef SaveAttachment =
-    Future<bool> Function(AttachmentRef file, Uint8List bytes);
+typedef SaveAttachment = Future<bool> Function(
+  AttachmentRef file,
+  Uint8List bytes,
+);
 
 Future<List<PendingAttachment>> pickAttachments(AttachmentSource source) async {
   if (source == AttachmentSource.photos) {
@@ -112,9 +116,8 @@ mixin AttachmentDraft<T extends StatefulWidget> on State<T> {
     return AttachmentPolicy.standard;
   }
 
-  void _notify(String text) => ScaffoldMessenger.of(
-    context,
-  ).showSnackBar(SnackBar(content: Text(text)));
+  void _notify(String text) =>
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
 
   /// Uploads the files that are still missing and returns every ID.
   Future<List<String>> uploadFiles(
@@ -379,9 +382,9 @@ class ContextIndicator extends StatelessWidget {
                 minHeight: 5,
                 backgroundColor: theme.colorScheme.outlineVariant,
                 color: switch (usage.level) {
-                  'high' => theme.colorScheme.error,
-                  'medium' => Colors.orange,
-                  _ => Colors.green,
+                  'high' => BlastoPalette.of(context).danger,
+                  'medium' => BlastoPalette.of(context).warning,
+                  _ => BlastoPalette.of(context).success,
                 },
               ),
             ),

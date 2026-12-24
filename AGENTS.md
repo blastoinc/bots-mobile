@@ -67,6 +67,14 @@ Use only: Blasto, Blasto Core, Blasto Vibe, Blasto Bots, Blasto Inc, blastoinc, 
 - Never run Playwright or browser smoke tests locally; rely on GitHub Actions CI.
 - Work on a separate branch and open a ready-for-review PR. Never push directly to `main`.
 
+## Theme
+
+Follow [`spec/theme.blastospec`](spec/theme.blastospec). Light mode is 06
+Iridescent Horizon and dark mode is 03 Dusk Atelier. Support `theme_preference`
+as `system` (default), `light` or `dark`, persist it locally, and sync it
+through Bots `/api/profile/theme` when Core profile sync exists. Cover both
+languages in `test/theme_test.dart`.
+
 ## Mobile help
 
 Keep the six frozen guides in both ARB catalogs aligned with the app release

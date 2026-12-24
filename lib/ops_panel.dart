@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 
 import 'localization.dart';
+import 'theme.dart';
 
 class OpsPanel extends StatelessWidget {
   const OpsPanel(this.title, this.refresh, this.children, {super.key});
@@ -29,17 +30,21 @@ class OpsPanel extends StatelessWidget {
 }
 
 class StatusPill extends StatelessWidget {
-  const StatusPill(this.label, this.color, {super.key});
+  const StatusPill(this.label, {this.status = BlastoStatus.neutral, super.key});
   final String label;
-  final Color color;
+  final BlastoStatus status;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-    decoration: BoxDecoration(
-      color: color.withValues(alpha: .1),
-      borderRadius: BorderRadius.circular(20),
-    ),
-    child: Text(label, style: TextStyle(color: color)),
-  );
+  Widget build(BuildContext context) {
+    final colors = statusColors(status, BlastoPalette.of(context));
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: colors.bg,
+        border: Border.all(color: colors.border),
+        borderRadius: BorderRadius.circular(radiusPill),
+      ),
+      child: Text(label, style: TextStyle(color: colors.text)),
+    );
+  }
 }

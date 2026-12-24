@@ -34,6 +34,7 @@ For administrators using the Blasto Inc services, confirm which hosts your organ
 4. Choose **Verify email**, request a message for your account address, then enter the verification token and select **Confirm email**. This panel is also available after testing the server before sign-in.
 5. Open **Email notification preferences**, change the categories offered by the server and select **Save preferences**. Security alerts and password resets stay enabled. Refresh to check the saved values.
 6. Optionally select a Blasto Vibe project in a conversation. Use **Sync context** and check the linked project before sending tasks with **Create in Vibe**.
+7. Open **Settings** and choose **System**, **Light** or **Dark**. System follows the device. Light uses Iridescent Horizon and Dark uses Dusk Atelier. The app stores `theme_preference` locally and syncs it through `GET` and `PUT /api/profile/theme` when that route is available.
 
 ## Shared Blasto Core sign-in
 
@@ -81,5 +82,6 @@ All paths below are relative to `/api/`. These are the client's expected JSON fi
 | POST auth/reset-password | `token`, `newPassword` |
 | POST auth/verify-email/confirm | `token` |
 | GET and PUT notifications/email/preferences | Boolean category map including `security` and `passwordReset`. GET also accepts a `preferences` wrapper. |
+| GET and PUT profile/theme | `theme_preference` is `system`, `light` or `dark`. Responses include `synced`. Missing routes keep the device choice. |
 | GET email/status | `configured`, `enabled`, `from` |
 | POST email/test | `to` recipient address |

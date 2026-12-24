@@ -159,7 +159,7 @@ void main() {
       MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: Workspace(prefs, api, (_, _) {}, () {}, device: device),
+        home: Workspace(prefs, api, (_, _) {}, device: device),
       ),
     );
     await t.pumpAndSettle();

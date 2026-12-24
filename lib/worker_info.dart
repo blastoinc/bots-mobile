@@ -7,6 +7,7 @@ import 'package:http/http.dart' show ClientException;
 import 'domain.dart';
 import 'localization.dart';
 import 'ops_panel.dart';
+import 'theme.dart';
 
 String formatBytes(int bytes) {
   const units = ['B', 'KB', 'MB', 'GB', 'TB', 'PB'];
@@ -148,11 +149,10 @@ class _WorkerInfoPanelState extends State<WorkerInfoPanel> {
 
   Widget card(WorkerSystemInfo w) {
     final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final statusColor = switch (w.status) {
-      'online' => colors.tertiary,
-      'busy' => colors.secondary,
-      _ => colors.onSurfaceVariant,
+    final status = switch (w.status) {
+      'online' => BlastoStatus.success,
+      'busy' => BlastoStatus.warning,
+      _ => BlastoStatus.neutral,
     };
     return Card.outlined(
       child: Padding(
@@ -171,7 +171,7 @@ class _WorkerInfoPanelState extends State<WorkerInfoPanel> {
                     style: theme.textTheme.titleMedium,
                   ),
                 ),
-                StatusPill(context.l10n.label(w.status), statusColor),
+                StatusPill(context.l10n.label(w.status), status: status),
               ],
             ),
             Text(
