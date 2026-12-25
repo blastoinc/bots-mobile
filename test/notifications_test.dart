@@ -110,6 +110,14 @@ void main() {
       ..read(thread)
       ..clear();
     expect(badges, [0, 1, 2, 3, 4, 3, 1, 0]);
+    unread
+      ..receive(bot)
+      ..receive(thread)
+      ..receive(group)
+      ..forget('a');
+    expect(unread.conversation('a'), 0);
+    expect(unread.conversation('b'), 1);
+    expect(Unread(prefs, 'counts', badge: (_) async {}).total, 1);
   });
   testWidgets('delivery badges, notification taps, thread chips and mark all', (
     t,

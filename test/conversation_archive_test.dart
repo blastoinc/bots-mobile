@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:bots_mobile/conversations.dart';
 import 'package:bots_mobile/core/i18n/date_time_format.dart';
 import 'package:bots_mobile/domain.dart';
+import 'package:bots_mobile/editor.dart';
 import 'package:bots_mobile/l10n/app_localizations.dart';
 import 'package:bots_mobile/main.dart';
 import 'package:bots_mobile/notifications.dart';
@@ -82,6 +83,15 @@ void main() {
     expect(store.find('atlas'), isNotNull);
     expect(store.history('atlas'), isEmpty);
     expect(atlas.archived, isFalse);
+
+    await store.setArchived(store.find('nova')!, true);
+    final edited = await store.edit(
+      Chat('nova', 'Nova edited', 'Writing and ideas', archived: false),
+      false,
+    );
+    expect(edited.archived, isTrue);
+    expect(store.find('nova')!.name, 'Nova edited');
+    expect(store.find('nova')!.archived, isTrue);
   });
 
   test('connected archive calls the bots conversation endpoints', () async {
@@ -464,5 +474,78 @@ void main() {
     );
     expect(find.textContaining('400'), findsNothing);
     expect(find.text('Ready'), findsOneWidget);
+  });
+
+  testWidgets('editing an archived chat keeps it archived', (t) async {
+    Chat? saved;
+    final old = Chat(
+      'atlas',
+      'Atlas',
+      'Research and planning',
+      archived: true,
+      archivedAt: '2026-12-25T12:00:00Z',
+    );
+    await t.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () async {
+              saved = await showDialog<Chat>(
+                context: context,
+                builder: (_) => Editor(false, [old], old, preview: true),
+              );
+            },
+            child: const Text('Open'),
+          ),
+        ),
+      ),
+    );
+    await t.tap(find.text('Open'));
+    await t.pumpAndSettle();
+    final nameField = find.byType(TextFormField).first;
+    await t.ensureVisible(nameField);
+    await t.tap(nameField);
+    await t.enterText(nameField, 'Atlas Two');
+    await t.pump();
+    expect(find.widgetWithText(TextFormField, 'Atlas Two'), findsOneWidget);
+    await t.tap(find.text('Save'));
+    await t.pumpAndSettle();
+    expect(saved!.name, 'Atlas Two');
+    expect(saved!.archived, isTrue);
+    expect(saved!.archivedAt, '2026-12-25T12:00:00Z');
+  });
+
+  testWidgets('deleting a conversation clears its unread badges', (t) async {
+    t.view.devicePixelRatio = 1;
+    t.view.physicalSize = const Size(390, 844);
+    addTearDown(t.view.reset);
+    SharedPreferences.setMockInitialValues({
+      'preview': true,
+      'unread:demo': [
+        jsonEncode(['nova', null, 2]),
+        jsonEncode(['nova', 'style', 1]),
+      ],
+    });
+    await t.pumpWidget(Bots(await SharedPreferences.getInstance()));
+    await t.pumpAndSettle();
+    await t.tap(find.byTooltip('Menu'));
+    await t.pumpAndSettle();
+    expect(find.text('3'), findsWidgets);
+    expect(find.byIcon(Icons.subdirectory_arrow_right), findsOneWidget);
+    await t.longPress(find.text('Nova').last);
+    await t.pumpAndSettle();
+    await t.tap(find.widgetWithText(PopupMenuItem<VoidCallback>, 'Delete'));
+    await t.pumpAndSettle();
+    await t.tap(find.widgetWithText(FilledButton, 'Delete'));
+    await t.pumpAndSettle();
+    await t.tap(find.byTooltip('Menu'));
+    await t.pumpAndSettle();
+    expect(find.text('Nova'), findsWidgets);
+    expect(find.text('3'), findsNothing);
+    expect(find.byIcon(Icons.subdirectory_arrow_right), findsNothing);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getStringList('unread:demo') ?? [], isEmpty);
   });
 }

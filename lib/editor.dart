@@ -232,6 +232,8 @@ class _EditorState extends State<Editor> {
       routing: routing,
       members: group ? members : null,
       pin: pin,
+      archived: old?.archived ?? false,
+      archivedAt: old?.archivedAt,
       prompt: mode == 'Prompt' ? prompt : '',
       bytes: mode == 'Upload' ? bytes : null,
       tint: mode == 'Upload' ? tint : null,

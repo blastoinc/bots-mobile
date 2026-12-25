@@ -250,6 +250,13 @@ class Conversations {
       );
       chat = Chat.read({...chat.json, ...result});
     }
+    if (!create) {
+      final previous = find(chat.id);
+      if (previous != null) {
+        chat.archived = previous.archived;
+        chat.archivedAt = previous.archivedAt;
+      }
+    }
     final index = chats.indexWhere((c) => c.id == chat.id);
     if (index < 0) {
       chats.add(chat);

@@ -537,6 +537,7 @@ class _WorkspaceState extends State<Workspace> {
     try {
       await store.deleteConversation(chat);
       if (!mounted) return;
+      unread.forget(chat.id);
       leaveConversation(chat.id);
       update();
     } catch (e) {
