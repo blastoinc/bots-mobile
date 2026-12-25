@@ -12,6 +12,7 @@ import 'car_voice.dart';
 import 'chat_status.dart';
 import 'composer.dart';
 import 'conversations.dart';
+import 'core/i18n/date_time_format.dart';
 import 'core/i18n/locale_controller.dart';
 import 'core_sso.dart';
 import 'domain.dart';
@@ -173,7 +174,7 @@ class _WorkspaceState extends State<Workspace> {
     try {
       await store.load();
       if (!mounted) return;
-      current = store.chats.firstOrNull?.id;
+      current = store.active.firstOrNull?.id ?? store.chats.firstOrNull?.id;
       if (current != null) await refresh(current!);
       if (!mounted || widget.api == null) return;
       // The chat is ready. Notifications can finish setting up behind it.
@@ -252,7 +253,9 @@ class _WorkspaceState extends State<Workspace> {
     scaffold.currentState?.closeDrawer();
     final open = active;
     bot ??=
-        (open == null ? null : store.partner(open)) ?? store.bots.firstOrNull;
+        (open == null ? null : store.partner(open)) ??
+        store.bots.where((b) => !b.archived).firstOrNull ??
+        store.bots.firstOrNull;
     if (bot == null) {
       unawaited(edit(false));
       return;
@@ -459,7 +462,91 @@ class _WorkspaceState extends State<Workspace> {
       value: () => edit(chat.group, chat),
       child: Text(context.l10n.edit),
     ),
+    if (store.conversationArchive && !identical(chat, draft)) ...[
+      PopupMenuItem(
+        value: () => chat.archived ? restoreChat(chat) : archiveChat(chat),
+        child: Text(
+          chat.archived ? context.l10n.restore : context.l10n.archiveLabel,
+        ),
+      ),
+      PopupMenuItem(
+        value: () => deleteChat(chat),
+        child: Text(context.l10n.deleteLabel),
+      ),
+    ],
   ];
+
+  Chat? nextActive([String? skip]) =>
+      store.chats.where((c) => !c.archived && c.id != skip).firstOrNull;
+
+  void leaveConversation(String id) {
+    if (current != id) return;
+    final next = nextActive(id);
+    if (next != null) {
+      open(next.id);
+      return;
+    }
+    newChat();
+  }
+
+  Future<void> archiveChat(Chat chat) async {
+    try {
+      await store.setArchived(chat, true);
+      if (!mounted) return;
+      leaveConversation(chat.id);
+      update();
+    } catch (e) {
+      fail(e);
+    }
+  }
+
+  Future<void> restoreChat(Chat chat) async {
+    try {
+      await store.setArchived(chat, false);
+      if (!mounted) return;
+      update();
+    } catch (e) {
+      fail(e);
+    }
+  }
+
+  Future<bool> confirmDelete(Chat chat) async {
+    final strings = context.l10n;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(strings.deleteConversation(chat.name)),
+        content: Text(strings.deleteConversationBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(strings.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(strings.deleteLabel),
+          ),
+        ],
+      ),
+    );
+    return confirmed == true;
+  }
+
+  Future<void> deleteChat(Chat chat) async {
+    if (!await confirmDelete(chat) || !mounted) return;
+    try {
+      await store.deleteConversation(chat);
+      if (!mounted) return;
+      leaveConversation(chat.id);
+      update();
+    } catch (e) {
+      if (e is ApiException && e.statusCode == 400) {
+        fail(context.l10n.conversationBusy);
+      } else {
+        fail(e);
+      }
+    }
+  }
 
   /// Long press opens the same menu on every row.
   Future<void> showChatActions(BuildContext context, Chat chat) async {
@@ -478,10 +565,13 @@ class _WorkspaceState extends State<Workspace> {
     action?.call();
   }
 
-  Widget chatRow(Chat chat, {bool threads = true}) {
+  Widget chatRow(Chat chat, {bool threads = true, String section = 'chat'}) {
     final selected = current == chat.id && !settings;
     final unreadCount = unread.conversation(chat.id);
-    return Column(
+    final archivedAt = chat.archived
+        ? formatTimestamp(chat.archivedAt, context.l10n.localeName)
+        : null;
+    final tile = Column(
       children: [
         Builder(
           builder: (context) => row(
@@ -493,7 +583,23 @@ class _WorkspaceState extends State<Workspace> {
                       scopeBadge(context, chat.visibilityScope),
                     ],
                   )
-                : line(chat.name),
+                : archivedAt == null
+                ? line(chat.name)
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      line(chat.name),
+                      Text(
+                        archivedAt,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: BlastoPalette.of(context).muted,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
             selected: selected,
             leading: chat.group && !features.sidebarDetails
                 ? null
@@ -556,6 +662,42 @@ class _WorkspaceState extends State<Workspace> {
             ),
       ],
     );
+    if (!store.conversationArchive) return tile;
+    final palette = BlastoPalette.of(context);
+    return Dismissible(
+      key: ValueKey('$section:${chat.id}'),
+      confirmDismiss: (direction) async {
+        if (direction == DismissDirection.startToEnd) {
+          await (chat.archived ? restoreChat(chat) : archiveChat(chat));
+        } else {
+          await deleteChat(chat);
+        }
+        return false;
+      },
+      background: ColoredBox(
+        color: palette.alt,
+        child: Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Text(
+              chat.archived ? context.l10n.restore : context.l10n.archiveLabel,
+            ),
+          ),
+        ),
+      ),
+      secondaryBackground: ColoredBox(
+        color: palette.alt,
+        child: Align(
+          alignment: AlignmentDirectional.centerEnd,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Text(context.l10n.deleteLabel),
+          ),
+        ),
+      ),
+      child: tile,
+    );
   }
 
   Widget sidebar() {
@@ -600,8 +742,8 @@ class _WorkspaceState extends State<Workspace> {
         ),
       if (features.sidebarDetails) ...[
         heading(l10n.pinned),
-        for (final chat in store.chats.where((c) => c.pin))
-          chatRow(chat, threads: false),
+        for (final chat in store.chats.where((c) => c.pin && !c.archived))
+          chatRow(chat, threads: false, section: 'pin'),
       ],
       heading(
         l10n.bots,
@@ -616,12 +758,30 @@ class _WorkspaceState extends State<Workspace> {
           ],
         ),
       ),
-      for (final chat in pinnedFirst(store.bots)) chatRow(chat),
-      if (store.chats.any((c) => c.group)) heading(l10n.recents),
+      for (final chat in pinnedFirst(store.bots.where((c) => !c.archived)))
+        chatRow(chat, section: 'bot'),
+      if (store.chats.any((c) => c.group && !c.archived)) heading(l10n.recents),
       for (final chat in pinnedFirst(
-        store.chats.reversed.where((c) => c.group),
+        store.chats.reversed.where((c) => c.group && !c.archived),
       ))
-        chatRow(chat),
+        chatRow(chat, section: 'room'),
+      if (store.conversationArchive) ...[
+        heading(l10n.archived),
+        if (store.archived.isEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(10, 8, 10, 4),
+            child: Text(
+              l10n.noArchived,
+              style: TextStyle(
+                color: BlastoPalette.of(context).muted,
+                fontSize: 13,
+              ),
+            ),
+          )
+        else
+          for (final chat in store.archived)
+            chatRow(chat, threads: false, section: 'archived'),
+      ],
     ];
     final footer = [const Divider(height: 9), quickSettings(), account()];
     const padding = EdgeInsets.symmetric(horizontal: 8);
@@ -657,6 +817,7 @@ class _WorkspaceState extends State<Workspace> {
                 ),
                 Expanded(
                   child: ListView(
+                    key: const Key('sidebar'),
                     padding: padding,
                     children: [...list, if (short) ...footer],
                   ),

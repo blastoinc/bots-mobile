@@ -21,16 +21,25 @@ class Conversations {
   final parents = <String, String>{};
   final thinking = <String>{};
 
+  /// Archive, restore and delete are available in Preview and when the server
+  /// advertises conversation_archive.
+  bool conversationArchive = true;
+
   /// Context usage reported by the server, by conversation and reply thread.
   final usage = <(String, String?), ContextUsage?>{};
   String id() => DateTime.now().microsecondsSinceEpoch.toString();
   List<Chat> get bots => chats.where((b) => !b.group).toList();
+  List<Chat> get active => chats.where((c) => !c.archived).toList();
+  List<Chat> get archived => chats.where((c) => c.archived).toList();
   Chat? find(String? id) => chats.where((c) => c.id == id).firstOrNull;
+  String conversationPath(String id, [String action = '']) =>
+      'conversations/${Uri.encodeComponent(id)}${action.isEmpty ? '' : '/$action'}';
   List<Message> history(String id) => messages.putIfAbsent(id, () => []);
   String path(String id) => 'threads/${Uri.encodeComponent(id)}/messages';
   Future<void> load() async {
     final saved = jsonDecode(prefs.getString('data:$scope') ?? '{}') as Json;
     final local = [for (final j in saved['chats'] ?? []) Chat.read(j)];
+    conversationArchive = api == null;
     if (api == null) {
       chats = local.isEmpty
           ? [
@@ -88,7 +97,121 @@ class Conversations {
             ...j,
           }),
       ];
+      await loadArchiveSupport();
     }
+  }
+
+  Future<void> loadArchiveSupport() async {
+    if (api == null) {
+      conversationArchive = true;
+      return;
+    }
+    try {
+      final flags = (await api!.call('capabilities'))['capabilities'];
+      conversationArchive =
+          flags is Json && flags['conversation_archive'] == true;
+    } catch (_) {
+      conversationArchive = chats.any((c) => c.archived);
+    }
+    if (!conversationArchive) return;
+    try {
+      for (final row in await listConversations(archived: 'all')) {
+        applyConversation(row);
+      }
+    } catch (_) {
+      // GET /api/state already carries archived and archived_at.
+    }
+  }
+
+  Future<List<Json>> listConversations({String archived = 'false'}) async {
+    if (api == null) {
+      return [
+        for (final chat in chats)
+          if (archived == 'all' ||
+              (archived == 'true' || archived == 'archived') == chat.archived)
+            conversationRecord(chat),
+      ];
+    }
+    final body = await api!.call(
+      'conversations?archived=${Uri.encodeQueryComponent(archived)}',
+    );
+    return [
+      for (final row in body['conversations'] ?? [])
+        if (row is Json) row,
+    ];
+  }
+
+  Future<Json> readConversation(String id) async {
+    if (api == null) {
+      final chat = find(id);
+      if (chat == null) throw ApiException(404);
+      return conversationRecord(chat);
+    }
+    final body = await api!.call(conversationPath(id));
+    final conversation = body['conversation'];
+    if (conversation is! Json) throw const FormatException();
+    applyConversation(conversation);
+    return conversation;
+  }
+
+  Json conversationRecord(Chat chat) => {
+    'id': chat.id,
+    'name': chat.name,
+    'kind': chat.group ? 'room' : 'bot',
+    'archived': chat.archived,
+    'archived_at': chat.archivedAt,
+  };
+
+  void applyConversation(Json row) {
+    final chat = find(row['id'] as String?);
+    if (chat == null) return;
+    chat.archived = row['archived'] == true;
+    chat.archivedAt = row['archived_at'] is String
+        ? row['archived_at'] as String
+        : null;
+  }
+
+  Future<void> setArchived(Chat chat, bool archived) async {
+    if (api != null) {
+      final body = await api!.call(
+        conversationPath(chat.id, archived ? 'archive' : 'unarchive'),
+        data: {},
+      );
+      final conversation = body['conversation'];
+      applyConversation(
+        conversation is Json
+            ? conversation
+            : {
+                'id': chat.id,
+                'archived': archived,
+                'archived_at': archived
+                    ? DateTime.now().toUtc().toIso8601String()
+                    : null,
+              },
+      );
+    } else {
+      chat.archived = archived;
+      chat.archivedAt = archived
+          ? DateTime.now().toUtc().toIso8601String()
+          : null;
+    }
+    save();
+  }
+
+  /// Deletes messages and dependent rows. The bot or group stays.
+  Future<void> deleteConversation(Chat chat) async {
+    if (api != null) {
+      final body = await api!.call(conversationPath(chat.id), method: 'DELETE');
+      if (body['deleted'] != true || body['id'] != chat.id) {
+        throw const FormatException();
+      }
+    }
+    messages[chat.id] = [];
+    thinking.remove(chat.id);
+    usage.removeWhere((key, _) => key.$1 == chat.id);
+    chat.archived = false;
+    chat.archivedAt = null;
+    save();
   }
 
   /// Picks up providers connected in Core since the last load.
@@ -226,7 +349,16 @@ class Conversations {
         parents[result['id']] = parent;
         save();
       }
+      if (chat.archived) {
+        chat.archived = false;
+        chat.archivedAt = null;
+        save();
+      }
       return;
+    }
+    if (chat.archived) {
+      chat.archived = false;
+      chat.archivedAt = null;
     }
     final list = history(chat.id);
     list.add(Message(id(), 'You', text, parent));

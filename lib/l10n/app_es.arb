@@ -938,14 +938,14 @@
   "helpIntro": "Pregunte cómo usar Blasto Bots. Su pregunta y los mensajes recientes se envían a Blasto Bots y, si está conectado, a Blasto Core. Omita contraseñas y tokens.",
   "helpLocal": "Respuestas de las guías de este dispositivo",
   "helpSources": "Fragmentos de las guías",
-  "helpStartBody": "Ingrese la dirección HTTPS de Blasto Bots, pruebe la conexión e inicie sesión. Para explorar con datos de ejemplo, elija Probar vista previa.\n\nAbra el menú y pulse + junto a Bots. Dele un nombre, un rol e instrucciones al bot. Guárdelo, abra su chat y pruebe una tarea pequeña. Revise el modelo y la respuesta antes de añadir el bot a un grupo. Pulse un mensaje para responder en un hilo. Pulse Nuevo chat para empezar de nuevo sin los mensajes anteriores.\n\nPara compartir archivos, pulse + en el cuadro de mensaje y elija archivos o fotos. Puede añadir hasta 10 archivos y 50 MB por mensaje, incluidos imágenes, PDF, documentos, hojas de cálculo, código fuente, audio, video y archivos comprimidos. Los programas, scripts y páginas web están bloqueados. Pulse un archivo de un mensaje para guardarlo.",
+  "helpStartBody": "Ingrese la dirección HTTPS de Blasto Bots, pruebe la conexión e inicie sesión. Para explorar con datos de ejemplo, elija Probar vista previa.\n\nAbra el menú y pulse + junto a Bots. Dele un nombre, un rol e instrucciones al bot. Guárdelo, abra su chat y pruebe una tarea pequeña. Revise el modelo y la respuesta antes de añadir el bot a un grupo. Pulse un mensaje para responder en un hilo. Pulse Nuevo chat para empezar de nuevo sin los mensajes anteriores. Mantenga pulsada una conversación, o abra su menú, para archivarla, restaurarla desde Archivados o eliminarla después de confirmar. Al eliminar se borran los mensajes y se conserva el bot o el grupo.\n\nPara compartir archivos, pulse + en el cuadro de mensaje y elija archivos o fotos. Puede añadir hasta 10 archivos y 50 MB por mensaje, incluidos imágenes, PDF, documentos, hojas de cálculo, código fuente, audio, video y archivos comprimidos. Los programas, scripts y páginas web están bloqueados. Pulse un archivo de un mensaje para guardarlo.",
   "helpCoreBody": "Pida al administrador del espacio que vincule Blasto Bots con Blasto Core y pruebe la conexión. En el teléfono, inicie sesión en Blasto Bots con la dirección de su espacio.\n\nEn Blasto Core, configure el proveedor de IA, el modelo y las credenciales de la cuenta vinculada al token de Core. El selector de modelo del bot no cambia el proveedor del asistente de ayuda. Si no hay IA disponible, abra las guías citadas.",
   "helpAppsTitle": "Sincronizar Blasto Bots en el móvil y el ordenador",
-  "helpAppsBody": "Inicie sesión en el teléfono y el ordenador con la misma URL del espacio de Blasto Bots y la misma cuenta. Use la dirección de Blasto Bots aunque Blasto Core esté en otro servidor.\n\nCompare sus bots y grupos. Si difieren, revise el servidor en Ajustes y compruebe que esté en el mismo espacio. La vista previa usa datos de ejemplo. La conversación de ayuda se conserva en memoria hasta que salga de la ayuda.",
+  "helpAppsBody": "Inicie sesión en el teléfono y el ordenador con la misma URL del espacio de Blasto Bots y la misma cuenta. Use la dirección de Blasto Bots aunque Blasto Core esté en otro servidor.\n\nCompare sus bots y grupos. Si difieren, revise el servidor en Ajustes y compruebe que esté en el mismo espacio. Archive, restaure o elimine una conversación desde el menú del cajón. La vista previa usa datos de ejemplo. La conversación de ayuda se conserva en memoria hasta que salga de la ayuda.",
   "helpStartTitle": "Primeros pasos con Blasto Bots",
   "helpStartCategory": "Configuración",
   "helpStartSummary": "Cree un bot autónomo y pruebe su primera tarea.",
-  "helpStartKeywords": "crear,gestionar,bots,editar,instrucciones,autónomos,archivos,adjuntos,contexto",
+  "helpStartKeywords": "crear,gestionar,bots,editar,instrucciones,autónomos,archivos,adjuntos,contexto,archivar,eliminar",
   "helpCoreTitle": "Conexión a Blasto Core y proveedores de IA por usuario",
   "helpCoreCategory": "Configuración",
   "helpCoreSummary": "Conecte su espacio y elija el proveedor de IA de su cuenta.",
@@ -962,7 +962,7 @@
   "helpControlKeywords": "trabajador,telemetría,pantalla,1Password",
   "helpAppsCategory": "Configuración",
   "helpAppsSummary": "Vincule un teléfono u ordenador con el espacio correcto.",
-  "helpAppsKeywords": "móvil,móviles,escritorio,android,ios,vincular,aplicación",
+  "helpAppsKeywords": "móvil,móviles,escritorio,android,ios,vincular,aplicación,archivar,eliminar",
   "helpSupportTitle": "Solución de problemas y soporte",
   "helpSupportCategory": "Operaciones",
   "helpSupportSummary": "Investigue la falta de respuestas e informe de un problema de forma segura.",
@@ -1132,5 +1132,18 @@
   "statusListening": "Escuchando...",
   "moreOptions": "Más opciones",
   "hideSidebar": "Ocultar barra lateral",
-  "account": "Cuenta"
+  "account": "Cuenta",
+  "archiveLabel": "Archivar",
+  "archived": "Archivados",
+  "noArchived": "No hay chats archivados",
+  "deleteConversation": "¿Eliminar «{name}»?",
+  "@deleteConversation": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteConversationBody": "Se eliminarán los mensajes de esta conversación. El bot o el grupo se conservará. Esta acción no se puede deshacer.",
+  "conversationBusy": "Espere a que termine el trabajo en esta conversación e inténtelo de nuevo."
 }
