@@ -247,7 +247,7 @@ class _WorkspaceState extends State<Workspace> {
   }
 
   /// Starts a chat with [bot], or with the bot of the open chat.
-  void newChat([Chat? bot]) {
+  void newChat({Chat? bot, bool keepDraft = false}) {
     if (loading || loadFailed) return;
     scaffold.currentState?.closeDrawer();
     final open = active;
@@ -260,7 +260,7 @@ class _WorkspaceState extends State<Workspace> {
     timer?.cancel();
     setState(() {
       draft = Chat(
-        draft?.id ?? store.id(),
+        keepDraft ? (draft?.id ?? store.id()) : store.id(),
         context.l10n.newChat,
         '',
         members: [bot!.id],
@@ -1032,7 +1032,7 @@ class _WorkspaceState extends State<Workspace> {
               PopupMenuButton<Chat>(
                 tooltip: context.l10n.chooseBot,
                 borderRadius: BorderRadius.circular(radiusPill),
-                onSelected: newChat,
+                onSelected: (b) => newChat(bot: b, keepDraft: true),
                 itemBuilder: (_) => [
                   for (final b in store.bots)
                     PopupMenuItem(value: b, child: Text(b.name)),
