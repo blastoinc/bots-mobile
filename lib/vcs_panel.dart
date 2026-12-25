@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'core/i18n/date_time_format.dart';
 import 'localization.dart';
 import 'ops_panel.dart';
+import 'repo_picker.dart';
 import 'theme.dart';
 import 'vcs.dart';
 
@@ -216,23 +217,15 @@ class _VcsPanelState extends State<VcsPanel> {
               ],
             ),
             const SizedBox(height: 12),
-            DropdownButtonFormField<String>(
-              initialValue: repository,
-              decoration: InputDecoration(labelText: context.l10n.repository),
-              items: [
-                for (final name in [
-                  'blastoinc/bots',
-                  'blastoinc/core',
-                  'blastoinc/vibe',
-                ])
-                  DropdownMenuItem(value: name, child: Text(name)),
-              ],
-              onChanged: busy
-                  ? null
-                  : (value) {
-                      repository = value!;
-                      load();
-                    },
+            RepoPicker(
+              client: widget.client,
+              value: repository,
+              provider: provider,
+              enabled: !busy,
+              onChanged: (value) {
+                repository = value;
+                load();
+              },
             ),
             const SizedBox(height: 20),
             if (busy)
