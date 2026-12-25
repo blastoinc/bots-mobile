@@ -23,18 +23,18 @@ For administrators using the Blasto Inc services, confirm which hosts your organ
 1. Get the matching releases of [Blasto Core](https://github.com/blastoinc/core) and [Blasto Bots](https://github.com/blastoinc/bots). This Flutter repository contains the client. Use each service's deployment instructions for its database migrations, secrets and binding names.
 2. Deploy Blasto Core first. In the Cloudflare dashboard open the deployed Worker, go to **Settings → Domains & Routes**, and add the custom domain `core.blasto.dev`. Confirm you can sign in and have access to the intended workspace.
 3. Configure the Blasto Bots deployment with the Core origin `https://core.blasto.dev` and the workspace access credentials issued by your Core administrator. Use the deployment's secret store for credentials. Deploy the Bots Worker, attach `bots.blasto.dev` in the same way and check `https://bots.blasto.dev/api/state`. A sign-in challenge can be expected before authentication. An HTML landing page in place of API data after sign-in suggests a routing problem.
-4. For optional project sync, deploy or use [Blasto Vibe](https://github.com/blastoinc/vibe) at `https://vibe.blasto.dev`. Configure the Bots integration for the same workspace and grant access to a project. Confirm that project appears in a signed-in conversation.
+4. For optional project sync, deploy or use [Blasto Vibe](https://github.com/blastoinc/vibe) at `https://vibe.blasto.dev`. Configure the Bots integration for the same workspace and grant access to a project. Confirm that project appears in a signed-in conversation on the web.
 5. Install the Flutter app from your team's distribution channel. For a development device with the Flutter SDK and platform tools installed, run `flutter pub get` and then `flutter run` from this repository.
 
 ## Connect the app
 
 1. Open **Guided setup** for a six-step checklist. Close it, enter `https://bots.blasto.dev` as **Server URL** and choose **Test connection**. The app adds `/api` itself.
-2. Sign in with your username and password or choose **Use API token**. Complete any authenticator challenge. If the server uses Blasto Core, you can choose **Sign in with Blasto Core** instead and finish in the browser. Confirm that the workspace shows the expected conversations. After a successful sign-in the app posts `{"client":"bots-mobile"}` once to `/api/setup/walkthrough/progress`. That acknowledgment lets Core mark **Mobile app pairing** complete. A missing route or network error does not block sign-in.
+2. Sign in with your username and password or open **More options** and choose **Use API token**. Complete any authenticator challenge. If the server uses Blasto Core, you can choose **Sign in with Blasto Core** instead and finish in the browser. Confirm that the workspace shows the expected conversations. After a successful sign-in the app posts `{"client":"bots-mobile"}` once to `/api/setup/walkthrough/progress`. That acknowledgment lets Core mark **Mobile app pairing** complete. A missing route or network error does not block sign-in.
 3. Open **Settings → Guided setup** and choose **Refresh** after changes. Complete steps are ready, pending steps need attention, and optional steps can be skipped. **Dismiss walkthrough** saves the collapsed state. Return here and choose **Reopen walkthrough** to restore it.
-4. Choose **Verify email**, request a message for your account address, then enter the verification token and select **Confirm email**. This panel is also available after testing the server before sign-in.
+4. Choose **Verify email**, request a message for your account address, then enter the verification token and select **Confirm email**. Before sign-in, find it under **More options** after testing the server.
 5. Open **Email notification preferences**, change the categories offered by the server and select **Save preferences**. Security alerts and password resets stay enabled. Refresh to check the saved values.
-6. Optionally select a Blasto Vibe project in a conversation. Use **Sync context** and check the linked project before sending tasks with **Create in Vibe**.
-7. Open **Settings** and choose **System**, **Light** or **Dark**. System follows the device. Light uses Iridescent Horizon and Dark uses Dusk Atelier. The app stores `theme_preference` locally and syncs it through `GET` and `PUT /api/profile/theme` when that route is available.
+6. Optionally link a Blasto Vibe project to a conversation in Blasto Bots on the web. The app hides its project bar by default. See [hidden features](../README.md#hidden-features).
+7. Open **Settings** and choose **System**, **Light** or **Dark**. System follows the device. The app stores `theme_preference` locally and syncs it through `GET` and `PUT /api/profile/theme` when that route is available.
 
 ## Shared Blasto Core sign-in
 
@@ -58,9 +58,9 @@ In Blasto Core, register this public client before you use it. Without it, Core 
 
 Follow [Cloudflare's sending guide](https://developers.cloudflare.com/email-service/get-started/send-emails/) to onboard a sender domain such as `blasto.dev`, verify its DNS records and authorize a test recipient where required. Configure the sending Worker with the email binding or server API credentials supported by your deployment and a From address on that domain. Redeploy after changing bindings.
 
-The server decides when to send a welcome message on account creation, issues verification and password-reset tokens, and applies saved categories to notification events. Cloudflare handles delivery. An administrator can open **Settings → Cloudflare Email · Admin** to check configuration, sending state and sender. Enter a recipient you control and choose **Send test email** here or in the live guide. Check the inbox and delivery logs. A successful request alone does not confirm delivery.
+The server decides when to send a welcome message on account creation, issues verification and password-reset tokens, and applies saved categories to notification events. Cloudflare handles delivery. An administrator can open **Settings → Cloudflare Email · Admin** in builds with the `opsPanel` flag to check configuration, sending state and sender. Enter a recipient you control and choose **Send test email** there or in the live guide. Check the inbox and delivery logs. A successful request alone does not confirm delivery.
 
-To recover an account, test the same server on the connection screen, choose **Forgot password**, and enter the account email. Use the latest token from the message and choose a new password. If you closed the panel, open **Reset password** directly. Sign in again. Keep tokens private.
+To recover an account, test the same server on the connection screen, choose **Forgot password**, and enter the account email. Use the latest token from the message and choose a new password. If you closed the panel, open **More options → Reset password** directly. Sign in again. Keep tokens private.
 
 ## Troubleshooting
 

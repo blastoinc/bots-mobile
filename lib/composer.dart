@@ -6,9 +6,11 @@ import 'package:flutter/material.dart';
 import 'package:record/record.dart';
 
 import 'attachment_widgets.dart';
-import 'attachments.dart';
+import 'chat_status.dart';
 import 'domain.dart';
+import 'features.dart';
 import 'localization.dart';
+import 'theme.dart';
 
 class Composer extends StatefulWidget {
   const Composer(
@@ -19,12 +21,18 @@ class Composer extends StatefulWidget {
     super.key,
     this.threadId,
     this.pick = pickAttachments,
+    this.bot,
+    this.features = const Features(),
   });
   final Api? api;
   final Chat chat;
   final ModelCatalog catalog;
   final String? threadId;
   final PickAttachments pick;
+
+  /// The only bot that answers here, if there is just one.
+  final Chat? bot;
+  final Features features;
   final Future<bool> Function(
     String,
     Model?,
@@ -36,8 +44,7 @@ class Composer extends StatefulWidget {
   State<Composer> createState() => _ComposerState();
 }
 
-class _ComposerState extends State<Composer>
-    with AttachmentDraft<Composer> {
+class _ComposerState extends State<Composer> with AttachmentDraft<Composer> {
   final draft = TextEditingController();
   Model? model, voice;
   bool conversation = false, busy = false, recording = false;
@@ -72,15 +79,8 @@ class _ComposerState extends State<Composer>
       );
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(switch (e) {
-              AttachmentError() => context.attachmentError(e),
-              ApiException() => context.l10n.httpError(e.statusCode),
-              _ => context.l10n.unreachable,
-            }),
-          ),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(context.requestError(e))));
       }
     }
     if (!mounted) return;
@@ -137,7 +137,7 @@ class _ComposerState extends State<Composer>
           SnackBar(
             content: Text(
               e is ApiException
-                  ? context.l10n.httpError(e.statusCode)
+                  ? context.requestError(e)
                   : context.l10n.voiceUnavailable,
             ),
           ),
@@ -148,12 +148,28 @@ class _ComposerState extends State<Composer>
     }
   }
 
+  Chat? get bot => widget.bot ?? (widget.chat.group ? null : widget.chat);
+
+  String label(Model? selected, Model? active) {
+    final l10n = context.l10n;
+    if (!widget.features.modelDetails) return selected?.name ?? l10n.auto;
+    if (selected != null) return context.modelInfo(selected);
+    if (active != null) {
+      return l10n.detailPair(l10n.auto, context.modelInfo(active));
+    }
+    // Each member of a group uses its own routing.
+    return bot == null
+        ? l10n.auto
+        : l10n.detailPair(l10n.auto, l10n.coreChoice);
+  }
+
   Widget picker(bool sound) {
+    final palette = BlastoPalette.of(context);
     final selected = sound ? voice : selectedModel;
     final options = sound ? voices : widget.catalog.choices().toList();
     final active =
         selected ??
-        (sound ? voices.first : widget.catalog.pinned(widget.chat.routing));
+        (sound ? voices.first : widget.catalog.pinned(bot?.routing));
     return PopupMenuButton<int>(
       tooltip: sound ? context.l10n.voiceModel : context.l10n.model,
       enabled: !recording && !busy,
@@ -183,96 +199,138 @@ class _ComposerState extends State<Composer>
             ),
           ),
       ],
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 7),
-        child: Row(
-          children: [
-            Icon(
-              sound ? Icons.graphic_eq : Icons.auto_awesome_outlined,
-              size: 16,
-            ),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Text(
-                selected != null
-                    ? context.modelInfo(selected)
-                    : active != null
-                    ? context.l10n.detailPair(
-                        context.l10n.auto,
-                        context.modelInfo(active),
-                      )
-                    // Each member of a group uses its own routing.
-                    : widget.chat.group
-                    ? context.l10n.auto
-                    : context.l10n.detailPair(
-                        context.l10n.auto,
-                        context.l10n.coreChoice,
-                      ),
-                style: Theme.of(context).textTheme.labelMedium,
+      borderRadius: BorderRadius.circular(radiusPill),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: touchTarget),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 4,
+            children: [
+              if (sound) Icon(Icons.graphic_eq, size: 16, color: palette.muted),
+              Flexible(
+                child: Text(
+                  label(selected, active),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: palette.muted, fontSize: 14),
+                ),
               ),
-            ),
-            const Icon(Icons.expand_more, size: 18),
-          ],
+              Icon(Icons.expand_more, size: 18, color: palette.muted),
+            ],
+          ),
         ),
       ),
     );
   }
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Row(
-          children: [
-            Expanded(child: picker(false)),
-            attachButton(
-              widget.api,
-              widget.pick,
-              enabled: !busy && !recording,
+  Widget build(BuildContext context) {
+    final palette = BlastoPalette.of(context);
+    final l10n = context.l10n;
+    final ready =
+        !busy &&
+        !recording &&
+        (draft.text.trim().isNotEmpty || files.isNotEmpty);
+    return Container(
+      margin: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+      padding: const EdgeInsets.all(6),
+      decoration: BoxDecoration(
+        color: palette.raised,
+        borderRadius: BorderRadius.circular(radiusComposer),
+        border: Border.all(color: palette.lineStrong),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (files.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(6, 6, 6, 0),
+              child: pendingFiles(enabled: !busy),
             ),
-          ],
-        ),
-        if (conversation) picker(true),
-        pendingFiles(enabled: !busy),
-        TextField(
-          controller: draft,
-          enabled: !busy && !recording,
-          onChanged: (_) => setState(() {}),
-          onSubmitted: (_) => submit(),
-          decoration: InputDecoration(
-            hintText: widget.chat.group
-                ? context.l10n.messageMention
-                : context.l10n.message,
-            prefixIcon: IconButton(
-              tooltip: context.l10n.conversationMode,
-              isSelected: conversation,
-              onPressed: recording
-                  ? null
-                  : () => setState(() => conversation = !conversation),
-              icon: const Icon(Icons.graphic_eq),
-            ),
-            suffixIcon: IconButton(
-              tooltip: context.l10n.send,
-              onPressed: submit,
-              icon: const Icon(Icons.arrow_upward),
-            ),
-          ),
-        ),
-        if (conversation)
-          TextButton.icon(
-            onPressed: widget.api == null || busy ? null : mic,
-            icon: Icon(recording ? Icons.stop : Icons.mic),
-            label: Text(
-              widget.api == null
-                  ? context.l10n.voicePreview
-                  : recording
-                  ? context.l10n.transcribe
-                  : context.l10n.speak,
+          TextField(
+            controller: draft,
+            enabled: !busy && !recording,
+            minLines: 1,
+            maxLines: 6,
+            textInputAction: TextInputAction.send,
+            textCapitalization: TextCapitalization.sentences,
+            onChanged: (_) => setState(() {}),
+            onSubmitted: (_) => submit(),
+            decoration: InputDecoration(
+              hintText: switch (bot) {
+                final bot? => l10n.messageTo(bot.name),
+                null => l10n.messageMention,
+              },
+              hintMaxLines: 1,
+              hintStyle: TextStyle(color: palette.muted),
+              filled: false,
+              isDense: true,
+              contentPadding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+              border: InputBorder.none,
+              enabledBorder: InputBorder.none,
+              disabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none,
             ),
           ),
-      ],
-    ),
-  );
+          if (conversation)
+            Wrap(
+              spacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                picker(true),
+                TextButton.icon(
+                  onPressed: widget.api == null || busy ? null : mic,
+                  icon: Icon(recording ? Icons.stop : Icons.mic),
+                  label: Text(
+                    widget.api == null
+                        ? l10n.voicePreview
+                        : recording
+                        ? l10n.transcribe
+                        : l10n.speak,
+                  ),
+                ),
+                if (recording) ChatStatus(l10n.statusListening),
+              ],
+            ),
+          Row(
+            children: [
+              attachButton(
+                widget.api,
+                widget.pick,
+                enabled: !busy && !recording,
+              ),
+              IconButton(
+                tooltip: l10n.conversationMode,
+                isSelected: conversation,
+                color: conversation ? palette.accentText : palette.muted,
+                onPressed: recording
+                    ? null
+                    : () => setState(() => conversation = !conversation),
+                icon: const Icon(Icons.graphic_eq),
+              ),
+              Expanded(
+                child: Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: picker(false),
+                ),
+              ),
+              IconButton(
+                tooltip: l10n.send,
+                // Looks off until there is something to send. [submit] checks again.
+                onPressed: submit,
+                style: IconButton.styleFrom(
+                  backgroundColor: ready ? palette.accent : palette.alt,
+                  foregroundColor: ready ? palette.onAccent : palette.muted,
+                ),
+                icon: const Icon(Icons.arrow_upward),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }

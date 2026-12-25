@@ -7,12 +7,14 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'chat_status.dart';
 import 'core/i18n/date_time_format.dart';
 import 'core/i18n/languages.dart';
 import 'core/i18n/locale_controller.dart';
 import 'core_sso.dart';
 import 'credentials_sheet.dart';
 import 'domain.dart';
+import 'features.dart';
 import 'l10n/app_localizations.dart';
 import 'localization.dart';
 import 'remote_control.dart';
@@ -39,9 +41,15 @@ Future<void> main() async {
 }
 
 class Bots extends StatefulWidget {
-  const Bots(this.prefs, {this.initial, super.key});
+  const Bots(
+    this.prefs, {
+    this.initial,
+    this.features = const Features(),
+    super.key,
+  });
   final SharedPreferences prefs;
   final Api? initial;
+  final Features features;
   @override
   State<Bots> createState() => _BotsState();
 }
@@ -113,14 +121,22 @@ class _BotsState extends State<Bots> {
         theme: blastoTheme(false),
         darkTheme: blastoTheme(true),
         themeMode: themes.mode,
+        builder: (context, child) =>
+            AnnotatedRegion(value: systemBars(context), child: child!),
         home: preview || api != null
             ? Workspace(
                 prefs,
                 api,
                 connect,
                 themes: themes,
+                locales: locales,
+                features: widget.features,
                 key: ValueKey(api),
-                serverSettings: ServerSettings(api, locales: locales),
+                serverSettings: ServerSettings(
+                  api,
+                  locales: locales,
+                  features: widget.features,
+                ),
               )
             : Setup(
                 prefs,
@@ -200,7 +216,7 @@ class _SetupState extends State<Setup> {
     } catch (e) {
       if (!mounted) return;
       status = switch (e) {
-        ApiException(:final statusCode) => context.l10n.httpError(statusCode),
+        ApiException() => context.requestError(e),
         InvalidServerUrl() => context.l10n.invalidUrl,
         _SetupError.tokenRequired => context.l10n.tokenRequired,
         _SetupError.browserFailed => context.l10n.browserFailed,
@@ -318,103 +334,76 @@ class _SetupState extends State<Setup> {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final palette = BlastoPalette.of(context);
+    final l10n = context.l10n;
     return Scaffold(
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(24),
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 430),
+              constraints: const BoxConstraints(maxWidth: 400),
               child: AbsorbPointer(
                 absorbing: busy,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   spacing: 14,
                   children: [
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.bolt_rounded,
-                          color: colors.primary,
-                          size: 36,
-                        ),
-                        Text(
-                          context.l10n.appTitle,
-                          style: TextStyle(
-                            fontSize: 23,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -.9,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      api == null
-                          ? context.l10n.connectWorkspace
-                          : context.l10n.signIn,
-                      style: const TextStyle(
-                        fontSize: 30,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: -1,
+                    Center(
+                      child: Image.asset(
+                        'assets/repo-icons/bots-512.png',
+                        width: 48,
+                        height: 48,
+                        excludeFromSemantics: true,
                       ),
                     ),
+                    Text(
+                      api == null ? l10n.connectWorkspace : l10n.signIn,
+                      textAlign: TextAlign.center,
+                      style: replyStyle(context)
+                          .copyWith(fontSize: 28, height: 1.25),
+                    ),
+                    const SizedBox(height: 4),
                     if (widget.coreEnded && status == null)
                       Text(
-                        context.l10n.coreEnded,
+                        l10n.coreEnded,
+                        textAlign: TextAlign.center,
                         style: TextStyle(color: colors.error),
                       ),
                     if (api == null) ...[
-                      Text(context.l10n.enterUrl),
                       TextField(
                         controller: url,
                         keyboardType: TextInputType.url,
                         autocorrect: false,
                         decoration: InputDecoration(
-                          labelText: context.l10n.serverUrl,
+                          labelText: l10n.serverUrl,
                           hintText: 'https://bots.blasto.dev',
                         ),
                       ),
                       FilledButton(
                         onPressed: () => run(check),
-                        child: Text(context.l10n.testConnection),
+                        child: Text(l10n.testConnection),
                       ),
                       for (final s in servers)
                         ListTile(
                           title: Text(s),
-                          leading: const Icon(Icons.dns_outlined),
+                          trailing: const Icon(Icons.chevron_right),
                           onTap: () {
                             url.text = s;
                             run(check);
                           },
                         ),
-                      const Divider(),
-                      OutlinedButton.icon(
-                        onPressed: () => widget.connect(null, true),
-                        icon: const Icon(Icons.explore_outlined),
-                        label: Text(context.l10n.tryPreview),
-                      ),
-                    ] else ...[
                       TextButton(
-                        onPressed: () => setState(() {
-                          api = null;
-                          challenge = null;
-                          status = null;
-                          password.clear();
-                          token.clear();
-                          code.clear();
-                        }),
-                        child: Text(context.l10n.changeServer(api!.url)),
+                        onPressed: () => widget.connect(null, true),
+                        child: Text(l10n.tryPreview),
                       ),
-                      if (core && challenge == null) ...[
-                        FilledButton.icon(
+                      panelButton(AccountPanel.setup),
+                    ] else ...[
+                      if (core && challenge == null)
+                        FilledButton(
                           onPressed: () => run(startCore),
-                          icon: const Icon(Icons.login),
-                          label: Text(context.l10n.coreSignIn),
+                          child: Text(l10n.coreSignIn),
                         ),
-                        Text(context.l10n.coreSignInHint),
-                        const Divider(),
-                      ],
                       if (challenge != null) ...[
                         if (methods.contains('totp'))
                           TextField(
@@ -426,64 +415,81 @@ class _SetupState extends State<Setup> {
                             ],
                             onChanged: (_) => setState(() {}),
                             decoration: InputDecoration(
-                              labelText: context.l10n.authCode,
+                              labelText: l10n.authCode,
                             ),
                           ),
                         for (final m in methods.where((m) => m != 'totp'))
                           hook(
-                            context.l10n.securityKey(m),
+                            l10n.securityKey(m),
                             '/auth/${Uri.encodeComponent(m)}?challenge=${Uri.encodeComponent(challenge!)}',
                           ),
-                      ] else ...[
-                        if (bearer)
-                          field(context.l10n.apiToken, token, secret: true)
-                        else ...[
-                          field(context.l10n.username, user),
-                          field(context.l10n.password, password, secret: true),
-                        ],
-                        TextButton(
-                          onPressed: () => setState(() => bearer = !bearer),
-                          child: Text(
-                            bearer
-                                ? context.l10n.usePassword
-                                : context.l10n.useToken,
-                          ),
-                        ),
+                      ] else if (bearer)
+                        field(l10n.apiToken, token, secret: true)
+                      else ...[
+                        field(l10n.username, user),
+                        field(l10n.password, password, secret: true),
                       ],
                       FilledButton(
+                        // Blasto Core is the main way in when it is offered.
+                        style: core && challenge == null
+                            ? FilledButton.styleFrom(
+                                backgroundColor: palette.alt,
+                                foregroundColor: palette.ink,
+                              )
+                            : null,
                         onPressed: challenge != null && code.text.length != 6
                             ? null
                             : () => run(login),
                         child: Text(
-                          challenge == null
-                              ? context.l10n.signIn
-                              : context.l10n.verify,
+                          challenge == null ? l10n.signIn : l10n.verify,
                         ),
                       ),
                       if (challenge == null) ...[
-                        for (final panel in [
-                          AccountPanel.forgot,
-                          AccountPanel.reset,
-                          AccountPanel.verify,
-                        ])
-                          TextButton(
-                            onPressed: () => panel.open(context, api),
-                            child: Text(panel.title(context)),
-                          ),
-                        hook('GitHub', '/auth/github/login'),
-                        hook('Cloudflare Access', '/cdn-cgi/access/login'),
+                        panelButton(AccountPanel.forgot),
+                        ExpansionTile(
+                          title: Text(l10n.moreOptions),
+                          maintainState: true,
+                          childrenPadding: const EdgeInsets.only(top: 8),
+                          expandedCrossAxisAlignment:
+                              CrossAxisAlignment.stretch,
+                          children: [
+                            hook('GitHub', '/auth/github/login'),
+                            const SizedBox(height: 8),
+                            hook('Cloudflare Access', '/cdn-cgi/access/login'),
+                            TextButton(
+                              onPressed: () => setState(() => bearer = !bearer),
+                              child: Text(
+                                bearer ? l10n.usePassword : l10n.useToken,
+                              ),
+                            ),
+                            panelButton(AccountPanel.reset),
+                            panelButton(AccountPanel.verify),
+                            panelButton(AccountPanel.setup),
+                          ],
+                        ),
                       ],
+                      TextButton(
+                        onPressed: () => setState(() {
+                          api = null;
+                          challenge = null;
+                          status = null;
+                          password.clear();
+                          token.clear();
+                          code.clear();
+                        }),
+                        child: Text(
+                          l10n.switchServer,
+                          style: TextStyle(color: palette.muted),
+                        ),
+                      ),
                     ],
-                    TextButton(
-                      onPressed: () => AccountPanel.setup.open(context, api),
-                      child: Text(AccountPanel.setup.title(context)),
-                    ),
-                    if (busy) const LinearProgressIndicator(),
+                    if (busy) Center(child: ChatStatus(l10n.statusConnecting)),
                     if (status != null)
                       Text(
                         status!,
+                        textAlign: TextAlign.center,
                         style: TextStyle(
-                          color: ok ? colors.tertiary : colors.error,
+                          color: ok ? palette.successText : palette.dangerText,
                         ),
                       ),
                   ],
@@ -495,6 +501,11 @@ class _SetupState extends State<Setup> {
       ),
     );
   }
+
+  Widget panelButton(AccountPanel panel) => TextButton(
+    onPressed: () => panel.open(context, api),
+    child: Text(panel.title(context), textAlign: TextAlign.center),
+  );
 }
 
 const storageFields = ['mode', 'backend', 'isolation', 'retentionLabel'];
@@ -552,8 +563,14 @@ enum _Section {
 }
 
 class ServerSettings extends StatefulWidget {
-  const ServerSettings(this.api, {this.locales, super.key});
+  const ServerSettings(
+    this.api, {
+    this.locales,
+    this.features = const Features(),
+    super.key,
+  });
   final LocaleController? locales;
+  final Features features;
   final Api? api;
   @override
   State<ServerSettings> createState() => _ServerSettingsState();
@@ -583,30 +600,32 @@ class _ServerSettingsState extends State<ServerSettings> {
             },
           ),
         ),
-      for (final section in _Section.values)
+      if (widget.features.opsPanel)
+        for (final section in _Section.values)
+          ListTile(
+            title: Text(section.title(context)),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => showDialog<void>(
+              context: context,
+              builder: (_) => _ServerDialog(ops, section),
+            ),
+          ),
+      if (widget.features.secrets)
         ListTile(
-          title: Text(section.title(context)),
+          title: Text(context.l10n.secretsSettings),
           trailing: const Icon(Icons.chevron_right),
-          onTap: () => showDialog<void>(
-            context: context,
-            builder: (_) => _ServerDialog(ops, section),
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute<void>(
+              builder: (_) => SecretsSettings(RemoteControlClient(widget.api)),
+            ),
           ),
         ),
-      ListTile(
-        title: Text(context.l10n.secretsSettings),
-        trailing: const Icon(Icons.chevron_right),
-        onTap: () => Navigator.push(
-          context,
-          MaterialPageRoute<void>(
-            builder: (_) => SecretsSettings(RemoteControlClient(widget.api)),
-          ),
-        ),
-      ),
       for (final panel in [
         AccountPanel.setup,
         AccountPanel.verify,
         AccountPanel.preferences,
-        AccountPanel.admin,
+        if (widget.features.opsPanel) AccountPanel.admin,
       ])
         ListTile(
           title: Text(panel.title(context)),

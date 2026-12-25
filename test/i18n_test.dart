@@ -108,9 +108,7 @@ void main() {
     );
     void check(String source, String value) {
       expect(value, isNot(matches(informal)), reason: source);
-      if (value != '—' && value != '{label} · —') {
-        expect(value, isNot(contains('—')), reason: source);
-      }
+      expect(value, isNot(contains('—')), reason: source);
     }
 
     // The six offline articles and the Help Assistant live in the ARB.
@@ -141,6 +139,16 @@ void main() {
       for (final match in pattern.allMatches(file.readAsStringSync())) {
         check(path, match[strings ? 1 : 2]!);
       }
+    }
+  });
+
+  test('UI copy and Dart sources have no em dashes', () {
+    for (final code in ['en', 'es']) {
+      final file = 'lib/l10n/app_$code.arb';
+      expect(File(file).readAsStringSync(), isNot(contains('—')), reason: file);
+    }
+    for (final file in sources) {
+      expect(file.readAsStringSync(), isNot(contains('—')), reason: file.path);
     }
   });
 
@@ -274,7 +282,7 @@ void main() {
     'Settings switches immediately and persists System Default and Spanish',
     (t) async {
       t.view.devicePixelRatio = 1;
-      t.view.physicalSize = const Size(900, 1200);
+      t.view.physicalSize = const Size(1100, 1200);
       addTearDown(t.view.reset);
       SharedPreferences.setMockInitialValues({'preview': true});
       final prefs = await SharedPreferences.getInstance();

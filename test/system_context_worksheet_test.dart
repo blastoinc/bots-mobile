@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:bots_mobile/conversations.dart';
 import 'package:bots_mobile/domain.dart';
+import 'package:bots_mobile/features.dart';
 import 'package:bots_mobile/l10n/app_localizations.dart';
 import 'package:bots_mobile/main.dart';
 import 'package:bots_mobile/questions.dart';
@@ -53,8 +54,13 @@ void main() {
   testWidgets(
     'workspace sends a preview question reply and opens both settings panels',
     (t) async {
+      t.view.devicePixelRatio = 1;
+      t.view.physicalSize = const Size(1100, 900);
+      addTearDown(t.view.reset);
       SharedPreferences.setMockInitialValues({'preview': true});
-      await t.pumpWidget(Bots(await SharedPreferences.getInstance()));
+      await t.pumpWidget(
+        Bots(await SharedPreferences.getInstance(), features: Features.all),
+      );
       await t.pumpAndSettle();
       await tap(t, find.text('Nova').first);
       await tap(t, find.text('Submit'));

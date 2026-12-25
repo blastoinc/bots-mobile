@@ -1,14 +1,13 @@
 {
-  "version": 1,
+  "version": 2,
   "name": "Blasto Bots mobile theme",
-  "contract": "blastoinc/branding/tokens/brand-tokens.json",
   "module": "lib/theme.dart",
   "setting": "theme_preference",
   "values": ["system", "light", "dark"],
   "default": "system",
   "themes": {
-    "light": "06-iridescent-horizon",
-    "dark": "03-dusk-atelier"
+    "light": "warm-light",
+    "dark": "focused-dark"
   },
   "optional_endpoints": [
     {"method": "GET", "path": "/api/profile/theme", "response": ["theme_preference", "synced"]},
@@ -16,38 +15,44 @@
   ],
   "files": [
     "lib/theme.dart", "lib/main.dart", "lib/workspace.dart", "lib/switcher_bar.dart",
-    "lib/ops_panel.dart", "lib/domain.dart",
+    "lib/ops_panel.dart", "lib/domain.dart", "lib/composer.dart", "lib/chat_status.dart",
+    "android/app/src/main/res/values/colors.xml", "android/app/src/main/res/values-night/colors.xml",
+    "ios/Runner/Assets.xcassets/LaunchBackground.colorset/Contents.json",
     "lib/l10n/app_en.arb", "lib/l10n/app_es.arb",
     "test/theme_test.dart", "spec/service.json"
   ],
   "palette": {
     "light": {
-      "canvas": "#F8F7FC",
-      "sunken": "#F0EEF9",
+      "canvas": "#FAF9F5",
+      "sunken": "#F4F2EA",
       "surface": "#FFFFFF",
-      "alt": "#F6F5FC",
-      "ink": "#161529",
-      "muted": "#5B587A",
-      "border": "#E3E0F2",
-      "borderStrong": "#CDC8E8",
-      "accent": "#7C3AED",
-      "accentPressed": "#6C23EB",
-      "accentSoft": "#F3ECFF",
+      "raised": "#FFFFFF",
+      "alt": "#EFECE2",
+      "ink": "#1F1E1D",
+      "muted": "#69665F",
+      "border": "#E4E3DF",
+      "borderStrong": "#D7D6D2",
+      "accent": "#C6613F",
+      "accentPressed": "#B45534",
+      "accentText": "#B45534",
+      "accentSoft": "#F3DACD",
       "onAccent": "#FFFFFF"
     },
     "dark": {
-      "canvas": "#141318",
-      "sunken": "#1B1A22",
-      "surface": "#1E1D24",
-      "raised": "#262530",
-      "ink": "#F6F5FA",
-      "muted": "#A4A1B5",
-      "border": "#2E2C3A",
-      "borderStrong": "#3F3C50",
-      "accent": "#FF785A",
-      "accentPressed": "#FF896E",
-      "accentSoft": "rgba(255, 120, 90, 0.16)",
-      "onAccent": "#141318"
+      "canvas": "#1A1A19",
+      "sunken": "#141413",
+      "surface": "#242422",
+      "raised": "#2B2B28",
+      "alt": "#2F2E2B",
+      "ink": "#EEECE4",
+      "muted": "#A5A298",
+      "border": "#2D2D2B",
+      "borderStrong": "#3A3A37",
+      "accent": "#D97757",
+      "accentPressed": "#E38A6C",
+      "accentText": "#D97757",
+      "accentSoft": "rgba(217, 119, 87, 0.16)",
+      "onAccent": "#1A1A19"
     }
   },
   "radii": {
@@ -55,15 +60,20 @@
     "input": 10,
     "card": 16,
     "sheet": 20,
+    "bubble": 18,
+    "composer": 24,
     "pill": 999
   },
   "touchTarget": 44,
   "invariants": [
-    "Resolve theme_preference as system (default), light or dark. System follows the operating system appearance. Light always renders 06 Iridescent Horizon and dark always renders 03 Dusk Atelier.",
+    "Resolve theme_preference as system (default), light or dark. System follows the operating system appearance. Light always renders Warm Light and dark always renders Focused Dark.",
     "Persist theme_preference locally. After sign-in, GET /api/profile/theme and apply the value only when synced is true and the user has not chosen again meanwhile. PUT the caller's choice through Bots so Core can store the profile. Never contact Core except to sign in, renew tokens and sign out.",
     "Keep the local choice when the route is missing, the server is older, Core is unreachable or synced is false, and say that the preference stays on this device.",
     "Ignore unknown theme_preference values and default missing ones to system. A leftover dark boolean migrates to light or dark once.",
-    "Use branding tokens for canvas, sunken, surface, cards, ink, muted, borders, accent, status pills, sign-in, Cross-App Switcher, tab and nav chrome, and modals. Buttons use 11 px radii, inputs 10 px, cards 16 px, sheets and dialogs 20 px, pills 999 px, and touch targets at least 44 px.",
+    "Use the palette tokens for canvas, sunken, surface, cards, ink, muted, borders, accent, status pills, sign-in, Cross-App Switcher, tab and nav chrome, and modals. Buttons use 11 px radii, inputs 10 px, cards 16 px, sheets and dialogs 20 px, message bubbles 18 px, the composer 24 px, pills 999 px, and touch targets at least 44 px.",
+    "The Send button and highlights use accent. Text buttons and filled buttons use accentText, which keeps 4.5:1 contrast.",
+    "Android and iOS launch surfaces use the light and dark canvas colors.",
+    "Bot replies use a serif face in Warm Light and the system sans face in Focused Dark.",
     "Ship English and formal Spanish labels for System, Light and Dark. Cover both languages in test/theme_test.dart."
   ]
 }

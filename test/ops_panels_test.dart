@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:bots_mobile/domain.dart';
+import 'package:bots_mobile/features.dart';
 import 'package:bots_mobile/l10n/app_localizations.dart';
 import 'package:bots_mobile/live_browser.dart';
 import 'package:bots_mobile/main.dart';
@@ -282,7 +283,12 @@ void main() {
       t.view.physicalSize = Size(wide ? 960 : 360, 800);
       addTearDown(t.view.reset);
       SharedPreferences.setMockInitialValues({'preview': true});
-      await t.pumpWidget(Bots(await SharedPreferences.getInstance()));
+      await t.pumpWidget(
+        Bots(
+          await SharedPreferences.getInstance(),
+          features: const Features(liveBrowser: true, opsPanel: true),
+        ),
+      );
       await t.pumpAndSettle();
       for (final title in ['Live Browser', 'Worker System Info']) {
         await t.tap(find.byTooltip(title));

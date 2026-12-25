@@ -48,8 +48,8 @@ class WorkerSystemInfo {
       cpuLoad1m = json['cpuLoad1m'],
       cpuUsagePercent = json['cpuUsagePercent'],
       uptimeSeconds = json['uptimeSeconds'],
-      os = json['os'] ?? '—',
-      arch = json['arch'] ?? '—',
+      os = json['os'] ?? '-',
+      arch = json['arch'] ?? '-',
       toolchains = (json['toolchains'] as List? ?? [])
           .whereType<Json>()
           .map(WorkerToolchain.fromJson)
@@ -178,16 +178,16 @@ class _WorkerInfoPanelState extends State<WorkerInfoPanel> {
               context.l10n.uptime(
                 w.os,
                 w.arch,
-                w.uptimeSeconds == null ? "—" : formatUptime(w.uptimeSeconds!),
+                w.uptimeSeconds == null ? "-" : formatUptime(w.uptimeSeconds!),
               ),
             ),
             capacity(context.l10n.disk, w.diskAvailableBytes, w.diskTotalBytes),
             capacity('RAM', w.ramAvailableBytes, w.ramTotalBytes),
             Text(
               context.l10n.cpu(
-                w.cpuUsagePercent ?? "—",
-                w.cpuCores ?? "—",
-                w.cpuLoad1m ?? "—",
+                w.cpuUsagePercent ?? "-",
+                w.cpuCores ?? "-",
+                w.cpuLoad1m ?? "-",
               ),
             ),
             if (w.toolchains.isNotEmpty)

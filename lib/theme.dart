@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:math' show max;
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'domain.dart';
@@ -13,10 +15,19 @@ const radiusButton = 11.0;
 const radiusInput = 10.0;
 const radiusCard = 16.0;
 const radiusSheet = 20.0;
+const radiusBubble = 18.0;
+const radiusComposer = 24.0;
 const radiusPill = 999.0;
 const touchTarget = 44.0;
 
-/// 06 Iridescent Horizon and 03 Dusk Atelier tokens from blastoinc/branding.
+/// The widest a line of chat, settings or sign-in content gets.
+const readableWidth = 704.0;
+
+/// Side padding that centers content at [readableWidth].
+double readableInset(double width, [double edge = 20]) =>
+    max(edge, (width - readableWidth) / 2);
+
+/// Warm Light and Focused Dark tokens. See spec/theme.blastospec.
 class BlastoPalette {
   const BlastoPalette._({
     required this.dark,
@@ -31,6 +42,7 @@ class BlastoPalette {
     required this.lineStrong,
     required this.accent,
     required this.accentPressed,
+    required this.accentText,
     required this.accentSoft,
     required this.onAccent,
     required this.success,
@@ -60,7 +72,9 @@ class BlastoPalette {
       muted,
       line,
       lineStrong;
-  final Color accent, accentPressed, accentSoft, onAccent;
+
+  /// [accentText] keeps 4.5:1 contrast as text and under white labels.
+  final Color accent, accentPressed, accentText, accentSoft, onAccent;
   final Color success, successBg, successText;
   final Color warning, warningBg, warningText;
   final Color danger, dangerBg, dangerText;
@@ -69,66 +83,68 @@ class BlastoPalette {
 
   static const light = BlastoPalette._(
     dark: false,
-    canvas: Color(0xFFF8F7FC),
-    sunken: Color(0xFFF0EEF9),
+    canvas: Color(0xFFFAF9F5),
+    sunken: Color(0xFFF4F2EA),
     surface: Color(0xFFFFFFFF),
     raised: Color(0xFFFFFFFF),
-    alt: Color(0xFFF6F5FC),
-    ink: Color(0xFF161529),
-    muted: Color(0xFF5B587A),
-    line: Color(0xFFE3E0F2),
-    lineStrong: Color(0xFFCDC8E8),
-    accent: Color(0xFF7C3AED),
-    accentPressed: Color(0xFF6C23EB),
-    accentSoft: Color(0xFFF3ECFF),
+    alt: Color(0xFFEFECE2),
+    ink: Color(0xFF1F1E1D),
+    muted: Color(0xFF69665F),
+    line: Color(0xFFE4E3DF),
+    lineStrong: Color(0xFFD7D6D2),
+    accent: Color(0xFFC6613F),
+    accentPressed: Color(0xFFB45534),
+    accentText: Color(0xFFB45534),
+    accentSoft: Color(0xFFF3DACD),
     onAccent: Color(0xFFFFFFFF),
-    success: Color(0xFF0D9488),
-    successBg: Color(0xFFE6FAF8),
-    successText: Color(0xFF0B7D72),
-    warning: Color(0xFFEA580C),
-    warningBg: Color(0xFFFFF1E8),
-    warningText: Color(0xFFBE480A),
-    danger: Color(0xFFE11D48),
-    dangerBg: Color(0xFFFFEBEF),
-    dangerText: Color(0xFFD11B43),
-    info: Color(0xFF38BDF8),
-    infoBg: Color(0xFFEBF9FF),
-    infoText: Color(0xFF0676A8),
-    queued: Color(0xFF8B5CF6),
-    queuedBg: Color(0xFFF3EDFF),
-    queuedText: Color(0xFF7A44F5),
+    success: Color(0xFF6B8A45),
+    successBg: Color(0xFFDDE5D0),
+    successText: Color(0xFF4C6231),
+    warning: Color(0xFFB07D1E),
+    warningBg: Color(0xFFEFE2C1),
+    warningText: Color(0xFF7A5813),
+    danger: Color(0xFFB3372B),
+    dangerBg: Color(0xFFF6DDD8),
+    dangerText: Color(0xFF9C2F24),
+    info: Color(0xFF4E7A93),
+    infoBg: Color(0xFFD8E1E7),
+    infoText: Color(0xFF36586C),
+    queued: Color(0xFF7D6596),
+    queuedBg: Color(0xFFE6DFEA),
+    queuedText: Color(0xFF5F4B73),
   );
 
   static const night = BlastoPalette._(
     dark: true,
-    canvas: Color(0xFF141318),
-    sunken: Color(0xFF1B1A22),
-    surface: Color(0xFF1E1D24),
-    raised: Color(0xFF262530),
-    alt: Color(0xFF262530),
-    ink: Color(0xFFF6F5FA),
-    muted: Color(0xFFA4A1B5),
-    line: Color(0xFF2E2C3A),
-    lineStrong: Color(0xFF3F3C50),
-    accent: Color(0xFFFF785A),
-    accentPressed: Color(0xFFFF896E),
-    accentSoft: Color.fromRGBO(255, 120, 90, 0.16),
-    onAccent: Color(0xFF141318),
-    success: Color(0xFF34D399),
-    successBg: Color.fromRGBO(52, 211, 153, 0.15),
-    successText: Color(0xFF34D399),
-    warning: Color(0xFFFBBF24),
-    warningBg: Color.fromRGBO(251, 191, 36, 0.15),
-    warningText: Color(0xFFFBBF24),
-    danger: Color(0xFFFB7185),
-    dangerBg: Color.fromRGBO(251, 113, 133, 0.16),
-    dangerText: Color(0xFFFB7185),
-    info: Color(0xFF60A5FA),
-    infoBg: Color.fromRGBO(96, 165, 250, 0.16),
-    infoText: Color(0xFF60A5FA),
-    queued: Color(0xFFC084FC),
-    queuedBg: Color.fromRGBO(192, 132, 252, 0.16),
-    queuedText: Color(0xFFC084FC),
+    canvas: Color(0xFF1A1A19),
+    sunken: Color(0xFF141413),
+    surface: Color(0xFF242422),
+    raised: Color(0xFF2B2B28),
+    alt: Color(0xFF2F2E2B),
+    ink: Color(0xFFEEECE4),
+    muted: Color(0xFFA5A298),
+    line: Color(0xFF2D2D2B),
+    lineStrong: Color(0xFF3A3A37),
+    accent: Color(0xFFD97757),
+    accentPressed: Color(0xFFE38A6C),
+    accentText: Color(0xFFD97757),
+    accentSoft: Color.fromRGBO(217, 119, 87, 0.16),
+    onAccent: Color(0xFF1A1A19),
+    success: Color(0xFFA9C088),
+    successBg: Color.fromRGBO(169, 192, 136, 0.15),
+    successText: Color(0xFFA9C088),
+    warning: Color(0xFFD8B66C),
+    warningBg: Color.fromRGBO(216, 182, 108, 0.15),
+    warningText: Color(0xFFD8B66C),
+    danger: Color(0xFFE5847A),
+    dangerBg: Color.fromRGBO(229, 132, 122, 0.15),
+    dangerText: Color(0xFFE5847A),
+    info: Color(0xFF8FB3C6),
+    infoBg: Color.fromRGBO(143, 179, 198, 0.15),
+    infoText: Color(0xFF8FB3C6),
+    queued: Color(0xFFB9A3CF),
+    queuedBg: Color.fromRGBO(185, 163, 207, 0.15),
+    queuedText: Color(0xFFB9A3CF),
   );
 
   static BlastoPalette of(BuildContext context) =>
@@ -201,7 +217,7 @@ ThemeData blastoTheme(bool dark) {
     primary: p.accent,
     onPrimary: p.onAccent,
     primaryContainer: p.accentSoft,
-    onPrimaryContainer: dark ? p.ink : p.accent,
+    onPrimaryContainer: dark ? p.ink : p.accentText,
     secondary: p.info,
     onSecondary: dark ? p.canvas : p.onAccent,
     secondaryContainer: p.infoBg,
@@ -245,13 +261,29 @@ ThemeData blastoTheme(bool dark) {
     dividerColor: p.line,
     disabledColor: p.muted.withValues(alpha: .55),
     appBarTheme: AppBarTheme(
-      backgroundColor: p.surface,
+      backgroundColor: p.canvas,
       foregroundColor: p.ink,
       elevation: 0,
       scrolledUnderElevation: 0,
       surfaceTintColor: Colors.transparent,
     ),
-    drawerTheme: DrawerThemeData(backgroundColor: p.surface),
+    drawerTheme: DrawerThemeData(
+      backgroundColor: p.sunken,
+      surfaceTintColor: Colors.transparent,
+      shape: const RoundedRectangleBorder(),
+    ),
+    popupMenuTheme: PopupMenuThemeData(
+      color: p.raised,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(radiusCard),
+        side: BorderSide(color: p.line),
+      ),
+    ),
+    expansionTileTheme: const ExpansionTileThemeData(
+      shape: Border(),
+      collapsedShape: Border(),
+    ),
     cardTheme: CardThemeData(
       color: p.surface,
       elevation: 0,
@@ -297,18 +329,16 @@ ThemeData blastoTheme(bool dark) {
     filledButtonTheme: FilledButtonThemeData(
       style:
           FilledButton.styleFrom(
-            backgroundColor: p.accent,
             foregroundColor: p.onAccent,
-            disabledBackgroundColor: p.accent.withValues(alpha: .4),
             minimumSize: const Size(touchTarget, touchTarget),
             shape: buttonShape,
           ).copyWith(
             backgroundColor: WidgetStateProperty.resolveWith((states) {
               if (states.contains(WidgetState.disabled)) {
-                return p.accent.withValues(alpha: .4);
+                return p.accentText.withValues(alpha: .4);
               }
-              if (states.contains(WidgetState.pressed)) return p.accentPressed;
-              return p.accent;
+              if (states.contains(WidgetState.pressed)) return p.accent;
+              return p.accentText;
             }),
           ),
     ),
@@ -322,7 +352,7 @@ ThemeData blastoTheme(bool dark) {
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
-        foregroundColor: p.accent,
+        foregroundColor: p.accentText,
         minimumSize: const Size(touchTarget, touchTarget),
         shape: buttonShape,
       ),
@@ -338,8 +368,10 @@ ThemeData blastoTheme(bool dark) {
       foregroundColor: p.onAccent,
     ),
     snackBarTheme: SnackBarThemeData(
-      backgroundColor: p.raised,
-      contentTextStyle: TextStyle(color: p.ink),
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: p.ink,
+      contentTextStyle: TextStyle(color: p.canvas),
+      shape: buttonShape,
     ),
     progressIndicatorTheme: ProgressIndicatorThemeData(color: p.accent),
     dividerTheme: DividerThemeData(color: p.line),
@@ -358,6 +390,33 @@ ThemeData blastoTheme(bool dark) {
             states.contains(WidgetState.selected) ? p.accent : p.lineStrong,
       ),
     ),
+  );
+}
+
+/// Status and navigation bars that match the current theme.
+SystemUiOverlayStyle systemBars(BuildContext context) {
+  final palette = BlastoPalette.of(context);
+  final style = palette.dark
+      ? SystemUiOverlayStyle.light
+      : SystemUiOverlayStyle.dark;
+  return style.copyWith(
+    statusBarColor: Colors.transparent,
+    systemNavigationBarColor: palette.canvas,
+    systemNavigationBarIconBrightness: palette.dark
+        ? Brightness.light
+        : Brightness.dark,
+  );
+}
+
+/// Bot replies are serif in Warm Light and sans in Focused Dark.
+TextStyle replyStyle(BuildContext context) {
+  final palette = BlastoPalette.of(context);
+  return TextStyle(
+    color: palette.ink,
+    fontFamily: palette.dark ? null : 'Georgia',
+    fontFamilyFallback: palette.dark ? null : const ['Noto Serif', 'serif'],
+    fontSize: palette.dark ? 16 : 17,
+    height: 1.6,
   );
 }
 

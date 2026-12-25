@@ -108,7 +108,16 @@ class Conversations {
       'parents': parents,
     }),
   );
-  Future<void> edit(Chat chat, bool create) async {
+
+  /// The bot in a chat with exactly one bot.
+  Chat? partner(Chat chat) => chat.group
+      ? chat.members!.length == 1
+            ? find(chat.members!.single)
+            : null
+      : chat;
+
+  /// Creates or updates [chat] and returns the saved version.
+  Future<Chat> edit(Chat chat, bool create) async {
     if (api != null) {
       final collection = chat.group ? 'rooms' : 'bots';
       final result = await api!.call(
@@ -125,6 +134,7 @@ class Conversations {
       chats[index] = chat;
     }
     save();
+    return chat;
   }
 
   final _requests = <String, int>{};

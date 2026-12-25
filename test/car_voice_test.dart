@@ -189,7 +189,7 @@ void main() {
 
   testWidgets('phone controls persist language and readout and run commands', (tester) async {
     tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(900, 1000);
+    tester.view.physicalSize = const Size(1100, 1000);
     addTearDown(tester.view.reset);
     await prefs.setBool('preview', true);
     await tester.pumpWidget(Bots(prefs));

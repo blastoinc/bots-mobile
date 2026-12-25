@@ -35,60 +35,59 @@ class SwitcherBar extends StatelessWidget implements PreferredSizeWidget {
   Size get preferredSize => const Size.fromHeight(56);
 
   @override
-  Widget build(BuildContext context) {
-    final palette = BlastoPalette.of(context);
-    return AppBar(
-      automaticallyImplyLeading: false,
-      centerTitle: false,
-      titleSpacing: 4,
-      toolbarHeight: 56,
-      scrolledUnderElevation: 0,
-      backgroundColor: palette.surface,
-      foregroundColor: palette.ink,
-      shape: Border(bottom: BorderSide(color: palette.line)),
-      title: ListenableBuilder(
-        listenable: controller,
-        builder: (context, _) {
-          final enabled = controller.apps.length > 1;
-          final mark = Row(
-            mainAxisSize: MainAxisSize.min,
-            spacing: 8,
-            children: [
-              const _BrandIcon('bots'),
-              Flexible(
-                child: Text(
-                  context.l10n.appTitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: palette.ink,
-                    fontFamily: 'Inter',
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+  Widget build(BuildContext context) => AppBar(
+    automaticallyImplyLeading: false,
+    centerTitle: false,
+    titleSpacing: 4,
+    toolbarHeight: 56,
+    title: SwitcherMark(controller),
+  );
+}
+
+/// The Blasto Bots mark. It opens the app switcher when there is a choice.
+class SwitcherMark extends StatelessWidget {
+  const SwitcherMark(this.controller, {super.key});
+  final SwitcherController controller;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: controller,
+    builder: (context, _) {
+      final palette = BlastoPalette.of(context);
+      final enabled = controller.apps.length > 1;
+      final mark = Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 8,
+        children: [
+          const _BrandIcon('bots'),
+          Flexible(
+            child: Text(
+              context.l10n.appTitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: palette.ink,
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
               ),
-              if (enabled)
-                Icon(Icons.expand_more, size: 16, color: palette.muted),
-            ],
-          );
-          const inset = EdgeInsets.only(left: 8, right: 12);
-          if (!enabled) {
-            return Padding(padding: inset, child: mark);
-          }
-          return Semantics(
-            label: context.l10n.switcher_aria_label,
-            button: true,
-            child: TextButton(
-              style: _style(context, inset, 48, const StadiumBorder()),
-              onPressed: () => _show(context),
-              child: mark,
             ),
-          );
-        },
-      ),
-    );
-  }
+          ),
+          if (enabled) Icon(Icons.expand_more, size: 16, color: palette.muted),
+        ],
+      );
+      const inset = EdgeInsets.only(left: 8, right: 12);
+      if (!enabled) return Padding(padding: inset, child: mark);
+      return Semantics(
+        label: context.l10n.switcher_aria_label,
+        button: true,
+        child: TextButton(
+          style: _style(context, inset, 48, const StadiumBorder()),
+          onPressed: () => _show(context),
+          child: mark,
+        ),
+      );
+    },
+  );
 
   ButtonStyle _style(
     BuildContext context,

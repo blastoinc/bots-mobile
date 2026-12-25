@@ -115,7 +115,7 @@ void main() {
     t,
   ) async {
     t.view.devicePixelRatio = 1;
-    t.view.physicalSize = const Size(1000, 1100);
+    t.view.physicalSize = const Size(1100, 1100);
     addTearDown(t.view.reset);
     await prefs.setString('push:$server', 'device');
     device.allowed = true;
@@ -173,7 +173,7 @@ void main() {
     expect(find.text('2'), findsOneWidget);
     device.taps.add({'bot_id': 'b'});
     await t.pumpAndSettle();
-    expect(find.text('Nova'), findsNWidgets(3));
+    expect(find.text('Nova'), findsNWidgets(2));
     expect(find.text('1 reply'), findsOneWidget);
     expect(find.text('2'), findsOneWidget);
     device.taps.add(thread);

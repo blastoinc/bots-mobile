@@ -236,11 +236,13 @@ class _EditorState extends State<Editor> {
       bytes: mode == 'Upload' ? bytes : null,
       tint: mode == 'Upload' ? tint : null,
     );
+    // A chat with one bot can keep it.
+    final minimum = old?.members?.length == 1 ? 1 : 2;
     final valid =
         !loading &&
         name.isNotEmpty &&
         (group
-            ? members.length >= 2
+            ? members.length >= minimum
             : !RegExp('[:@]').hasMatch(name) &&
                   !widget.bots.any(
                     (b) =>
@@ -269,7 +271,7 @@ class _EditorState extends State<Editor> {
               (s) => role = s,
             ),
             if (group) ...[
-              Text(context.l10n.selectBots),
+              if (minimum == 2) Text(context.l10n.selectBots),
               for (final b in widget.bots)
                 CheckboxListTile(
                   value: members.contains(b.id),

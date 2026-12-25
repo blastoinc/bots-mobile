@@ -3,14 +3,12 @@
   "connectWorkspace": "Conecte su espacio de trabajo",
   "signIn": "Iniciar sesión",
   "coreSignIn": "Iniciar sesión con Blasto Core",
-  "coreSignInHint": "Un solo inicio de sesión para todas sus aplicaciones de Blasto. También puede usar las opciones de abajo.",
   "coreContinue": "Continúe en el navegador. Su sesión se iniciará cuando regrese a Blasto Bots.",
   "coreSignInFailed": "No se pudo iniciar sesión con Blasto Core. Vuelva a intentarlo o use su contraseña.",
   "coreSignInDenied": "Blasto Core no permitió este inicio de sesión. Solicite a su administrador acceso a Blasto Bots.",
   "coreEnded": "Su sesión de Blasto Core terminó. Inicie sesión de nuevo.",
   "coreSignOut": "Cerrar sesión en todas las aplicaciones de Blasto",
   "coreSignOutPending": "Se cerró la sesión en este dispositivo. Termine en Blasto Core para cerrarla en todas las aplicaciones de Blasto.",
-  "enterUrl": "Ingrese la URL de Cloudflare donde aloja Blasto Bots.",
   "serverUrl": "URL del servidor",
   "testConnection": "Probar conexión",
   "tryPreview": "Probar vista previa",
@@ -29,7 +27,7 @@
   "pasteToken": "Pegue el token de su proveedor para continuar.",
   "recoveryRequested": "Comprobación de recuperación solicitada",
   "storageSaved": "Configuración de almacenamiento guardada",
-  "requestFailed": "Error en la solicitud al servidor. Vuelva a intentarlo.",
+  "requestFailed": "Algo salió mal. Vuelva a intentarlo.",
   "previewServer": "Vista previa local · Sin cambios en el servidor",
   "storageNotice": "Estos ajustes afectan al servidor. Ingrese solo etiquetas. Guarde las credenciales en el servidor.",
   "requiredField": "Obligatorio",
@@ -55,11 +53,10 @@
   "themeSystem": "Sistema",
   "themeLight": "Claro",
   "themeDark": "Oscuro",
-  "themeHint": "Sistema sigue el aspecto del dispositivo. Claro usa Iridescent Horizon. Oscuro usa Dusk Atelier.",
+  "themeHint": "Sistema sigue la configuración de este dispositivo.",
   "themeLocalOnly": "Esta preferencia se guarda en este dispositivo.",
   "pushNotifications": "Notificaciones push",
   "previewUnavailable": "No disponible en la vista previa",
-  "register": "Solicitar permiso y registrar",
   "signOut": "Cerrar sesión",
   "reply": "Responder",
   "back": "Volver",
@@ -84,7 +81,6 @@
   "smartRouting": "Enrutamiento inteligente",
   "smartRoutingHint": "Blasto Core selecciona el modelo, salvo que usted fije uno.",
   "messageMention": "Mensaje o @mención",
-  "message": "Mensaje",
   "conversationMode": "Modo de conversación",
   "send": "Enviar",
   "voicePreview": "Vista previa de voz",
@@ -155,14 +151,6 @@
   "@httpError": {
     "placeholders": {
       "code": {
-        "type": "Object"
-      }
-    }
-  },
-  "changeServer": "Cambiar de servidor · {url}",
-  "@changeServer": {
-    "placeholders": {
-      "url": {
         "type": "Object"
       }
     }
@@ -244,7 +232,7 @@
       }
     }
   },
-  "workspaceError": "No se pudo cargar el espacio de trabajo. Compruebe el servidor o inicie sesión de nuevo. Reintentar",
+  "workspaceError": "No se pudo conectar. Toque para volver a intentarlo.",
   "editGroup": "Editar grupo",
   "editBot": "Editar bot",
   "groupTitle": "Nuevo grupo",
@@ -509,7 +497,6 @@
   "shared": "Compartido",
   "workspaceScope": "Espacio de trabajo",
   "continueLabel": "Continuar",
-  "actionFailed": "La solicitud falló. Inténtelo de nuevo.",
   "loadFailed": "No se pudieron cargar los datos. Reintentar",
   "emptyFeed": "Aquí aún no hay nada",
   "sharedSpaces": "Espacios compartidos",
@@ -951,7 +938,7 @@
   "helpIntro": "Pregunte cómo usar Blasto Bots. Su pregunta y los mensajes recientes se envían a Blasto Bots y, si está conectado, a Blasto Core. Omita contraseñas y tokens.",
   "helpLocal": "Respuestas de las guías de este dispositivo",
   "helpSources": "Fragmentos de las guías",
-  "helpStartBody": "Ingrese la dirección HTTPS de Blasto Bots, pruebe la conexión e inicie sesión. Para explorar con datos de ejemplo, elija Probar vista previa.\n\nPulse + junto a Bots. Dele un nombre, un rol e instrucciones al bot. Guárdelo, abra su chat y pruebe una tarea pequeña. Revise el modelo y la respuesta antes de añadir el bot a un grupo. Pulse un mensaje para responder en un hilo.\n\nPara compartir archivos, pulse Adjuntar archivos encima del cuadro de mensaje y elija archivos o fotos. Puede añadir hasta 10 archivos y 50 MB por mensaje, incluidos imágenes, PDF, documentos, hojas de cálculo, código fuente, audio, video y archivos comprimidos. Los programas, scripts y páginas web están bloqueados. Pulse un archivo de un mensaje para guardarlo. Pulse Contexto para ver qué parte de la ventana del modelo está en uso.",
+  "helpStartBody": "Ingrese la dirección HTTPS de Blasto Bots, pruebe la conexión e inicie sesión. Para explorar con datos de ejemplo, elija Probar vista previa.\n\nAbra el menú y pulse + junto a Bots. Dele un nombre, un rol e instrucciones al bot. Guárdelo, abra su chat y pruebe una tarea pequeña. Revise el modelo y la respuesta antes de añadir el bot a un grupo. Pulse un mensaje para responder en un hilo. Pulse Nuevo chat para empezar de nuevo sin los mensajes anteriores.\n\nPara compartir archivos, pulse + en el cuadro de mensaje y elija archivos o fotos. Puede añadir hasta 10 archivos y 50 MB por mensaje, incluidos imágenes, PDF, documentos, hojas de cálculo, código fuente, audio, video y archivos comprimidos. Los programas, scripts y páginas web están bloqueados. Pulse un archivo de un mensaje para guardarlo.",
   "helpCoreBody": "Pida al administrador del espacio que vincule Blasto Bots con Blasto Core y pruebe la conexión. En el teléfono, inicie sesión en Blasto Bots con la dirección de su espacio.\n\nEn Blasto Core, configure el proveedor de IA, el modelo y las credenciales de la cuenta vinculada al token de Core. El selector de modelo del bot no cambia el proveedor del asistente de ayuda. Si no hay IA disponible, abra las guías citadas.",
   "helpAppsTitle": "Sincronizar Blasto Bots en el móvil y el ordenador",
   "helpAppsBody": "Inicie sesión en el teléfono y el ordenador con la misma URL del espacio de Blasto Bots y la misma cuenta. Use la dirección de Blasto Bots aunque Blasto Core esté en otro servidor.\n\nCompare sus bots y grupos. Si difieren, revise el servidor en Ajustes y compruebe que esté en el mismo espacio. La vista previa usa datos de ejemplo. La conversación de ayuda se conserva en memoria hasta que salga de la ayuda.",
@@ -966,12 +953,12 @@
   "helpSpacesTitle": "Espacios compartidos, colaboración y sincronización con Blasto Vibe",
   "helpSpacesCategory": "Trabajo en equipo",
   "helpSpacesSummary": "Invite a personas y bots, asigne roles y consulte la actividad del proyecto.",
-  "helpSpacesBody": "Abra los espacios compartidos desde el selector de espacios de trabajo. Cree un espacio y añada participantes como personas o bots. Asigne a cada miembro los permisos mínimos necesarios. Mantenga el bot en su espacio salvo que necesite acceso a todo el sistema. Puede volver a limitarlo desde su editor.\n\nVincule la conversación a un proyecto de Blasto Vibe. Consulte la actividad para ver las actualizaciones y marcas del bot. Si falla la sincronización, revise el enlace y la conexión con Vibe antes de reintentar.",
+  "helpSpacesBody": "Abra el menú y elija Espacios compartidos. Cree un espacio y añada participantes como personas o bots. Asigne a cada miembro los permisos mínimos necesarios. Mantenga el bot en su espacio salvo que necesite acceso a todo el sistema. Puede volver a limitarlo desde su editor.\n\nEn la versión web de Blasto Bots, vincule la conversación a un proyecto de Blasto Vibe. Consulte la actividad para ver las actualizaciones y marcas del bot. Si falla la sincronización, revise el enlace y la conexión con Vibe antes de reintentar.",
   "helpSpacesKeywords": "salas,equipos,compartir,permisos,hitos",
   "helpControlTitle": "Control del navegador, control remoto y trabajadores",
   "helpControlCategory": "Operaciones",
   "helpControlSummary": "Tome el control de una sesión en vivo y revise los trabajadores disponibles.",
-  "helpControlBody": "Abra Navegador en directo en la conversación. Compruebe quién controla la sesión. Tome el control y espere a que se indique el control humano antes de hacer clic o escribir. Devuelva el control cuando la IA pueda continuar.\n\nPara usar un escritorio remoto, abra el control remoto y seleccione el equipo. La vista previa independiente no puede rellenar credenciales. Si se bloquea la sesión, abra Trabajadores y revise la conexión, las sesiones activas y el espacio en disco antes de iniciar otra.",
+  "helpControlBody": "En la versión web de Blasto Bots, abra Navegador en directo desde la conversación. Compruebe quién controla la sesión. Tome el control y espere a que se indique el control humano antes de hacer clic o escribir. Devuelva el control cuando la IA pueda continuar.\n\nPara usar un escritorio remoto, abra el control remoto y seleccione el equipo. La vista previa independiente no puede rellenar credenciales. Si se bloquea la sesión, abra Trabajadores y revise la conexión, las sesiones activas y el espacio en disco antes de iniciar otra.",
   "helpControlKeywords": "trabajador,telemetría,pantalla,1Password",
   "helpAppsCategory": "Configuración",
   "helpAppsSummary": "Vincule un teléfono u ordenador con el espacio correcto.",
@@ -993,7 +980,7 @@
       }
     }
   },
-  "uploadingFiles": "Subiendo archivos…",
+  "uploadingFiles": "Subiendo...",
   "downloadFile": "Descargar {name}",
   "@downloadFile": {
     "placeholders": {
@@ -1126,5 +1113,24 @@
   "switcher_retry": "Reintentar",
   "switcher_opening_web": "Abriendo en el navegador...",
   "switcher_close": "Cerrar selector de aplicaciones",
-  "billingBody": "Su licencia está suspendida. Comuníquese con su administrador para renovarla."
+  "billingBody": "Su licencia está suspendida. Comuníquese con su administrador para renovarla.",
+  "newChat": "Nuevo chat",
+  "recents": "Recientes",
+  "chooseBot": "Elegir un bot",
+  "greeting": "¿En qué puedo ayudarle hoy?",
+  "messageTo": "Mensaje para {name}",
+  "@messageTo": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "statusThinking": "Pensando...",
+  "statusWorking": "Trabajando...",
+  "statusConnecting": "Conectando...",
+  "statusListening": "Escuchando...",
+  "moreOptions": "Más opciones",
+  "hideSidebar": "Ocultar barra lateral",
+  "account": "Cuenta"
 }

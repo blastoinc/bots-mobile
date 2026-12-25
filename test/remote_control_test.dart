@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:bots_mobile/domain.dart';
+import 'package:bots_mobile/features.dart';
 import 'package:bots_mobile/l10n/app_localizations.dart';
 import 'package:bots_mobile/live_browser.dart';
 import 'package:bots_mobile/main.dart';
@@ -334,7 +335,12 @@ void main() {
     await t.pumpWidget(
       MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
-        home: Scaffold(body: ServerSettings(server.api)),
+        home: Scaffold(
+          body: ServerSettings(
+            server.api,
+            features: const Features(secrets: true),
+          ),
+        ),
       ),
     );
     await press(t, '1Password & Core Secrets');

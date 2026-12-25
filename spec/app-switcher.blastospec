@@ -22,6 +22,7 @@
     "Fetch v1 on Workspace creation after sign-in or restore. Use entitlements on 404 or 405. Refresh on resume at most once per minute and check the Bots revision header each foreground minute. Revisions are hashes and any change triggers a refresh.",
     "Only keep validated server entries in active session memory. Preserve order and trust Bots for product, operator and RBAC filtering. No AI calls. Clear immediately on sign-out, session end or HTTP 402. Keep cache for network and server failures.",
     "Allow HTTPS origins only, except HTTP localhost and 127.0.0.1 with BLASTO_LOCAL_MODE=true. Reject placeholders, credentials, paths, queries and fragments.",
+    "Show the mark at the top of the navigation drawer or sidebar, and in the top bar while the license is suspended.",
     "Use a static Bots mark for Preview or fewer than two eligible apps. Otherwise open a safe-area modal sheet with the current row selected. Ship English and formal Spanish.",
     "Probe the registered scheme plus open. Never pass credentials. Use an in-app browser at the validated origin for unavailable, failed and web-only handlers."
   ]
