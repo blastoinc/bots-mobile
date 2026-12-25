@@ -65,6 +65,13 @@ class Unread extends ChangeNotifier {
     _save();
   }
 
+  /// Drops unread counts for a conversation whose messages were deleted.
+  void forget(String chat) {
+    final before = _counts.length;
+    _counts.removeWhere((target, _) => target.chat == chat);
+    if (_counts.length != before) _save();
+  }
+
   Future<void> _save() async {
     final write = prefs.setStringList(key, [
       for (final t in _counts.keys) jsonEncode([t.chat, t.parent, count(t)]),

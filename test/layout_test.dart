@@ -115,10 +115,7 @@ void main() {
         Future<void> pick(WidgetTester t, String label) async {
           await openMenu(t);
           final item = find.text(label);
-          final list = find.ancestor(
-            of: find.text(text('newChat')),
-            matching: find.byType(ListView),
-          );
+          final list = find.byKey(const Key('sidebar'));
           final center = t.getCenter(list);
           while (item.evaluate().isEmpty) {
             await t.dragFrom(center, const Offset(0, -80));

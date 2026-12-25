@@ -324,6 +324,8 @@ class Chat {
     this.routing,
     this.members,
     this.pin = false,
+    this.archived = false,
+    this.archivedAt,
     this.prompt = '',
     this.bytes,
     this.tint,
@@ -336,6 +338,8 @@ class Chat {
   final BotRouting? routing;
   final List<String>? members;
   bool pin;
+  bool archived;
+  String? archivedAt;
   final Uint8List? bytes;
   final Color? tint;
   bool get group => members != null;
@@ -347,6 +351,8 @@ class Chat {
     'workspace_id': workspaceId,
     'owner_user_id': ?ownerUserId,
     'is_owner': ?isOwner,
+    'archived': archived,
+    'archived_at': archivedAt,
   };
   Json get editData => {
     'id': id,
@@ -375,6 +381,8 @@ class Chat {
     routing: BotRouting.read(j['routing']),
     members: (j['members'] as List?)?.cast<String>(),
     pin: j['pin'] ?? false,
+    archived: j['archived'] == true,
+    archivedAt: j['archived_at'] is String ? j['archived_at'] as String : null,
     prompt: j['prompt'] ?? '',
     bytes: j['image'] == null ? null : base64Decode(j['image']),
     tint: j['color'] == null ? null : Color(j['color']),
