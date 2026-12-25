@@ -1145,5 +1145,18 @@
     }
   },
   "deleteConversationBody": "This deletes the messages in this conversation. The bot or group stays. This cannot be undone.",
-  "conversationBusy": "Wait for this conversation to finish working, then try again."
+  "conversationBusy": "Wait for this conversation to finish working, then try again.",
+  "searchRepositories": "Search repositories",
+  "createNewRepository": "Create new repository",
+  "repositoryName": "Repository name",
+  "organizationOptional": "Organization (optional)",
+  "privateRepository": "Private repository",
+  "repoPrivate": "Private",
+  "repoPublic": "Public",
+  "noMatchingRepositories": "No matching repositories",
+  "githubDisconnected": "GitHub is not connected. Enter a repository.",
+  "reposLoadError": "Could not load repositories.",
+  "repoCreateError": "Could not create the repository. Try again.",
+  "enterRepository": "Enter owner/repo",
+  "useRepository": "Use this repository"
 }

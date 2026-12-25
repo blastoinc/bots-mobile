@@ -1145,5 +1145,18 @@
     }
   },
   "deleteConversationBody": "Se eliminarán los mensajes de esta conversación. El bot o el grupo se conservará. Esta acción no se puede deshacer.",
-  "conversationBusy": "Espere a que termine el trabajo en esta conversación e inténtelo de nuevo."
+  "conversationBusy": "Espere a que termine el trabajo en esta conversación e inténtelo de nuevo.",
+  "searchRepositories": "Buscar repositorios",
+  "createNewRepository": "Crear un repositorio nuevo",
+  "repositoryName": "Nombre del repositorio",
+  "organizationOptional": "Organización (opcional)",
+  "privateRepository": "Repositorio privado",
+  "repoPrivate": "Privado",
+  "repoPublic": "Público",
+  "noMatchingRepositories": "No hay repositorios que coincidan",
+  "githubDisconnected": "GitHub no está conectado. Ingrese un repositorio.",
+  "reposLoadError": "No se pudieron cargar los repositorios.",
+  "repoCreateError": "No se pudo crear el repositorio. Vuelva a intentarlo.",
+  "enterRepository": "Ingrese propietario/repositorio",
+  "useRepository": "Usar este repositorio"
 }

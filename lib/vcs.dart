@@ -93,11 +93,88 @@ class PullRequestItem {
   int get unresolved => comments.where((c) => !c.resolved).length;
 }
 
+class GithubRepo {
+  GithubRepo({
+    required this.fullName,
+    required this.name,
+    required this.owner,
+    required this.private,
+    this.htmlUrl = '',
+    this.defaultBranch = 'main',
+  });
+
+  factory GithubRepo.fromJson(Json j) {
+    final owner = _ownerOf(j);
+    final name = '${j['name'] ?? ''}';
+    final full =
+        '${j['full_name'] ?? j['fullName'] ?? (owner.isEmpty || name.isEmpty ? '' : '$owner/$name')}';
+    return GithubRepo(
+      fullName: full,
+      name: name.isEmpty && full.contains('/')
+          ? full.substring(full.indexOf('/') + 1)
+          : name,
+      owner: owner.isEmpty && full.contains('/')
+          ? full.substring(0, full.indexOf('/'))
+          : owner,
+      private: j['private'] == true,
+      htmlUrl: '${j['html_url'] ?? j['htmlUrl'] ?? ''}',
+      defaultBranch: '${j['default_branch'] ?? j['defaultBranch'] ?? 'main'}',
+    );
+  }
+
+  factory GithubRepo.created(Json body) {
+    final nested = body['repo'];
+    final repo = nested is Json
+        ? nested
+        : nested is Map
+        ? Map<String, dynamic>.from(nested)
+        : <String, dynamic>{};
+    return GithubRepo.fromJson({
+      ...repo,
+      if (body['full_name'] != null) 'full_name': body['full_name'],
+      if (body['private'] != null) 'private': body['private'],
+      if (body['html_url'] != null) 'html_url': body['html_url'],
+    });
+  }
+
+  final String fullName, name, owner, htmlUrl, defaultBranch;
+  final bool private;
+
+  static String _ownerOf(Json j) {
+    final owner = j['owner'];
+    if (owner is String) return owner;
+    if (owner is Map) {
+      return '${owner['login'] ?? owner['name'] ?? ''}';
+    }
+    return '';
+  }
+}
+
 class VcsClient {
   VcsClient(this.api);
   final Api? api;
   final _queued = <(VcsProvider, String, String)>{};
   final _merged = <(VcsProvider, String, String)>{};
+  final _previewRepos = <GithubRepo>[
+    GithubRepo(
+      fullName: 'blastoinc/bots',
+      name: 'bots',
+      owner: 'blastoinc',
+      private: true,
+    ),
+    GithubRepo(
+      fullName: 'blastoinc/core',
+      name: 'core',
+      owner: 'blastoinc',
+      private: true,
+    ),
+    GithubRepo(
+      fullName: 'blastoinc/vibe',
+      name: 'vibe',
+      owner: 'blastoinc',
+      private: false,
+    ),
+  ];
 
   Future<List<Json>> _list(VcsRepoConfig config, String resource) async {
     final path = Uri(path: 'vcs/$resource', queryParameters: config.scope);
@@ -130,6 +207,63 @@ class VcsClient {
       'vcs/pipelines/${Uri.encodeComponent(id)}/rerun',
       data: config.scope,
     );
+  }
+
+  Future<Json> _githubReposCall({Json? data}) async {
+    try {
+      return await api!.call('vcs/github/repos', data: data);
+    } on ApiException catch (e) {
+      if (e.statusCode != 404) rethrow;
+      return api!.call('github/repos', data: data);
+    }
+  }
+
+  List<GithubRepo> _parseRepos(Json body) {
+    final rows = body['repos'] ?? body['repositories'] ?? const [];
+    if (rows is! List) return const [];
+    return [
+      for (final row in rows)
+        if (row is Json)
+          GithubRepo.fromJson(row)
+        else if (row is Map)
+          GithubRepo.fromJson(Map<String, dynamic>.from(row)),
+    ].where((repo) => repo.fullName.isNotEmpty).toList();
+  }
+
+  Future<List<GithubRepo>> githubRepos() async {
+    if (api == null) return List.of(_previewRepos);
+    return _parseRepos(await _githubReposCall());
+  }
+
+  Future<GithubRepo> createGithubRepo({
+    required String name,
+    String? org,
+    String? description,
+    bool private = true,
+  }) async {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) throw ArgumentError('Enter a repository name');
+    final data = <String, dynamic>{
+      'name': trimmed,
+      if (org != null && org.trim().isNotEmpty) 'org': org.trim(),
+      if (description != null && description.trim().isNotEmpty)
+        'description': description.trim(),
+      'private': private,
+      'auto_init': true,
+    };
+    if (api == null) {
+      final owner = (org ?? '').trim().isEmpty ? 'preview' : org!.trim();
+      final repo = GithubRepo(
+        fullName: '$owner/$trimmed',
+        name: trimmed,
+        owner: owner,
+        private: private,
+      );
+      _previewRepos.removeWhere((item) => item.fullName == repo.fullName);
+      _previewRepos.insert(0, repo);
+      return repo;
+    }
+    return GithubRepo.created(await _githubReposCall(data: data));
   }
 
   Future<void> merge(

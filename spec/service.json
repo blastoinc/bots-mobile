@@ -387,7 +387,13 @@
           "path": "/api/vcs/{provider}/repos/{owner}/{repo}/pulls/{number}/merge"
         }
       ],
-      "fallback_behavior": "Preview mode uses in-memory sample data; connected sessions report errors and never fake a successful write."
+      "optional_endpoints": [
+        {"method": "GET", "path": "/api/vcs/github/repos"},
+        {"method": "POST", "path": "/api/vcs/github/repos", "request": ["name", "org", "description", "private", "auto_init"], "response": ["repo", "full_name", "private", "html_url"]},
+        {"method": "GET", "path": "/api/github/repos"},
+        {"method": "POST", "path": "/api/github/repos", "request": ["name", "org", "description", "private", "auto_init"], "response": ["repo", "full_name", "private", "html_url"]}
+      ],
+      "fallback_behavior": "Preview mode uses in-memory sample data; connected sessions report errors and never fake a successful write. List GitHub repositories from GET /api/vcs/github/repos and fall back to GET /api/github/repos. Create with POST on the same paths. If GitHub is not connected, keep manual repository entry."
     },
     {
       "service": "bots",
