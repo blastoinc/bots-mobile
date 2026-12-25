@@ -35,6 +35,13 @@ extension LocalizedContext on BuildContext {
     return e.name == null ? text : l10n.detailPair(e.name!, text);
   }
 
+  /// A short reason a chat request failed, without status codes.
+  String requestError(Object e) => switch (e) {
+    AttachmentError() => attachmentError(e),
+    ApiException(:final serverMessage) => serverMessage ?? l10n.requestFailed,
+    _ => l10n.unreachable,
+  };
+
   AppLocalizations get l10n => AppLocalizations.of(this)!;
 
   String modelInfo(Model m) => _details([m.name, ..._traits(m)]);

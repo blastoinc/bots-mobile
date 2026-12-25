@@ -1,3 +1,4 @@
+import 'package:bots_mobile/features.dart';
 import 'package:bots_mobile/main.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -5,12 +6,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  Future<void> preview(WidgetTester t, [double width = 760]) async {
+  Future<void> preview(WidgetTester t, [double width = 1100]) async {
     t.view.devicePixelRatio = 1;
     t.view.physicalSize = Size(width, 900);
     addTearDown(t.view.reset);
     SharedPreferences.setMockInitialValues({'preview': true});
-    await t.pumpWidget(Bots(await SharedPreferences.getInstance()));
+    await t.pumpWidget(
+      Bots(await SharedPreferences.getInstance(), features: Features.all),
+    );
     await t.pumpAndSettle();
   }
 
@@ -54,12 +57,12 @@ void main() {
     expect(find.textContaining('Preview · I received'), findsOneWidget);
     expect(find.text('Nova'), findsNWidgets(2));
   });
-  for (final width in [390.0, 760.0]) {
+  for (final width in [390.0, 760.0, 1100.0]) {
     testWidgets('thread reply and nested reply at $width', (t) async {
       await preview(t, width);
       expect(
         find.byTooltip('Menu'),
-        width < 760 ? findsOneWidget : findsNothing,
+        width < 1024 ? findsOneWidget : findsNothing,
       );
       await tap(t, find.textContaining('explore today'));
       expect(find.text('Thread'), findsOneWidget);

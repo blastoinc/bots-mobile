@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:bots_mobile/domain.dart';
+import 'package:bots_mobile/features.dart';
 import 'package:bots_mobile/main.dart';
 import 'package:bots_mobile/vcs.dart';
 // ignore: deprecated_member_use
@@ -124,7 +125,12 @@ void main() {
     t.view.physicalSize = const Size(390, 844);
     addTearDown(t.view.reset);
     SharedPreferences.setMockInitialValues({'preview': true});
-    await t.pumpWidget(Bots(await SharedPreferences.getInstance()));
+    await t.pumpWidget(
+      Bots(
+        await SharedPreferences.getInstance(),
+        features: const Features(vcsPanel: true),
+      ),
+    );
     await t.pumpAndSettle();
     await tap(t, find.byTooltip('Source Control (VCS)'));
   }

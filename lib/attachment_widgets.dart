@@ -177,7 +177,7 @@ mixin AttachmentDraft<T extends StatefulWidget> on State<T> {
         ? context.l10n.attachPreview
         : context.l10n.attachFiles,
     enabled: enabled && api != null,
-    icon: const Icon(Icons.attach_file),
+    icon: const Icon(Icons.add),
     onSelected: (source) => _attach(api!, pick, source),
     itemBuilder: (context) => [
       PopupMenuItem(

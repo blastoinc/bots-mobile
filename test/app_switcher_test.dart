@@ -288,7 +288,7 @@ void main() {
           return decoration is BoxDecoration &&
               decoration.border ==
                   Border.all(
-                    color: const Color(0xFFA4A1B5).withValues(alpha: 0.70),
+                    color: const Color(0xFFA5A298).withValues(alpha: 0.70),
                   );
         }),
         isTrue,

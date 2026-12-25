@@ -4,42 +4,43 @@
 
 [Set up Blasto Bots, pair your workspace, and configure email](docs/SETUP.md)
 
-Open **Source Control (VCS)** in the workspace header to select GitHub,
-Bitbucket, or Origin (Cursor/Grok) and a repository in the Blasto organization
-(`blastoinc/core`, `blastoinc/vibe`, or `blastoinc/bots`). Re-run CI pipelines,
-inspect checks and review comments, and choose squash, merge commit, or rebase.
-Every merge requires **Confirm Merge**.
+Open a bot or a recent chat from the menu, or tap **New chat** to start without
+earlier messages. The server creates a new chat when you send its first message.
+On wide tablets the menu is a sidebar you can hide. Tap a message to reply in a
+thread. Preview mode uses in-memory sample data.
 
-Preview mode uses in-memory sample data. Connected workspaces use the signed-in
-Worker’s `/api/vcs` endpoints. The Worker manages provider credentials and
-self-hosted routing. List responses should contain a `pipelines` or `pulls`
-array with camelCase fields.
+Tap **+** in the message box or a Shared Space to add several files or photos at
+once. A message can carry up to 10 files and 50 MB, and text is optional. Tap a
+file in a message to save it. The Bots server validates and processes uploads
+and manages the model context. Uploads need a connected workspace.
 
-Open **Live Browser** from the workspace header to watch the active session.
-Choose **Take control** to navigate, tap the frame, or send text. Choose
-**Hand back to AI** to release control. **Worker System Info** shows worker
-status, available disk and RAM, CPU load, uptime, platform, and tool versions.
-
-In a conversation, link a **Blasto Vibe** project to share its context with chat.
-Use **Create in Vibe** to review and send a task drafted from recent messages,
-or **Sync context** to refresh the linked thread.
-
-Tap **Attach files** in a conversation or Shared Space to add several files or
-photos at once. A message can carry up to 10 files and 50 MB, and text is
-optional. Tap a file in a message to save it. The Bots server validates and
-processes uploads and manages the model context. **Context** above the message
-box shows the usage it reports. Uploads need a connected workspace.
-
-In **Settings**, choose **System**, **Light** or **Dark**. System follows the
-device appearance. Light is Iridescent Horizon and Dark is Dusk Atelier. The
-choice is saved on this device and, when the signed-in Bots server can reach
-Blasto Core, synced as `theme_preference`.
-
-In **Settings**, inspect fleet health and request a remote recovery check.
-**Remote Server Storage Config** edits mode, backend, isolation and retention
-label on the connected Blasto Bots server. The app is a thin client. Database access
-and cloud credentials stay on the server. Preview actions use sample data.
+Choose **System**, **Light** or **Dark** from the menu or in **Settings**. System
+follows the device. The choice is saved on this device and, when the signed-in
+Bots server can reach Blasto Core, synced as `theme_preference`.
 
 Open **Settings → Voice & Car Mode** to try spoken bot commands in English or
 Spanish. See [CarPlay, Siri and Android Auto setup](docs/CAR_VOICE.md) for
 preview mode, server requirements and platform testing.
+
+The app is a thin client. Database access and cloud credentials stay on the
+server.
+
+## Hidden features
+
+The app keeps chat in front. These surfaces are built and tested but hidden.
+Change their default in [`lib/features.dart`](lib/features.dart) to show them.
+
+| Flag | Shows |
+| --- | --- |
+| `liveBrowser` | **Live Browser**: watch the active session, take control and hand it back to the AI |
+| `opsPanel` | **Worker System Info**, fleet health and recovery, server storage labels and Cloudflare Email administration |
+| `vcsPanel` | **Source Control (VCS)**: pipelines, checks, review comments and merges for GitHub, Bitbucket and Origin. Every merge requires **Confirm Merge**. |
+| `secrets` | 1Password and Core Secrets metadata |
+| `worksheets` | Planning worksheets in Settings. Worksheets sent in a chat always open. |
+| `systemContext` | System-wide learned context |
+| `vibeBar` | Link a chat to a **Blasto Vibe** project, create tasks and sync context |
+| `contextMeter` | The context usage reported by the server |
+| `modelDetails` | Family, provider and speed on the closed model picker |
+| `replyLinks` | A **Reply** label under every message |
+| `botBubbles` | Tinted bubbles with the sender on bot messages |
+| `sidebarDetails` | Pinned section, pin buttons and scope badges in the menu |

@@ -3,14 +3,12 @@
   "connectWorkspace": "Connect your workspace",
   "signIn": "Sign in",
   "coreSignIn": "Sign in with Blasto Core",
-  "coreSignInHint": "One sign-in for all your Blasto apps. You can also use the options below.",
   "coreContinue": "Continue in your browser. You will be signed in when you return to Blasto Bots.",
   "coreSignInFailed": "Could not sign in with Blasto Core. Try again or use your password.",
   "coreSignInDenied": "Blasto Core did not allow this sign-in. Ask your administrator for access to Blasto Bots.",
   "coreEnded": "Your Blasto Core session ended. Sign in again.",
   "coreSignOut": "Sign out of all Blasto apps",
   "coreSignOutPending": "This device is signed out. Finish in Blasto Core to sign out of all Blasto apps.",
-  "enterUrl": "Enter the Cloudflare URL where you host Blasto Bots.",
   "serverUrl": "Server URL",
   "testConnection": "Test connection",
   "tryPreview": "Try preview",
@@ -29,7 +27,7 @@
   "pasteToken": "Paste the token from your provider to continue.",
   "recoveryRequested": "Recovery check requested",
   "storageSaved": "Storage configuration saved",
-  "requestFailed": "Server request failed. Try again.",
+  "requestFailed": "Something went wrong. Try again.",
   "previewServer": "Local preview · No server changes",
   "storageNotice": "These settings affect the server. Enter labels only. Keep credentials on the server.",
   "requiredField": "Required",
@@ -55,11 +53,10 @@
   "themeSystem": "System",
   "themeLight": "Light",
   "themeDark": "Dark",
-  "themeHint": "System follows the device appearance. Light is Iridescent Horizon. Dark is Dusk Atelier.",
+  "themeHint": "System follows this device.",
   "themeLocalOnly": "This preference stays on this device.",
   "pushNotifications": "Push notifications",
   "previewUnavailable": "Unavailable in preview",
-  "register": "Request permission and register",
   "signOut": "Sign out",
   "reply": "Reply",
   "back": "Back",
@@ -84,7 +81,6 @@
   "smartRouting": "Smart routing",
   "smartRoutingHint": "Blasto Core chooses the model unless you pin one.",
   "messageMention": "Message or @mention",
-  "message": "Message",
   "conversationMode": "Conversation mode",
   "send": "Send",
   "voicePreview": "Voice preview",
@@ -155,14 +151,6 @@
   "@httpError": {
     "placeholders": {
       "code": {
-        "type": "Object"
-      }
-    }
-  },
-  "changeServer": "Change server · {url}",
-  "@changeServer": {
-    "placeholders": {
-      "url": {
         "type": "Object"
       }
     }
@@ -244,7 +232,7 @@
       }
     }
   },
-  "workspaceError": "Could not load workspace. Check your server or sign in again. Retry",
+  "workspaceError": "Could not connect. Tap to try again.",
   "editGroup": "Edit Group",
   "editBot": "Edit Bot",
   "groupTitle": "New Group",
@@ -509,7 +497,6 @@
   "shared": "Shared",
   "workspaceScope": "Workspace",
   "continueLabel": "Continue",
-  "actionFailed": "Request failed. Try again.",
   "loadFailed": "Could not load data. Retry",
   "emptyFeed": "Nothing here yet",
   "sharedSpaces": "Shared Spaces",
@@ -951,7 +938,7 @@
   "helpIntro": "Ask how to use Blasto Bots. Your question and recent messages go to Blasto Bots and, when connected, Blasto Core. Leave out passwords and tokens.",
   "helpLocal": "Answers from the guides on this device",
   "helpSources": "Guide excerpts",
-  "helpStartBody": "Enter your Blasto Bots HTTPS address, test the connection and sign in. To explore with sample data instead, choose Try preview.\n\nTap + beside Bots. Give the bot a name, a role and instructions. Save it, open its chat and try a small task. Check the model and reply before adding the bot to a group. Tap a message to reply in a thread.\n\nTo share files, tap Attach files above the message box and choose files or photos. You can add up to 10 files and 50 MB per message, including images, PDFs, documents, spreadsheets, source files, audio, video and archives. Programs, scripts and web pages are blocked. Tap a file in a message to save it. Tap Context to see how much of the model window is in use.",
+  "helpStartBody": "Enter your Blasto Bots HTTPS address, test the connection and sign in. To explore with sample data instead, choose Try preview.\n\nOpen the menu and tap + beside Bots. Give the bot a name, a role and instructions. Save it, open its chat and try a small task. Check the model and reply before adding the bot to a group. Tap a message to reply in a thread. Tap New chat to start again without the earlier messages.\n\nTo share files, tap + in the message box and choose files or photos. You can add up to 10 files and 50 MB per message, including images, PDFs, documents, spreadsheets, source files, audio, video and archives. Programs, scripts and web pages are blocked. Tap a file in a message to save it.",
   "helpCoreBody": "Ask the workspace administrator to pair Blasto Bots with Blasto Core and test the connection. On your phone, sign in to Blasto Bots using your workspace address.\n\nIn Blasto Core, configure the AI provider, model and credentials for the account linked to the Core token. The bot model picker does not change your Help Assistant provider. If AI is unavailable, open the cited guides.",
   "helpAppsTitle": "Sync Blasto Bots on mobile and desktop",
   "helpAppsBody": "Sign in on your phone and desktop with the same Blasto Bots workspace URL and account. Use the Blasto Bots address even if Blasto Core runs on a different server.\n\nCompare your bots and groups. If they differ, check the server in Settings and confirm you are in the same workspace. Preview uses sample data. Help conversations stay in memory until you leave Help.",
@@ -966,12 +953,12 @@
   "helpSpacesTitle": "Shared spaces, team collaboration and Blasto Vibe sync",
   "helpSpacesCategory": "Teamwork",
   "helpSpacesSummary": "Invite people and bots, assign roles and check project activity.",
-  "helpSpacesBody": "Use the workspace selector to open Shared Spaces. Create a space and add participants as humans or bots. Choose the least access each member needs. Keep a bot scoped to its workspace unless you explicitly need system-wide access. You can restore workspace scope in its editor.\n\nLink the conversation to a Blasto Vibe project. Check the project activity for the bot’s updates and marks. If sync fails, verify the project link and Vibe connection before retrying.",
+  "helpSpacesBody": "Open the menu and choose Shared Spaces. Create a space and add participants as humans or bots. Choose the least access each member needs. Keep a bot scoped to its workspace unless you explicitly need system-wide access. You can restore workspace scope in its editor.\n\nIn Blasto Bots on the web, link the conversation to a Blasto Vibe project. Check the project activity for the bot’s updates and marks. If sync fails, verify the project link and Vibe connection before retrying.",
   "helpSpacesKeywords": "rooms,teams,sharing,permissions,milestones",
   "helpControlTitle": "Browser control, remote control and workers",
   "helpControlCategory": "Operations",
   "helpControlSummary": "Take over a live session and inspect worker availability.",
-  "helpControlBody": "Open Live browser in the conversation. Check who controls the session. Take control and wait for the human indicator before clicking or typing. Hand control back explicitly when the AI can continue.\n\nFor a remote desktop, open remote control and select the target computer. A standalone preview cannot fill credentials. If a session stalls, open Workers and check connectivity, active sessions and available disk space before starting another session.",
+  "helpControlBody": "In Blasto Bots on the web, open Live Browser from the conversation. Check who controls the session. Take control and wait for the human indicator before clicking or typing. Hand control back explicitly when the AI can continue.\n\nFor a remote desktop, open remote control and select the target computer. A standalone preview cannot fill credentials. If a session stalls, open Workers and check connectivity, active sessions and available disk space before starting another session.",
   "helpControlKeywords": "worker,takeover,telemetry,screen,1Password",
   "helpAppsCategory": "Setup",
   "helpAppsSummary": "Pair a phone or computer with the right workspace.",
@@ -993,7 +980,7 @@
       }
     }
   },
-  "uploadingFiles": "Uploading files…",
+  "uploadingFiles": "Uploading...",
   "downloadFile": "Download {name}",
   "@downloadFile": {
     "placeholders": {
@@ -1126,5 +1113,24 @@
   "switcher_retry": "Retry",
   "switcher_opening_web": "Opening in browser...",
   "switcher_close": "Close app switcher",
-  "billingBody": "Your license is suspended. Contact your administrator to renew it."
+  "billingBody": "Your license is suspended. Contact your administrator to renew it.",
+  "newChat": "New chat",
+  "recents": "Recents",
+  "chooseBot": "Choose a bot",
+  "greeting": "How can I help today?",
+  "messageTo": "Message {name}",
+  "@messageTo": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "statusThinking": "Thinking...",
+  "statusWorking": "Working...",
+  "statusConnecting": "Connecting...",
+  "statusListening": "Listening...",
+  "moreOptions": "More options",
+  "hideSidebar": "Hide sidebar",
+  "account": "Account"
 }

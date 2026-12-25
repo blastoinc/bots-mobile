@@ -69,11 +69,19 @@ Use only: Blasto, Blasto Core, Blasto Vibe, Blasto Bots, Blasto Inc, blastoinc, 
 
 ## Theme
 
-Follow [`spec/theme.blastospec`](spec/theme.blastospec). Light mode is 06
-Iridescent Horizon and dark mode is 03 Dusk Atelier. Support `theme_preference`
+Follow [`spec/theme.blastospec`](spec/theme.blastospec). Light mode is
+Warm Light and dark mode is Focused Dark. Support `theme_preference`
 as `system` (default), `light` or `dark`, persist it locally, and sync it
 through Bots `/api/profile/theme` when Core profile sync exists. Cover both
 languages in `test/theme_test.dart`.
+
+## Chat-first layout
+
+Keep the main screen to the menu, title, New chat, transcript and composer.
+Put any other surface behind a flag in `lib/features.dart` that defaults to
+`false`, and pass the flag in its tests. Show chat progress as one short phrase
+with `ChatStatus`. A new chat never reuses an existing conversation. Cover
+layout changes in `test/layout_test.dart` in both languages and both themes.
 
 ## Mobile help
 

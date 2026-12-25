@@ -229,7 +229,7 @@ class _WorksheetPanelState extends State<WorksheetPanel> {
               {
                 ...q.worksheetJson,
                 if (notes.containsKey(q.id))
-                  'note': [?q.note, notes[q.id]].join(' — '),
+                  'note': [?q.note, notes[q.id]].join(': '),
               },
           ],
         },

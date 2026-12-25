@@ -2,8 +2,7 @@
 import 'package:flutter/material.dart';
 
 import 'attachment_widgets.dart';
-import 'attachments.dart';
-import 'domain.dart';
+import 'chat_status.dart';
 import 'localization.dart';
 import 'shared_spaces.dart';
 
@@ -19,7 +18,7 @@ Widget scopeBadge(BuildContext context, String scope) {
     alignment: AlignmentDirectional.centerStart,
     child: DecoratedBox(
       decoration: ShapeDecoration(
-        color: theme.colorScheme.error,
+        color: theme.colorScheme.surfaceContainer,
         shape: const StadiumBorder(),
       ),
       child: Padding(
@@ -27,7 +26,7 @@ Widget scopeBadge(BuildContext context, String scope) {
         child: Text(
           scopeLabel(context, scope),
           style: theme.textTheme.labelSmall?.copyWith(
-            color: theme.colorScheme.onError,
+            color: theme.colorScheme.onSurfaceVariant,
           ),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
@@ -110,11 +109,7 @@ class _FeedPageState<T> extends State<FeedPage<T>> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              switch (e) {
-                AttachmentError() => context.attachmentError(e),
-                ApiException() => context.l10n.httpError(e.statusCode),
-                _ => context.l10n.actionFailed,
-              },
+              context.requestError(e),
             ),
           ),
         );
@@ -148,7 +143,11 @@ class _FeedPageState<T> extends State<FeedPage<T>> {
                 onTap: () => Navigator.pop(context),
               ),
             ?widget.header?.call(submit),
-            if (busy) const LinearProgressIndicator(),
+            if (busy)
+              Padding(
+                padding: const EdgeInsets.all(8),
+                child: ChatStatus(context.l10n.statusWorking),
+              ),
             Expanded(
               child: FutureBuilder<List<T>>(
                 future: items,

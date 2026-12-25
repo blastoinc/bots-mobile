@@ -99,11 +99,26 @@
       "counterpart_repo": "blastoinc/bots",
       "rules": [
         "Keep Flutter screens and API clients in sync with Blasto Bots web features whenever features or APIs change",
-        "Always display resolved model, family, speed, and clear human vs. bot identity badges"
+        "Show the resolved model, family and speed in the model picker, and clear human vs. bot identity badges in shared spaces"
       ]
     }
   },
   "invariants": [
+    {
+      "id": "chat-first-layout",
+      "rule": "The main screen shows only the menu, title, New chat, transcript and composer. The drawer holds chats, bots, Shared Spaces, Schedules, theme, language, Settings and account. From 1024 px wide it is a sidebar that collapses. Other surfaces sit behind the flags in lib/features.dart, which default to false. Keep their code, API clients and tests.",
+      "severity": "must"
+    },
+    {
+      "id": "fresh-new-chat",
+      "rule": "New chat never reuses a conversation, its history or its Vibe link. It stays on the device until the first message, then POST /api/rooms creates it with one bot. A retry after a failed send uses that same empty chat.",
+      "severity": "must"
+    },
+    {
+      "id": "plain-chat-status",
+      "rule": "Chat progress is one short phrase such as Thinking..., Working... or Connecting.... Chat errors never show HTTP codes, tokens or context details.",
+      "severity": "must"
+    },
     {
       "id": "cross-app-switcher",
       "rule": "Follow spec/app-switcher.blastospec. Keep authenticated switcher entries in workspace memory only. Clear on exit or suspension and never transfer credentials to other apps.",
@@ -171,7 +186,7 @@
     },
     {
       "id": "theme-preference",
-      "rule": "Follow spec/theme.blastospec. Light mode is 06 Iridescent Horizon and dark mode is 03 Dusk Atelier. theme_preference is system (default), light or dark, persisted locally and synced through Bots GET and PUT /api/profile/theme when Core profile sync is available.",
+      "rule": "Follow spec/theme.blastospec. Light mode is Warm Light and dark mode is Focused Dark. theme_preference is system (default), light or dark, persisted locally and synced through Bots GET and PUT /api/profile/theme when Core profile sync is available.",
       "severity": "must"
     }
   ],

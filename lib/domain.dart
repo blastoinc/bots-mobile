@@ -303,11 +303,11 @@ Future<Color> dominant(Uint8List bytes) async {
 }
 
 ({Color bg, Color border, Color text}) bubble(Color color, bool dark) {
-  final base = dark ? const Color(0xFF1E1D24) : const Color(0xFFF6F5FC);
+  final base = dark ? const Color(0xFF242422) : const Color(0xFFFAF9F5);
   return (
     bg: Color.lerp(base, color, .17)!,
     border: Color.lerp(base, color, .48)!,
-    text: dark ? const Color(0xFFF6F5FA) : const Color(0xFF161529),
+    text: dark ? const Color(0xFFEEECE4) : const Color(0xFF1F1E1D),
   );
 }
 

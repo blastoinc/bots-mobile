@@ -4,6 +4,7 @@ import 'package:bots_mobile/composer.dart';
 import 'package:bots_mobile/conversations.dart';
 import 'package:bots_mobile/domain.dart';
 import 'package:bots_mobile/editor.dart';
+import 'package:bots_mobile/features.dart';
 import 'package:bots_mobile/l10n/app_localizations.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -295,6 +296,7 @@ void main() {
         sent.add(model);
         return true;
       },
+      features: const Features(modelDetails: true),
     );
     Future<void> send() async {
       await t.enterText(find.byType(TextField), 'Hi');

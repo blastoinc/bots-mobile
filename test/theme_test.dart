@@ -15,54 +15,68 @@ import 'package:shared_preferences/shared_preferences.dart';
 Json catalog(String language) =>
     jsonDecode(File('lib/l10n/app_$language.arb').readAsStringSync()) as Json;
 
+double contrast(Color a, Color b) {
+  final values = [a.computeLuminance(), b.computeLuminance()]..sort();
+  return (values.last + .05) / (values.first + .05);
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('light and dark palettes match the locked 06 and 03 tokens', () {
-    expect(BlastoPalette.light.canvas, const Color(0xFFF8F7FC));
-    expect(BlastoPalette.light.sunken, const Color(0xFFF0EEF9));
+  test('palettes match the locked Warm Light and Focused Dark tokens', () {
+    expect(BlastoPalette.light.canvas, const Color(0xFFFAF9F5));
+    expect(BlastoPalette.light.sunken, const Color(0xFFF4F2EA));
     expect(BlastoPalette.light.surface, const Color(0xFFFFFFFF));
-    expect(BlastoPalette.light.alt, const Color(0xFFF6F5FC));
-    expect(BlastoPalette.light.ink, const Color(0xFF161529));
-    expect(BlastoPalette.light.muted, const Color(0xFF5B587A));
-    expect(BlastoPalette.light.line, const Color(0xFFE3E0F2));
-    expect(BlastoPalette.light.lineStrong, const Color(0xFFCDC8E8));
-    expect(BlastoPalette.light.accent, const Color(0xFF7C3AED));
-    expect(BlastoPalette.light.accentPressed, const Color(0xFF6C23EB));
-    expect(BlastoPalette.light.accentSoft, const Color(0xFFF3ECFF));
+    expect(BlastoPalette.light.raised, const Color(0xFFFFFFFF));
+    expect(BlastoPalette.light.alt, const Color(0xFFEFECE2));
+    expect(BlastoPalette.light.ink, const Color(0xFF1F1E1D));
+    expect(BlastoPalette.light.muted, const Color(0xFF69665F));
+    expect(BlastoPalette.light.line, const Color(0xFFE4E3DF));
+    expect(BlastoPalette.light.lineStrong, const Color(0xFFD7D6D2));
+    expect(BlastoPalette.light.accent, const Color(0xFFC6613F));
+    expect(BlastoPalette.light.accentPressed, const Color(0xFFB45534));
+    expect(BlastoPalette.light.accentText, const Color(0xFFB45534));
+    expect(BlastoPalette.light.accentSoft, const Color(0xFFF3DACD));
     expect(BlastoPalette.light.onAccent, const Color(0xFFFFFFFF));
-    expect(BlastoPalette.light.success, const Color(0xFF0D9488));
-    expect(BlastoPalette.light.successBg, const Color(0xFFE6FAF8));
-    expect(BlastoPalette.light.successText, const Color(0xFF0B7D72));
-    expect(BlastoPalette.light.warning, const Color(0xFFEA580C));
-    expect(BlastoPalette.light.warningBg, const Color(0xFFFFF1E8));
-    expect(BlastoPalette.light.warningText, const Color(0xFFBE480A));
-    expect(BlastoPalette.light.danger, const Color(0xFFE11D48));
-    expect(BlastoPalette.light.dangerBg, const Color(0xFFFFEBEF));
-    expect(BlastoPalette.light.dangerText, const Color(0xFFD11B43));
-    expect(BlastoPalette.light.info, const Color(0xFF38BDF8));
-    expect(BlastoPalette.light.infoBg, const Color(0xFFEBF9FF));
-    expect(BlastoPalette.light.infoText, const Color(0xFF0676A8));
-    expect(BlastoPalette.light.queued, const Color(0xFF8B5CF6));
-    expect(BlastoPalette.light.queuedBg, const Color(0xFFF3EDFF));
-    expect(BlastoPalette.light.queuedText, const Color(0xFF7A44F5));
+    expect(BlastoPalette.light.success, const Color(0xFF6B8A45));
+    expect(BlastoPalette.light.successBg, const Color(0xFFDDE5D0));
+    expect(BlastoPalette.light.successText, const Color(0xFF4C6231));
+    expect(BlastoPalette.light.warning, const Color(0xFFB07D1E));
+    expect(BlastoPalette.light.warningBg, const Color(0xFFEFE2C1));
+    expect(BlastoPalette.light.warningText, const Color(0xFF7A5813));
+    expect(BlastoPalette.light.danger, const Color(0xFFB3372B));
+    expect(BlastoPalette.light.dangerBg, const Color(0xFFF6DDD8));
+    expect(BlastoPalette.light.dangerText, const Color(0xFF9C2F24));
+    expect(BlastoPalette.light.info, const Color(0xFF4E7A93));
+    expect(BlastoPalette.light.infoBg, const Color(0xFFD8E1E7));
+    expect(BlastoPalette.light.infoText, const Color(0xFF36586C));
+    expect(BlastoPalette.light.queued, const Color(0xFF7D6596));
+    expect(BlastoPalette.light.queuedBg, const Color(0xFFE6DFEA));
+    expect(BlastoPalette.light.queuedText, const Color(0xFF5F4B73));
 
-    expect(BlastoPalette.night.canvas, const Color(0xFF141318));
-    expect(BlastoPalette.night.sunken, const Color(0xFF1B1A22));
-    expect(BlastoPalette.night.surface, const Color(0xFF1E1D24));
-    expect(BlastoPalette.night.raised, const Color(0xFF262530));
-    expect(BlastoPalette.night.ink, const Color(0xFFF6F5FA));
-    expect(BlastoPalette.night.muted, const Color(0xFFA4A1B5));
-    expect(BlastoPalette.night.line, const Color(0xFF2E2C3A));
-    expect(BlastoPalette.night.lineStrong, const Color(0xFF3F3C50));
-    expect(BlastoPalette.night.accent, const Color(0xFFFF785A));
-    expect(BlastoPalette.night.accentPressed, const Color(0xFFFF896E));
-    expect(BlastoPalette.night.onAccent, const Color(0xFF141318));
-    expect(BlastoPalette.night.success, const Color(0xFF34D399));
-    expect(BlastoPalette.night.warning, const Color(0xFFFBBF24));
-    expect(BlastoPalette.night.danger, const Color(0xFFFB7185));
-    expect(BlastoPalette.night.info, const Color(0xFF60A5FA));
-    expect(BlastoPalette.night.queued, const Color(0xFFC084FC));
+    expect(BlastoPalette.night.canvas, const Color(0xFF1A1A19));
+    expect(BlastoPalette.night.sunken, const Color(0xFF141413));
+    expect(BlastoPalette.night.surface, const Color(0xFF242422));
+    expect(BlastoPalette.night.raised, const Color(0xFF2B2B28));
+    expect(BlastoPalette.night.alt, const Color(0xFF2F2E2B));
+    expect(BlastoPalette.night.ink, const Color(0xFFEEECE4));
+    expect(BlastoPalette.night.muted, const Color(0xFFA5A298));
+    expect(BlastoPalette.night.line, const Color(0xFF2D2D2B));
+    expect(BlastoPalette.night.lineStrong, const Color(0xFF3A3A37));
+    expect(BlastoPalette.night.accent, const Color(0xFFD97757));
+    expect(BlastoPalette.night.accentPressed, const Color(0xFFE38A6C));
+    expect(BlastoPalette.night.accentText, const Color(0xFFD97757));
+    expect(BlastoPalette.night.onAccent, const Color(0xFF1A1A19));
+    expect(BlastoPalette.night.success, const Color(0xFFA9C088));
+    expect(BlastoPalette.night.successText, const Color(0xFFA9C088));
+    expect(BlastoPalette.night.warning, const Color(0xFFD8B66C));
+    expect(BlastoPalette.night.warningText, const Color(0xFFD8B66C));
+    expect(BlastoPalette.night.danger, const Color(0xFFE5847A));
+    expect(BlastoPalette.night.dangerText, const Color(0xFFE5847A));
+    expect(BlastoPalette.night.info, const Color(0xFF8FB3C6));
+    expect(BlastoPalette.night.infoText, const Color(0xFF8FB3C6));
+    expect(BlastoPalette.night.queued, const Color(0xFFB9A3CF));
+    expect(BlastoPalette.night.queuedText, const Color(0xFFB9A3CF));
 
     final light = theme(false), dark = theme(true);
     expect(light.scaffoldBackgroundColor, BlastoPalette.light.canvas);
@@ -77,6 +91,16 @@ void main() {
         BorderRadius.circular(radiusButton),
       ),
     );
+    for (final (palette, surface) in [
+      (BlastoPalette.light, BlastoPalette.light.canvas),
+      (BlastoPalette.light, BlastoPalette.light.surface),
+      (BlastoPalette.night, BlastoPalette.night.canvas),
+      (BlastoPalette.night, BlastoPalette.night.raised),
+    ]) {
+      for (final color in [palette.ink, palette.muted, palette.accentText]) {
+        expect(contrast(color, surface), greaterThanOrEqualTo(4.5));
+      }
+    }
     expect(radiusInput, 10);
     expect(radiusCard, 16);
     expect(radiusSheet, 20);
@@ -84,22 +108,57 @@ void main() {
     expect(touchTarget, 44);
   });
 
+  test('launch surfaces use the same canvas as the app', () {
+    String read(String path) => File(path).readAsStringSync();
+    const res = 'android/app/src/main/res';
+    expect(read('$res/values/colors.xml'), contains('#FAF9F5'));
+    expect(read('$res/values-night/colors.xml'), contains('#1A1A19'));
+    for (final file in ['drawable', 'drawable-v21']) {
+      expect(
+        read('$res/$file/launch_background.xml'),
+        contains('@color/launch_background'),
+      );
+    }
+    for (final board in ['LaunchScreen', 'Main']) {
+      expect(
+        read('ios/Runner/Base.lproj/$board.storyboard'),
+        contains('key="backgroundColor" name="LaunchBackground"'),
+      );
+    }
+    final colors =
+        jsonDecode(
+              read(
+                'ios/Runner/Assets.xcassets/LaunchBackground.colorset/'
+                'Contents.json',
+              ),
+            )['colors']
+            as List;
+    final [light, dark] = [
+      for (final color in colors)
+        [
+          for (final part in ['red', 'green', 'blue'])
+            (double.parse(color['color']['components'][part]) * 255).round(),
+        ],
+    ];
+    expect(light, [0xFA, 0xF9, 0xF5]);
+    expect(dark, [0x1A, 0x1A, 0x19]);
+  });
+
   test('legacy product palette values are gone from Dart sources', () {
     const banned = [
+      // 06 Iridescent Horizon and 03 Dusk Atelier.
+      '0xfff8f7fc',
+      '0xfff0eef9',
+      '0xff161529',
+      '0xff7c3aed',
+      '0xff141318',
+      '0xff1e1d24',
+      '0xffff785a',
+      // Older themes.
       '0xf7f6f2',
       '0xfffefa',
-      '0x1f1e1d',
-      '0x282725',
-      '0x302d29',
-      '0xeeeae3',
       '0xad4828',
       '0xf29a75',
-      '0xdedbd4',
-      '0x45413d',
-      '0xa9a79d',
-      '0x5b5c53',
-      '0xd9d9cf',
-      '0x3a3936',
       '0xfffff1e6',
       '0xff2e2521',
     ];
@@ -198,7 +257,7 @@ void main() {
   for (final code in ['en', 'es']) {
     testWidgets('settings theme choices render in $code', (t) async {
       t.view.devicePixelRatio = 1;
-      t.view.physicalSize = const Size(900, 1200);
+      t.view.physicalSize = const Size(1100, 1200);
       addTearDown(t.view.reset);
       SharedPreferences.setMockInitialValues({
         'preview': true,

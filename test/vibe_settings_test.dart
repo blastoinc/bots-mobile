@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:bots_mobile/conversations.dart';
 import 'package:bots_mobile/domain.dart';
+import 'package:bots_mobile/features.dart';
 import 'package:bots_mobile/l10n/app_localizations.dart';
 import 'package:bots_mobile/main.dart';
 import 'package:bots_mobile/vibe_sync.dart';
@@ -102,7 +103,7 @@ void main() {
   testWidgets(
     'link preview chat, create from recent messages, sync and unlink',
     (t) async {
-      await t.pumpWidget(Bots(prefs));
+      await t.pumpWidget(Bots(prefs, features: const Features(vibeBar: true)));
       await t.pumpAndSettle();
       await t.tap(find.byType(DropdownButton<VibeProject>));
       await t.pumpAndSettle();
@@ -133,7 +134,9 @@ void main() {
       MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(body: ServerSettings(api)),
+        home: Scaffold(
+          body: ServerSettings(api, features: const Features(opsPanel: true)),
+        ),
       ),
     );
     await tap(t, 'Fleet Health & Recovery');
@@ -161,7 +164,9 @@ void main() {
         MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(body: ServerSettings(api)),
+          home: Scaffold(
+            body: ServerSettings(api, features: const Features(opsPanel: true)),
+          ),
         ),
       );
       await tap(t, 'Remote Server Storage Config');

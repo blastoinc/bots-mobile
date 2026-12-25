@@ -1,6 +1,7 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import 'chat_status.dart';
 import 'domain.dart';
 import 'help_docs.dart';
 import 'localization.dart';
@@ -165,7 +166,14 @@ class _HelpTabsState extends State<_HelpTabs> {
                   itemBuilder: (_, i) => bubble(history[history.length - i - 1]),
                 ),
         ),
-        if (waiting) const LinearProgressIndicator(),
+        if (waiting)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: ChatStatus(strings.statusThinking),
+            ),
+          ),
         Padding(
           padding: const EdgeInsets.all(12),
           child: TextField(
