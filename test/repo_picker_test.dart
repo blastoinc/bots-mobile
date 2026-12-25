@@ -82,60 +82,60 @@ void main() {
     final repos = await client.githubRepos();
     expect(repos.single.fullName, 'blastoinc/tools');
     expect(repos.single.private, isFalse);
-    expect(paths, [
-      'GET /api/vcs/github/repos',
-      'GET /api/github/repos',
-    ]);
+    expect(paths, ['GET /api/vcs/github/repos', 'GET /api/github/repos']);
   });
 
-  test('creates a private repository and falls back to the legacy route', () async {
-    final bodies = <Json>[];
-    final client = VcsClient(
-      mockApi((request) async {
-        expect(request.method, 'POST');
-        bodies.add(jsonDecode(request.body) as Json);
-        if (request.url.path == '/api/vcs/github/repos') {
-          return http.Response('missing', 404);
-        }
-        expect(request.url.path, '/api/github/repos');
-        return http.Response(
-          jsonEncode({
-            'repo': {
+  test(
+    'creates a private repository and falls back to the legacy route',
+    () async {
+      final bodies = <Json>[];
+      final client = VcsClient(
+        mockApi((request) async {
+          expect(request.method, 'POST');
+          bodies.add(jsonDecode(request.body) as Json);
+          if (request.url.path == '/api/vcs/github/repos') {
+            return http.Response('missing', 404);
+          }
+          expect(request.url.path, '/api/github/repos');
+          return http.Response(
+            jsonEncode({
+              'repo': {
+                'full_name': 'blastoinc/fresh',
+                'name': 'fresh',
+                'owner': 'blastoinc',
+                'private': true,
+                'html_url': 'https://github.com/blastoinc/fresh',
+                'default_branch': 'main',
+              },
               'full_name': 'blastoinc/fresh',
-              'name': 'fresh',
-              'owner': 'blastoinc',
               'private': true,
               'html_url': 'https://github.com/blastoinc/fresh',
-              'default_branch': 'main',
-            },
-            'full_name': 'blastoinc/fresh',
-            'private': true,
-            'html_url': 'https://github.com/blastoinc/fresh',
-          }),
-          201,
-        );
-      }),
-    );
-    final repo = await client.createGithubRepo(
-      name: 'fresh',
-      org: 'blastoinc',
-    );
-    expect(repo.fullName, 'blastoinc/fresh');
-    expect(bodies, [
-      {
-        'name': 'fresh',
-        'org': 'blastoinc',
-        'private': true,
-        'auto_init': true,
-      },
-      {
-        'name': 'fresh',
-        'org': 'blastoinc',
-        'private': true,
-        'auto_init': true,
-      },
-    ]);
-  });
+            }),
+            201,
+          );
+        }),
+      );
+      final repo = await client.createGithubRepo(
+        name: 'fresh',
+        org: 'blastoinc',
+      );
+      expect(repo.fullName, 'blastoinc/fresh');
+      expect(bodies, [
+        {
+          'name': 'fresh',
+          'org': 'blastoinc',
+          'private': true,
+          'auto_init': true,
+        },
+        {
+          'name': 'fresh',
+          'org': 'blastoinc',
+          'private': true,
+          'auto_init': true,
+        },
+      ]);
+    },
+  );
 
   testWidgets('searches live repositories and shows private badges', (t) async {
     t.view.devicePixelRatio = 1;
@@ -243,7 +243,9 @@ void main() {
     await t.enterText(find.byKey(const Key('repo-create-name')), 'fresh');
     await t.enterText(find.byKey(const Key('repo-create-org')), 'blastoinc');
     expect(
-      t.widget<SwitchListTile>(find.byKey(const Key('repo-create-private'))).value,
+      t
+          .widget<SwitchListTile>(find.byKey(const Key('repo-create-private')))
+          .value,
       isTrue,
     );
     await t.tap(find.byKey(const Key('repo-create-submit')));
@@ -272,11 +274,42 @@ void main() {
     );
     await t.tap(find.byKey(const Key('repo-picker')));
     await t.pumpAndSettle();
-    expect(find.text('GitHub is not connected. Enter a repository.'), findsOneWidget);
+    expect(
+      find.text('GitHub is not connected. Enter a repository.'),
+      findsOneWidget,
+    );
     await t.enterText(find.byKey(const Key('repo-manual')), 'acme/app');
     await t.tap(find.text('Use this repository'));
     await t.pumpAndSettle();
     expect(selected, 'acme/app');
+  });
+
+  testWidgets('create form stays reachable with a keyboard on a short phone', (
+    t,
+  ) async {
+    t.view.devicePixelRatio = 1;
+    t.view.physicalSize = const Size(390, 667);
+    addTearDown(t.view.reset);
+    await t.pumpWidget(
+      wrap(
+        RepoPicker(
+          client: VcsClient(null),
+          value: 'blastoinc/bots',
+          onChanged: (_) {},
+        ),
+      ),
+    );
+    await t.tap(find.byKey(const Key('repo-picker')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('repo-create-toggle')));
+    await t.pumpAndSettle();
+    t.view.viewInsets = const FakeViewPadding(bottom: 280);
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.byKey(const Key('repo-create-submit')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('repo-create-private')), findsOneWidget);
+    expect(find.byKey(const Key('repo-create-submit')), findsOneWidget);
+    expect(t.takeException(), isNull);
   });
 
   testWidgets('Spanish picker copy uses formal labels', (t) async {

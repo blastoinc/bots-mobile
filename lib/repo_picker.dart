@@ -182,130 +182,125 @@ class _RepoPickerSheetState extends State<RepoPickerSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final inset = MediaQuery.viewInsetsOf(context).bottom;
-    return SafeArea(
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + inset),
-        child: SizedBox(
-          height: MediaQuery.sizeOf(context).height * 0.75,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                context.l10n.repository,
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              const SizedBox(height: 12),
-              if (!disconnected) ...[
-                TextField(
-                  key: const Key('repo-search'),
-                  controller: search,
-                  decoration: InputDecoration(
-                    labelText: context.l10n.searchRepositories,
-                    prefixIcon: const Icon(Icons.search),
-                  ),
-                  onChanged: (_) => setState(() {}),
+    final media = MediaQuery.of(context);
+    final inset = media.viewInsets.bottom;
+    final maxHeight = (media.size.height - inset) * 0.9;
+    return Padding(
+      padding: EdgeInsets.only(bottom: inset),
+      child: SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: maxHeight),
+          child: SingleChildScrollView(
+            key: const Key('repo-picker-sheet'),
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  context.l10n.repository,
+                  style: Theme.of(context).textTheme.titleMedium,
                 ),
-                const SizedBox(height: 8),
-                if (githubLive || widget.client.api == null)
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton.icon(
-                      key: const Key('repo-create-toggle'),
-                      onPressed: creating
+                const SizedBox(height: 12),
+                if (!disconnected) ...[
+                  TextField(
+                    key: const Key('repo-search'),
+                    controller: search,
+                    decoration: InputDecoration(
+                      labelText: context.l10n.searchRepositories,
+                      prefixIcon: const Icon(Icons.search),
+                    ),
+                    onChanged: (_) => setState(() {}),
+                  ),
+                  const SizedBox(height: 8),
+                  if (githubLive || widget.client.api == null)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        key: const Key('repo-create-toggle'),
+                        onPressed: creating
+                            ? null
+                            : () => setState(() => createOpen = !createOpen),
+                        icon: const Icon(Icons.add),
+                        label: Text(context.l10n.createNewRepository),
+                      ),
+                    ),
+                  if (createOpen) ...[
+                    TextField(
+                      key: const Key('repo-create-name'),
+                      controller: name,
+                      decoration: InputDecoration(
+                        labelText: context.l10n.repositoryName,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      key: const Key('repo-create-org'),
+                      controller: org,
+                      decoration: InputDecoration(
+                        labelText: context.l10n.organizationOptional,
+                      ),
+                    ),
+                    SwitchListTile(
+                      key: const Key('repo-create-private'),
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(context.l10n.privateRepository),
+                      value: privateRepo,
+                      onChanged: creating
                           ? null
-                          : () => setState(() => createOpen = !createOpen),
-                      icon: const Icon(Icons.add),
-                      label: Text(context.l10n.createNewRepository),
+                          : (value) => setState(() => privateRepo = value),
+                    ),
+                    FilledButton(
+                      key: const Key('repo-create-submit'),
+                      onPressed: creating ? null : create,
+                      child: Text(context.l10n.create),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
+                ],
+                if (error != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Text(
+                      error!,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
                     ),
                   ),
-                if (createOpen) ...[
+                if (loading)
+                  const LinearProgressIndicator()
+                else if (disconnected) ...[
+                  if (widget.provider == VcsProvider.github) ...[
+                    Text(context.l10n.githubDisconnected),
+                    const SizedBox(height: 8),
+                  ],
                   TextField(
-                    key: const Key('repo-create-name'),
-                    controller: name,
+                    key: const Key('repo-manual'),
+                    controller: manual,
                     decoration: InputDecoration(
-                      labelText: context.l10n.repositoryName,
+                      labelText: context.l10n.enterRepository,
                     ),
+                    onSubmitted: (_) => applyManual(),
                   ),
                   const SizedBox(height: 8),
-                  TextField(
-                    key: const Key('repo-create-org'),
-                    controller: org,
-                    decoration: InputDecoration(
-                      labelText: context.l10n.organizationOptional,
-                    ),
-                  ),
-                  SwitchListTile(
-                    key: const Key('repo-create-private'),
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(context.l10n.privateRepository),
-                    value: privateRepo,
-                    onChanged: creating
-                        ? null
-                        : (value) => setState(() => privateRepo = value),
-                  ),
                   FilledButton(
-                    key: const Key('repo-create-submit'),
-                    onPressed: creating ? null : create,
-                    child: Text(context.l10n.create),
+                    onPressed: applyManual,
+                    child: Text(context.l10n.useRepository),
                   ),
-                  const SizedBox(height: 8),
-                ],
-              ],
-              if (error != null)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Text(
-                    error!,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
+                  TextButton(onPressed: load, child: Text(context.l10n.retry)),
+                ] else if (visible.isEmpty)
+                  Text(context.l10n.noMatchingRepositories)
+                else
+                  for (final repo in visible)
+                    ListTile(
+                      key: ValueKey(repo.fullName),
+                      title: Text(repo.fullName),
+                      trailing: badge(repo),
+                      selected: repo.fullName == widget.value,
+                      onTap: () => Navigator.pop(context, repo.fullName),
                     ),
-                  ),
-                ),
-              if (loading)
-                const LinearProgressIndicator()
-              else if (disconnected) ...[
-                if (widget.provider == VcsProvider.github) ...[
-                  Text(context.l10n.githubDisconnected),
-                  const SizedBox(height: 8),
-                ],
-                TextField(
-                  key: const Key('repo-manual'),
-                  controller: manual,
-                  decoration: InputDecoration(
-                    labelText: context.l10n.enterRepository,
-                  ),
-                  onSubmitted: (_) => applyManual(),
-                ),
-                const SizedBox(height: 8),
-                FilledButton(
-                  onPressed: applyManual,
-                  child: Text(context.l10n.useRepository),
-                ),
-                TextButton(
-                  onPressed: load,
-                  child: Text(context.l10n.retry),
-                ),
-              ] else
-                Expanded(
-                  child: visible.isEmpty
-                      ? Text(context.l10n.noMatchingRepositories)
-                      : ListView.builder(
-                          itemCount: visible.length,
-                          itemBuilder: (context, index) {
-                            final repo = visible[index];
-                            return ListTile(
-                              key: ValueKey(repo.fullName),
-                              title: Text(repo.fullName),
-                              trailing: badge(repo),
-                              selected: repo.fullName == widget.value,
-                              onTap: () =>
-                                  Navigator.pop(context, repo.fullName),
-                            );
-                          },
-                        ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
