@@ -154,8 +154,9 @@ void main() {
       );
       await t.pumpAndSettle();
     }
-    await tap(t, find.text('blastoinc/bots').first);
+    await tap(t, find.byKey(const Key('repo-picker')));
     await tap(t, find.text('blastoinc/vibe').last);
+    expect(find.text('blastoinc/vibe'), findsWidgets);
     expect(find.text('queued'), findsNothing);
   });
 

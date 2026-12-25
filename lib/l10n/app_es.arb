@@ -1132,5 +1132,18 @@
   "statusListening": "Escuchando...",
   "moreOptions": "Más opciones",
   "hideSidebar": "Ocultar barra lateral",
-  "account": "Cuenta"
+  "account": "Cuenta",
+  "searchRepositories": "Buscar repositorios",
+  "createNewRepository": "Crear un repositorio nuevo",
+  "repositoryName": "Nombre del repositorio",
+  "organizationOptional": "Organización (opcional)",
+  "privateRepository": "Repositorio privado",
+  "repoPrivate": "Privado",
+  "repoPublic": "Público",
+  "noMatchingRepositories": "No hay repositorios que coincidan",
+  "githubDisconnected": "GitHub no está conectado. Ingrese un repositorio.",
+  "reposLoadError": "No se pudieron cargar los repositorios.",
+  "repoCreateError": "No se pudo crear el repositorio. Vuelva a intentarlo.",
+  "enterRepository": "Ingrese propietario/repositorio",
+  "useRepository": "Usar este repositorio"
 }
