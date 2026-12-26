@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:bots_mobile/domain.dart';
+import 'package:bots_mobile/main.dart' show ServerSettings;
 import 'package:bots_mobile/l10n/app_localizations.dart';
 import 'package:bots_mobile/setup_email.dart';
 import 'package:bots_mobile/setup_email_panel.dart';
@@ -46,6 +47,27 @@ void main() {
     requests.clear();
     SharedPreferences.setMockInitialValues({});
   });
+
+  for (final language in ['en', 'es']) {
+    testWidgets('email settings expand only when requested ($language)', (t) async {
+      await t.pumpWidget(
+        MaterialApp(
+          locale: Locale(language),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          home: const Scaffold(body: ServerSettings(null)),
+        ),
+      );
+      final l10n = AppLocalizations.of(t.element(find.byType(ServerSettings)))!;
+      expect(find.text(l10n.guidedSetup), findsOneWidget);
+      expect(find.text(l10n.verifyEmail), findsNothing);
+      expect(find.text(l10n.emailPreferences), findsNothing);
+      await t.tap(find.text(l10n.email));
+      await t.pumpAndSettle();
+      expect(find.text(l10n.verifyEmail), findsOneWidget);
+      expect(find.text(l10n.emailPreferences), findsOneWidget);
+    });
+  }
 
   test(
     'partial walkthrough preserves six steps and serializes status',

@@ -714,16 +714,22 @@ class ServerSettings extends StatelessWidget {
             },
           ),
         ),
-      for (final panel in [
-        AccountPanel.setup,
-        AccountPanel.verify,
-        AccountPanel.preferences,
-      ])
-        ListTile(
-          title: Text(panel.title(context)),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => panel.open(context, api),
-        ),
+      ListTile(
+        title: Text(AccountPanel.setup.title(context)),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => AccountPanel.setup.open(context, api),
+      ),
+      ExpansionTile(
+        title: Text(context.l10n.email),
+        children: [
+          for (final panel in [AccountPanel.verify, AccountPanel.preferences])
+            ListTile(
+              title: Text(panel.title(context)),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => panel.open(context, api),
+            ),
+        ],
+      ),
     ],
   );
 }
