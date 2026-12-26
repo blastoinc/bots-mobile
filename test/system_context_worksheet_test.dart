@@ -5,10 +5,8 @@ import 'package:bots_mobile/domain.dart';
 import 'package:bots_mobile/l10n/app_localizations.dart';
 import 'package:bots_mobile/main.dart';
 import 'package:bots_mobile/questions.dart';
-import 'package:bots_mobile/worksheets.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -103,53 +101,10 @@ void main() {
       final store = Conversations(await SharedPreferences.getInstance(), api);
       await store.refresh('nova');
       expect(store.history('nova').single.question!.initial, 'a');
-      await store.send(Chat('nova', 'Nova', ''), 'a', 'm', null, null);
+      await store.send(Chat('nova', 'Nova', ''), 'a', 'm', null);
       expect(store.parents['reply'], 'm');
     },
   );
-  test('worksheet creation, list, detail, submit and Markdown', () async {
-    final requests = <http.Request>[];
-    late Json data;
-    final client = WorksheetClient(
-      Api(
-        'https://bots.example',
-        '',
-        MockClient((r) async {
-          requests.add(r);
-          if (r.method == 'POST' && r.url.path.endsWith('worksheets')) {
-            data = {'id': 'one', ...jsonDecode(r.body) as Json};
-          }
-          return http.Response(
-            jsonEncode(
-              r.method == 'GET' && r.url.path.endsWith('worksheets')
-                  ? [data]
-                  : {'worksheet': data},
-            ),
-            200,
-          );
-        }),
-      ),
-    );
-    final created = await client.create('Plan');
-    expect((await client.list()).single.id, created.id);
-    final sheet = await client.get('one');
-    sheet.answers.addAll({
-      'checks': ['tests', 'Other'],
-      'release': 'pilot',
-    });
-    expect(PlanningWorksheet.read(sheet.json).json, sheet.json);
-    final md = exportWorksheetMarkdown(sheet);
-    expect(md, startsWith('# Plan'));
-    expect(md, contains('## Validation'));
-    expect(md, contains('Automated tests, Other'));
-    expect(md, contains('Unanswered'));
-    await client.submit(sheet, {'checks': 'Soon'});
-    expect(requests.last.url.path, '/api/worksheets/one/submit');
-    expect(jsonDecode(requests.last.body), {
-      'answers': sheet.answers,
-      'notes': {'checks': 'Soon'},
-    });
-  });
   for (final type in ['select', 'multiselect', 'text']) {
     testWidgets('answer $type in chat', (t) async {
       String? answer;
@@ -193,52 +148,4 @@ void main() {
       expect(find.text('Submitted'), findsOneWidget);
     });
   }
-  testWidgets('jump, answer, copy draft and apply worksheet defaults', (
-    t,
-  ) async {
-    String? copied;
-    t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      SystemChannels.platform,
-      (call) async {
-        if (call.method == 'Clipboard.setData') copied = call.arguments['text'];
-        return null;
-      },
-    );
-    final client = WorksheetClient(null);
-    await t.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        home: WorksheetsPanel(client),
-      ),
-    );
-    await t.pumpAndSettle();
-    await tap(t, find.text('Release plan'));
-    expect(find.text('2 of 3 answered'), findsOneWidget);
-    expect(
-      t
-          .widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator))
-          .value,
-      2 / 3,
-    );
-    expect(find.textContaining('Pilot · Recommended'), findsOneWidget);
-    final heading = find.text('Validation').last;
-    final before = t.getTopLeft(heading).dy;
-    await tap(t, find.text('Validation').first);
-    expect(t.getTopLeft(heading).dy, lessThan(before));
-    await tap(t, find.text('Peer review'));
-    final answer = find.widgetWithText(TextField, 'Answer');
-    await t.ensureVisible(answer);
-    await t.enterText(answer, 'No regressions');
-    await t.pump();
-    expect(find.text('3 of 3 answered'), findsOneWidget);
-    await t.enterText(find.byType(TextFormField).last, 'Before release');
-    await tap(t, find.byTooltip('Copy Markdown'));
-    expect(copied, contains('Automated tests, Peer review'));
-    expect(copied, contains('Before release'));
-    await tap(t, find.text('Submit & Apply Decisions'));
-    expect(find.text('Submitted'), findsOneWidget);
-    final saved = await client.get('preview');
-    expect(saved.status, 'submitted');
-    expect(saved.answers['success'], 'No regressions');
-  });
 }

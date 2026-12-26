@@ -302,7 +302,7 @@ void main() {
     ];
 
     testWidgets('creates a fresh chat with the first message only', (t) async {
-      await open(t, saved: {'vibe:https://bots.example:a': 'linked'});
+      await open(t);
       await tap(t, find.byTooltip('New chat'));
       expect(find.text('Old history'), findsNothing);
       expect(find.text('How can I help today?'), findsOneWidget);

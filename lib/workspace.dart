@@ -27,7 +27,6 @@ import 'shared_panel.dart';
 import 'shared_spaces.dart';
 import 'switcher_bar.dart';
 import 'theme.dart';
-import 'worksheets.dart';
 
 class Workspace extends StatefulWidget {
   const Workspace(
@@ -53,7 +52,6 @@ class Workspace extends StatefulWidget {
 
 class _WorkspaceState extends State<Workspace> {
   late final voice = CarVoiceController(widget.prefs, widget.api);
-  late final worksheets = WorksheetClient(widget.api);
   late final store = Conversations(widget.prefs, widget.api);
   late final unread = Unread(widget.prefs, 'unread:${store.scope}');
   PushNotificationService? push;
@@ -111,13 +109,6 @@ class _WorkspaceState extends State<Workspace> {
         unread.restore();
         update();
         if (current != null && !settings) await refresh(current!);
-        if (!mounted || loading || loadFailed) return;
-        try {
-          await store.refreshCatalog();
-          update();
-        } catch (_) {
-          // Keep the last known models until the server is reachable.
-        }
       },
     );
     load();
@@ -1043,14 +1034,8 @@ class _WorkspaceState extends State<Workspace> {
             ] else if (question != null)
               QuestionCard(
                 question,
-                (text) => send(chat, m.id, text, null, null),
+                (text) => send(chat, m.id, text, null),
                 key: ValueKey(m.id),
-              ),
-            if (m.worksheetId != null)
-              OutlinedButton(
-                onPressed: () =>
-                    openPanel(WorksheetsPanel(worksheets, id: m.worksheetId)),
-                child: Text(context.l10n.openWorksheet),
               ),
             if (!root && (replies > 0 || n > 0))
               Padding(
@@ -1259,15 +1244,13 @@ class _WorkspaceState extends State<Workspace> {
                           Composer(
                             widget.api,
                             chat,
-                            (text, model, voice, {attachmentIds = const []}) =>
-                                send(
-                                  chat,
-                                  thread,
-                                  text,
-                                  model,
-                                  voice,
-                                  attachmentIds: attachmentIds,
-                                ),
+                            (text, voice, {attachmentIds = const []}) => send(
+                              chat,
+                              thread,
+                              text,
+                              voice,
+                              attachmentIds: attachmentIds,
+                            ),
                             bot: store.partner(chat),
                             // The server only accepts files for chats it has.
                             threadId: identical(chat, draft) ? null : chat.id,
@@ -1290,7 +1273,6 @@ class _WorkspaceState extends State<Workspace> {
     Chat chat,
     String? thread,
     String text,
-    Model? model,
     Model? voice, {
     List<String> attachmentIds = const [],
   }) async {
@@ -1308,7 +1290,6 @@ class _WorkspaceState extends State<Workspace> {
         chat,
         text,
         thread,
-        model,
         voice,
         attachmentIds: attachmentIds,
       );

@@ -64,7 +64,6 @@
   "edit": "Edit",
   "micPermission": "Microphone permission required",
   "voiceUnavailable": "Voice input unavailable",
-  "provider": "Provider",
   "messageMention": "Message or @mention",
   "conversationMode": "Conversation mode",
   "send": "Send",
@@ -238,20 +237,7 @@
   "unpinLabel": "Unpin",
   "pinLabel": "Pin",
   "restore": "Restore",
-  "newReleasePlan": "New release plan",
-  "worksheetTitle": "Worksheet title",
-  "planningWorksheets": "Planning worksheets",
-  "worksheetError": "Could not load worksheets. Try refreshing.",
-  "submittedPreview": "Submitted in local preview",
-  "decisionsSubmitted": "Decisions submitted",
-  "submitError": "Could not submit decisions. Try again.",
-  "markdownCopied": "Markdown copied",
-  "markdownError": "Could not copy Markdown",
-  "copyMarkdown": "Copy Markdown",
-  "applyDecisions": "Submit & Apply Decisions",
-  "optionalNotes": "Optional notes",
   "systemVisibility": "System-Wide visibility",
-  "openWorksheet": "Open worksheet",
   "recommendedOption": "{option} · Recommended",
   "@recommendedOption": {
     "placeholders": {
@@ -292,17 +278,6 @@
       }
     }
   },
-  "answeredCount": "{count} of {total} answered",
-  "@answeredCount": {
-    "placeholders": {
-      "count": {
-        "type": "Object"
-      },
-      "total": {
-        "type": "Object"
-      }
-    }
-  },
   "yourAnswer": "Your answer · {answer}",
   "@yourAnswer": {
     "placeholders": {
@@ -323,7 +298,6 @@
   "editorRole": "editor",
   "memberRole": "member",
   "submittedStatus": "submitted",
-  "appliedStatus": "applied",
   "connectBots": "Connect Blasto Bots",
   "testBots": "Test your Blasto Bots HTTPS address.",
   "pairCore": "Pair Blasto Core",
@@ -338,17 +312,6 @@
   "concise": "Concise",
   "detailed": "Detailed",
   "conciseUpdates": "Prefer concise project updates.",
-  "releasePlan": "Release plan",
-  "releaseSummary": "Choose what to build and how to check the first release.",
-  "scopeHeading": "Release",
-  "buildFirst": "What should we build first?",
-  "pilot": "Pilot",
-  "fullRelease": "Full release",
-  "validation": "Validation",
-  "whichChecks": "Which checks should we run?",
-  "automatedTests": "Automated tests",
-  "peerReview": "Peer review",
-  "measureSuccess": "How will we measure success?",
   "detailPair": "{first} · {second}",
   "@detailPair": {
     "placeholders": {
@@ -404,24 +367,6 @@
   "scheduleDaily": "Daily",
   "scheduleWeekly": "Weekly",
   "scheduleDay": "Day",
-  "scheduleEvent": "Event",
-  "everyMinute": "Every minute",
-  "everyMinutes": "Every {count} minutes",
-  "@everyMinutes": {
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
-  "everySeconds": "Every {count} seconds",
-  "@everySeconds": {
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
   "dailyAt": "Daily at {time}",
   "@dailyAt": {
     "placeholders": {

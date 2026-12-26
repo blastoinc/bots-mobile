@@ -16,7 +16,6 @@ class Conversations {
       bot.isOwner ??
       (api == null || (userId != null && userId == bot.ownerUserId));
   List<Chat> chats = [];
-  ModelCatalog catalog = const ModelCatalog();
   final messages = <String, List<Message>>{};
   final parents = <String, String>{};
   final thinking = <String>{};
@@ -84,7 +83,6 @@ class Conversations {
     } else {
       parents.addAll(Map<String, String>.from(saved['parents'] ?? {}));
       final state = await api!.call('state');
-      catalog = ModelCatalog.read(state);
       final user = state['user'] ?? state['current_user'];
       userId =
           state['user_id'] ??
@@ -214,12 +212,6 @@ class Conversations {
     save();
   }
 
-  /// Picks up providers connected in Core since the last load.
-  Future<void> refreshCatalog() async {
-    if (api == null) return;
-    catalog = ModelCatalog.read(await api!.call('state'));
-  }
-
   void save() => prefs.setString(
     'data:$scope',
     jsonEncode({
@@ -297,7 +289,6 @@ class Conversations {
           m.text,
           p,
           m.question,
-          m.worksheetId,
           m.attachments,
         ),
       );
@@ -329,7 +320,6 @@ class Conversations {
     Chat chat,
     String text,
     String? parent,
-    Model? model,
     Model? voice, {
     List<String> attachmentIds = const [],
   }) async {
@@ -342,7 +332,6 @@ class Conversations {
           if (attachmentIds.isNotEmpty) 'attachment_ids': attachmentIds,
           'timezone': ?timezone,
           'parent_id': ?parent,
-          // Routing stays automatic. A saved bot choice is left on the server.
           'model': Model.auto.id,
           'voice_model': ?voice?.id,
         },

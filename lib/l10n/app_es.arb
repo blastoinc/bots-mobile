@@ -64,7 +64,6 @@
   "edit": "Editar",
   "micPermission": "Se necesita permiso para usar el micrófono",
   "voiceUnavailable": "Entrada de voz no disponible",
-  "provider": "Proveedor",
   "messageMention": "Mensaje o @mención",
   "conversationMode": "Modo de conversación",
   "send": "Enviar",
@@ -238,20 +237,7 @@
   "unpinLabel": "Desfijar",
   "pinLabel": "Fijar",
   "restore": "Restaurar",
-  "newReleasePlan": "Nuevo plan de lanzamiento",
-  "worksheetTitle": "Título de la hoja de trabajo",
-  "planningWorksheets": "Hojas de planificación",
-  "worksheetError": "No se pudieron cargar las hojas. Pruebe a actualizar.",
-  "submittedPreview": "Enviado en la vista previa local",
-  "decisionsSubmitted": "Decisiones enviadas",
-  "submitError": "No se pudieron enviar las decisiones. Inténtelo de nuevo.",
-  "markdownCopied": "Markdown copiado",
-  "markdownError": "No se pudo copiar el Markdown",
-  "copyMarkdown": "Copiar Markdown",
-  "applyDecisions": "Enviar y aplicar decisiones",
-  "optionalNotes": "Notas opcionales",
   "systemVisibility": "Visibilidad en todo el sistema",
-  "openWorksheet": "Abrir hoja de trabajo",
   "recommendedOption": "{option} · Recomendado",
   "@recommendedOption": {
     "placeholders": {
@@ -292,17 +278,6 @@
       }
     }
   },
-  "answeredCount": "{count} de {total} respondidas",
-  "@answeredCount": {
-    "placeholders": {
-      "count": {
-        "type": "Object"
-      },
-      "total": {
-        "type": "Object"
-      }
-    }
-  },
   "yourAnswer": "Su respuesta · {answer}",
   "@yourAnswer": {
     "placeholders": {
@@ -323,7 +298,6 @@
   "editorRole": "editor",
   "memberRole": "miembro",
   "submittedStatus": "enviado",
-  "appliedStatus": "aplicado",
   "connectBots": "Conectar Blasto Bots",
   "testBots": "Pruebe su dirección HTTPS de Blasto Bots.",
   "pairCore": "Vincular Blasto Core",
@@ -338,17 +312,6 @@
   "concise": "Conciso",
   "detailed": "Detallado",
   "conciseUpdates": "Prefiero actualizaciones breves del proyecto.",
-  "releasePlan": "Plan de lanzamiento",
-  "releaseSummary": "Elija qué crear y cómo revisar la primera versión.",
-  "scopeHeading": "Lanzamiento",
-  "buildFirst": "¿Qué debemos crear primero?",
-  "pilot": "Prueba piloto",
-  "fullRelease": "Lanzamiento completo",
-  "validation": "Validación",
-  "whichChecks": "¿Qué comprobaciones debemos realizar?",
-  "automatedTests": "Pruebas automatizadas",
-  "peerReview": "Revisión por pares",
-  "measureSuccess": "¿Cómo mediremos el éxito?",
   "detailPair": "{first} · {second}",
   "@detailPair": {
     "placeholders": {
@@ -404,24 +367,6 @@
   "scheduleDaily": "A diario",
   "scheduleWeekly": "Semanal",
   "scheduleDay": "Día",
-  "scheduleEvent": "Evento",
-  "everyMinute": "Cada minuto",
-  "everyMinutes": "Cada {count} minutos",
-  "@everyMinutes": {
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
-  "everySeconds": "Cada {count} segundos",
-  "@everySeconds": {
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
   "dailyAt": "A diario a las {time}",
   "@dailyAt": {
     "placeholders": {

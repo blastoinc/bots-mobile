@@ -72,7 +72,6 @@ extension LocalizedLabels on AppLocalizations {
     'editor' => editorRole,
     'member' => memberRole,
     'submitted' => submittedStatus,
-    'applied' => appliedStatus,
     _ => value,
   };
   String sample(String value) => switch (value) {
@@ -109,18 +108,6 @@ extension LocalizedLabels on AppLocalizations {
     'Concise' => concise,
     'Detailed' => detailed,
     'Prefer concise project updates.' => conciseUpdates,
-    'Release plan' => releasePlan,
-    'Choose what to build and how to check the first release.' =>
-      releaseSummary,
-    'Release' => scopeHeading,
-    'What should we build first?' => buildFirst,
-    'Pilot' => pilot,
-    'Full release' => fullRelease,
-    'Validation' => validation,
-    'Which checks should we run?' => whichChecks,
-    'Automated tests' => automatedTests,
-    'Peer review' => peerReview,
-    'How will we measure success?' => measureSuccess,
     'Browser' => browser,
     _ => value,
   };

@@ -36,7 +36,7 @@
   "service": "bots-app",
   "repo": "blastoinc/bots-mobile",
   "revision": 5,
-  "purpose": "Blasto Bots mobile: the thin Flutter client for iOS and Android. Chat, voice, planning and collaboration through the Blasto Bots Worker API.",
+  "purpose": "Blasto Bots mobile: the thin Flutter client for iOS and Android. Chat, voice and collaboration through the Blasto Bots Worker API.",
   "runtime": [
     "flutter",
     "dart",
@@ -161,7 +161,7 @@
     },
     {
       "id": "planning-worksheets-parity",
-      "rule": "Clarifying prompts and Planning Worksheets, including jump navigation and one-click apply, stay in parity with Blasto Bots web.",
+      "rule": "Clarifying prompts stay in parity with Blasto Bots web.",
       "severity": "must"
     },
     {
@@ -255,8 +255,7 @@
         },
         {
           "method": "PUT",
-          "path": "/api/bots/{id}",
-          "required_request_fields": ["routing"]
+          "path": "/api/bots/{id}"
         },
         {
           "method": "GET",
@@ -331,51 +330,15 @@
     },
     {
       "service": "bots",
-      "interface": "bots.ops.v1",
-      "api_version": "v1",
-      "required_capabilities": [
-        "vibe_bridge"
-      ],
-      "required_endpoints": [
-        {"method": "GET", "path": "/api/vibe/projects"},
-        {"method": "GET", "path": "/api/vibe/activity"},
-        {"method": "GET", "path": "/api/vibe/projects/{id}/activity"},
-        {"method": "POST", "path": "/api/vibe/projects/{id}/activity"},
-        {"method": "POST", "path": "/api/vibe/items"},
-        {"method": "POST", "path": "/api/vibe/sync"}
-      ],
-      "fallback_behavior": "Shared Spaces stay usable when project activity is unavailable. Preview uses sample activity."
-    },
-    {
-      "service": "bots",
       "interface": "bots.planning.v1",
       "api_version": "v1",
       "required_capabilities": [
-        "structured_clarifying_prompts",
-        "planning_worksheets",
-        "worksheet_jump_nav",
-        "worksheet_one_click_apply"
+        "structured_clarifying_prompts"
       ],
       "required_endpoints": [
         {
           "method": "POST",
           "path": "/api/prompts/clarify"
-        },
-        {
-          "method": "GET",
-          "path": "/api/worksheets"
-        },
-        {
-          "method": "GET",
-          "path": "/api/worksheets/{id}"
-        },
-        {
-          "method": "PATCH",
-          "path": "/api/worksheets/{id}"
-        },
-        {
-          "method": "POST",
-          "path": "/api/worksheets/{id}/apply"
         }
       ],
       "fallback_behavior": "Plain chat stays usable when planning is unavailable."
@@ -389,8 +352,6 @@
         "opt_in_system_wide_bot_scope",
         "shared_human_bot_spaces",
         "human_bot_identity_badges",
-        "bot_activity_updates",
-        "bot_item_marking",
         "guided_setup_wizard",
         "email_preferences"
       ],
@@ -406,14 +367,6 @@
         {
           "method": "PUT",
           "path": "/api/bots/{id}/scope"
-        },
-        {
-          "method": "POST",
-          "path": "/api/vibe/activity"
-        },
-        {
-          "method": "POST",
-          "path": "/api/vibe/marks"
         },
         {
           "method": "GET",

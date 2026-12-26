@@ -15,12 +15,6 @@ String _summary(Schedule schedule, AppLocalizations strings) {
   final trigger = schedule.trigger;
   final time = formatTimestamp(trigger.time, strings.localeName);
   switch (trigger.kind) {
-    case 'interval':
-      final seconds = trigger.seconds;
-      if (seconds == 60) return strings.everyMinute;
-      return seconds % 60 == 0
-          ? strings.everyMinutes(seconds ~/ 60)
-          : strings.everySeconds(seconds);
     case 'daily':
       return strings.dailyAt(time ?? strings.unknown);
     case 'weekly':
@@ -28,8 +22,6 @@ String _summary(Schedule schedule, AppLocalizations strings) {
         formatWeekday(trigger.weekday, strings.localeName),
         time ?? strings.unknown,
       );
-    case 'event':
-      return strings.detailPair(strings.scheduleEvent, trigger.eventType);
     default:
       return schedule.triggerLabel ?? strings.unknown;
   }

@@ -30,7 +30,6 @@ class Composer extends StatefulWidget {
   final Chat? bot;
   final Future<bool> Function(
     String,
-    Model?,
     Model?, {
     List<String> attachmentIds,
   })
@@ -63,7 +62,6 @@ class _ComposerState extends State<Composer> with AttachmentDraft<Composer> {
       final ids = await uploadFiles(widget.api, threadId: widget.threadId);
       ok = await widget.send(
         text,
-        null,
         conversation ? voices.first : null,
         attachmentIds: ids,
       );
