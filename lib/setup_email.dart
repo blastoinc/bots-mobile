@@ -30,7 +30,7 @@ class SetupStep {
     SetupStep(
       'account',
       'Sign in',
-      'Use your workspace credentials or API token.',
+      'Use your workspace username and password.',
     ),
     SetupStep(
       'email',

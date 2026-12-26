@@ -146,7 +146,7 @@ extension LocalizedLabels on AppLocalizations {
     'Pair Blasto Core' => pairCore,
     'Ask an administrator to link the workspace to Blasto Core.' => askAdmin,
     'Sign in' => signIn,
-    'Use your workspace credentials or API token.' => workspaceCredentials,
+    'Use your workspace username and password.' => workspaceCredentials,
     'Verify email' => verifyEmail,
     'Request a verification token and confirm your address.' => requestToken,
     'Choose notifications' => chooseNotifications,
@@ -158,9 +158,9 @@ extension LocalizedLabels on AppLocalizations {
     'Detailed' => detailed,
     'Prefer concise project updates.' => conciseUpdates,
     'Release plan' => releasePlan,
-    'Choose a scope and decide how to validate the first release.' =>
+    'Choose what to build and how to check the first release.' =>
       releaseSummary,
-    'Scope' => scopeHeading,
+    'Release' => scopeHeading,
     'What should we build first?' => buildFirst,
     'Pilot' => pilot,
     'Full release' => fullRelease,

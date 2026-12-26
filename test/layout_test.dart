@@ -4,12 +4,10 @@ import 'dart:io';
 import 'package:bots_mobile/chat_status.dart';
 import 'package:bots_mobile/composer.dart';
 import 'package:bots_mobile/domain.dart';
-import 'package:bots_mobile/features.dart';
 import 'package:bots_mobile/l10n/app_localizations.dart';
 import 'package:bots_mobile/main.dart';
 import 'package:bots_mobile/notifications.dart';
 import 'package:bots_mobile/theme.dart';
-import 'package:bots_mobile/vibe_sync.dart';
 import 'package:bots_mobile/workspace.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -61,26 +59,6 @@ class _NoPush implements PushDevice {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  test('every surface outside the core chat is hidden by default', () {
-    const features = Features();
-    for (final on in [
-      features.liveBrowser,
-      features.opsPanel,
-      features.vcsPanel,
-      features.secrets,
-      features.worksheets,
-      features.systemContext,
-      features.vibeBar,
-      features.contextMeter,
-      features.modelDetails,
-      features.replyLinks,
-      features.botBubbles,
-      features.sidebarDetails,
-    ]) {
-      expect(on, isFalse);
-    }
-  });
-
   // An overflow at any step fails the test.
   for (final MapEntry(key: name, value: size) in sizes.entries) {
     for (final language in ['en', 'es']) {
@@ -89,11 +67,7 @@ void main() {
         final strings = catalog(language);
         String text(String key) => strings[key] as String;
 
-        Future<void> start(
-          WidgetTester t, {
-          bool preview = true,
-          Features features = const Features(),
-        }) async {
+        Future<void> start(WidgetTester t, {bool preview = true}) async {
           setView(t, size, scale: 2);
           SharedPreferences.setMockInitialValues({
             'preview': preview,
@@ -101,9 +75,7 @@ void main() {
             'theme_preference': mode,
             'servers': ['https://a-long-server-name.bots.example.dev'],
           });
-          await t.pumpWidget(
-            Bots(await SharedPreferences.getInstance(), features: features),
-          );
+          await t.pumpWidget(Bots(await SharedPreferences.getInstance()));
           await t.pumpAndSettle();
         }
 
@@ -171,14 +143,6 @@ void main() {
           await t.pumpAndSettle();
         });
 
-        if (language == 'es' && dark) {
-          testWidgets('hidden surfaces also fit a $name', (t) async {
-            await start(t, features: Features.all);
-            await pick(t, 'Studio');
-            await tap(t, find.byTooltip(text('newChat')));
-            await pick(t, text('settings'));
-          });
-        }
       }
     }
   }
@@ -216,8 +180,8 @@ void main() {
     ]) {
       expect(find.byTooltip(tooltip), findsNothing);
     }
-    expect(find.byType(VibeContextBar), findsNothing);
-    expect(find.text('Auto'), findsOneWidget);
+    expect(find.byTooltip('Model'), findsNothing);
+    expect(find.text('Auto'), findsNothing);
     await tap(t, find.byTooltip('Menu'));
     await tap(t, find.text('Settings'));
     for (final title in [

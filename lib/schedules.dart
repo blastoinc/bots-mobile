@@ -20,11 +20,17 @@ class ScheduleTrigger {
       seconds = json['every_seconds'] ?? (json['every_minutes'] ?? 0) * 60,
       time = json['time'] ?? '',
       timezone = json['timezone'] ?? 'UTC',
+      weekday = switch (json['weekday']) {
+        final int day when day >= 1 && day <= 7 => day,
+        final num day when day >= 1 && day <= 7 => day.toInt(),
+        _ => 1,
+      },
       eventType = json['event_type'] ?? '',
       filter = json['filter'];
 
   final String kind, time, timezone, eventType;
   final num seconds;
+  final int weekday;
   final Json? filter;
 }
 

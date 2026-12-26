@@ -8,7 +8,6 @@ import 'package:record/record.dart';
 import 'attachment_widgets.dart';
 import 'chat_status.dart';
 import 'domain.dart';
-import 'features.dart';
 import 'localization.dart';
 import 'theme.dart';
 
@@ -16,23 +15,19 @@ class Composer extends StatefulWidget {
   const Composer(
     this.api,
     this.chat,
-    this.catalog,
     this.send, {
     super.key,
     this.threadId,
     this.pick = pickAttachments,
     this.bot,
-    this.features = const Features(),
   });
   final Api? api;
   final Chat chat;
-  final ModelCatalog catalog;
   final String? threadId;
   final PickAttachments pick;
 
   /// The only bot that answers here, if there is just one.
   final Chat? bot;
-  final Features features;
   final Future<bool> Function(
     String,
     Model?,
@@ -46,15 +41,10 @@ class Composer extends StatefulWidget {
 
 class _ComposerState extends State<Composer> with AttachmentDraft<Composer> {
   final draft = TextEditingController();
-  Model? model, voice;
   bool conversation = false, busy = false, recording = false;
   AudioRecorder? recorder;
   Timer? limit;
   final audio = <int>[];
-
-  /// Null means Auto, including when Core no longer serves the picked model.
-  Model? get selectedModel =>
-      widget.catalog.choices().where((m) => m == model).firstOrNull;
 
   @override
   void dispose() {
@@ -73,8 +63,8 @@ class _ComposerState extends State<Composer> with AttachmentDraft<Composer> {
       final ids = await uploadFiles(widget.api, threadId: widget.threadId);
       ok = await widget.send(
         text,
-        selectedModel,
-        conversation ? voice ?? voices.first : null,
+        null,
+        conversation ? voices.first : null,
         attachmentIds: ids,
       );
     } catch (e) {
@@ -126,7 +116,7 @@ class _ComposerState extends State<Composer> with AttachmentDraft<Composer> {
             'audio': base64Encode(audio),
             'format': 'pcm16le',
             'sample_rate': 16000,
-            'model': (voice ?? voices.first).id,
+            'model': voices.first.id,
           },
         );
         if (mounted) draft.text = result['text'];
@@ -149,81 +139,6 @@ class _ComposerState extends State<Composer> with AttachmentDraft<Composer> {
   }
 
   Chat? get bot => widget.bot ?? (widget.chat.group ? null : widget.chat);
-
-  String label(Model? selected, Model? active) {
-    final l10n = context.l10n;
-    if (!widget.features.modelDetails) return selected?.name ?? l10n.auto;
-    if (selected != null) return context.modelInfo(selected);
-    if (active != null) {
-      return l10n.detailPair(l10n.auto, context.modelInfo(active));
-    }
-    // Each member of a group uses its own routing.
-    return bot == null
-        ? l10n.auto
-        : l10n.detailPair(l10n.auto, l10n.coreChoice);
-  }
-
-  Widget picker(bool sound) {
-    final palette = BlastoPalette.of(context);
-    final selected = sound ? voice : selectedModel;
-    final options = sound ? voices : widget.catalog.choices().toList();
-    final active =
-        selected ??
-        (sound ? voices.first : widget.catalog.pinned(bot?.routing));
-    return PopupMenuButton<int>(
-      tooltip: sound ? context.l10n.voiceModel : context.l10n.model,
-      enabled: !recording && !busy,
-      onSelected: (i) => setState(() {
-        final value = i < 0 ? null : options[i];
-        if (sound) {
-          voice = value;
-        } else {
-          model = value;
-        }
-      }),
-      itemBuilder: (_) => [
-        PopupMenuItem(value: -1, child: Text(context.l10n.auto)),
-        for (var i = 0; i < options.length; i++)
-          PopupMenuItem(
-            value: i,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(options[i].name),
-                Text(
-                  context.modelDetails(options[i]),
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ],
-            ),
-          ),
-      ],
-      borderRadius: BorderRadius.circular(radiusPill),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: touchTarget),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            spacing: 4,
-            children: [
-              if (sound) Icon(Icons.graphic_eq, size: 16, color: palette.muted),
-              Flexible(
-                child: Text(
-                  label(selected, active),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: palette.muted, fontSize: 14),
-                ),
-              ),
-              Icon(Icons.expand_more, size: 18, color: palette.muted),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -280,7 +195,6 @@ class _ComposerState extends State<Composer> with AttachmentDraft<Composer> {
               spacing: 8,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                picker(true),
                 TextButton.icon(
                   onPressed: widget.api == null || busy ? null : mic,
                   icon: Icon(recording ? Icons.stop : Icons.mic),
@@ -311,12 +225,7 @@ class _ComposerState extends State<Composer> with AttachmentDraft<Composer> {
                     : () => setState(() => conversation = !conversation),
                 icon: const Icon(Icons.graphic_eq),
               ),
-              Expanded(
-                child: Align(
-                  alignment: AlignmentDirectional.centerEnd,
-                  child: picker(false),
-                ),
-              ),
+              const Spacer(),
               IconButton(
                 tooltip: l10n.send,
                 // Looks off until there is something to send. [submit] checks again.

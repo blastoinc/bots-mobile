@@ -13,18 +13,14 @@
   "testConnection": "Test connection",
   "tryPreview": "Try preview",
   "authCode": "6-digit authenticator code",
-  "apiToken": "API token",
   "username": "Username",
   "password": "Password",
-  "usePassword": "Use password",
-  "useToken": "Use API token",
   "verify": "Verify",
   "connectionFailed": "Unable to connect. Check the server and try again.",
   "connected": "Server connected",
   "reachable": "Server reachable · Sign in required",
-  "tokenRequired": "A session token is required.",
+  "signInIncomplete": "Sign-in did not finish. Try again.",
   "browserFailed": "Could not open browser",
-  "pasteToken": "Paste the token from your provider to continue.",
   "recoveryRequested": "Recovery check requested",
   "storageSaved": "Storage configuration saved",
   "requestFailed": "Something went wrong. Try again.",
@@ -710,7 +706,7 @@
   "testBots": "Test your Blasto Bots HTTPS address.",
   "pairCore": "Pair Blasto Core",
   "askAdmin": "Ask an administrator to link the workspace to Blasto Core.",
-  "workspaceCredentials": "Use your workspace credentials or API token.",
+  "workspaceCredentials": "Use your workspace username and password.",
   "requestToken": "Request a verification token and confirm your address.",
   "chooseNotifications": "Choose notifications",
   "reviewCategories": "Review email categories in Settings.",
@@ -721,8 +717,8 @@
   "detailed": "Detailed",
   "conciseUpdates": "Prefer concise project updates.",
   "releasePlan": "Release plan",
-  "releaseSummary": "Choose a scope and decide how to validate the first release.",
-  "scopeHeading": "Scope",
+  "releaseSummary": "Choose what to build and how to check the first release.",
+  "scopeHeading": "Release",
   "buildFirst": "What should we build first?",
   "pilot": "Pilot",
   "fullRelease": "Full release",
@@ -837,6 +833,8 @@
   "scheduleTrigger": "Trigger",
   "scheduleInterval": "Interval",
   "scheduleDaily": "Daily",
+  "scheduleWeekly": "Weekly",
+  "scheduleDay": "Day",
   "scheduleEvent": "Event",
   "intervalMinutes": "Interval in minutes",
   "intervalSeconds": "Interval in seconds",
@@ -858,13 +856,21 @@
       }
     }
   },
-  "dailyAt": "Daily at {time} ({zone})",
+  "dailyAt": "Daily at {time}",
   "@dailyAt": {
     "placeholders": {
       "time": {
         "type": "String"
+      }
+    }
+  },
+  "weeklyAt": "Weekly on {day} at {time}",
+  "@weeklyAt": {
+    "placeholders": {
+      "day": {
+        "type": "String"
       },
-      "zone": {
+      "time": {
         "type": "String"
       }
     }
@@ -939,7 +945,7 @@
   "helpLocal": "Answers from the guides on this device",
   "helpSources": "Guide excerpts",
   "helpStartBody": "Enter your Blasto Bots HTTPS address, test the connection and sign in. To explore with sample data instead, choose Try preview.\n\nOpen the menu and tap + beside Bots. Give the bot a name, a role and instructions. Save it, open its chat and try a small task. Check the model and reply before adding the bot to a group. Tap a message to reply in a thread. Tap New chat to start again without the earlier messages. Long-press a conversation, or open its menu, to archive it, restore it from Archived, or delete it after you confirm. Delete removes the messages and keeps the bot or group.\n\nTo share files, tap + in the message box and choose files or photos. You can add up to 10 files and 50 MB per message, including images, PDFs, documents, spreadsheets, source files, audio, video and archives. Programs, scripts and web pages are blocked. Tap a file in a message to save it.",
-  "helpCoreBody": "Ask the workspace administrator to pair Blasto Bots with Blasto Core and test the connection. On your phone, sign in to Blasto Bots using your workspace address.\n\nIn Blasto Core, configure the AI provider, model and credentials for the account linked to the Core token. The bot model picker does not change your Help Assistant provider. If AI is unavailable, open the cited guides.",
+  "helpCoreBody": "Ask the workspace administrator to pair Blasto Bots with Blasto Core and test the connection. On your phone, sign in to Blasto Bots using your workspace address.\n\nIn Blasto Core, configure the AI provider, model and credentials for the account linked to the Core token. Help uses the provider set for your account. If AI is unavailable, open the cited guides.",
   "helpAppsTitle": "Sync Blasto Bots on mobile and desktop",
   "helpAppsBody": "Sign in on your phone and desktop with the same Blasto Bots workspace URL and account. Use the Blasto Bots address even if Blasto Core runs on a different server.\n\nCompare your bots and groups. If they differ, check the server in Settings and confirm you are in the same workspace. Archive, restore or delete a conversation from the menu in the drawer. Preview uses sample data. Help conversations stay in memory until you leave Help.",
   "helpStartTitle": "Getting started with Blasto Bots",
@@ -953,7 +959,7 @@
   "helpSpacesTitle": "Shared spaces, team collaboration and Blasto Vibe sync",
   "helpSpacesCategory": "Teamwork",
   "helpSpacesSummary": "Invite people and bots, assign roles and check project activity.",
-  "helpSpacesBody": "Open the menu and choose Shared Spaces. Create a space and add participants as humans or bots. Choose the least access each member needs. Keep a bot scoped to its workspace unless you explicitly need system-wide access. You can restore workspace scope in its editor.\n\nIn Blasto Bots on the web, link the conversation to a Blasto Vibe project. Check the project activity for the bot’s updates and marks. If sync fails, verify the project link and Vibe connection before retrying.",
+  "helpSpacesBody": "Open the menu and choose Shared Spaces. Create a space and add participants as humans or bots. Choose the least access each member needs. Keep a bot in its workspace unless you explicitly need it available across the system. You can restore workspace access in its editor.\n\nIn Blasto Bots on the web, link the conversation to a Blasto Vibe project. Check the project activity for the bot’s updates and marks. If sync fails, verify the project link and Vibe connection before retrying.",
   "helpSpacesKeywords": "rooms,teams,sharing,permissions,milestones",
   "helpControlTitle": "Browser control, remote control and workers",
   "helpControlCategory": "Operations",

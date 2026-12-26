@@ -2,11 +2,9 @@ import 'dart:convert';
 
 import 'package:bots_mobile/conversations.dart';
 import 'package:bots_mobile/domain.dart';
-import 'package:bots_mobile/features.dart';
 import 'package:bots_mobile/l10n/app_localizations.dart';
 import 'package:bots_mobile/main.dart';
 import 'package:bots_mobile/questions.dart';
-import 'package:bots_mobile/system_context.dart';
 import 'package:bots_mobile/worksheets.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -16,18 +14,6 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-const entry = <String, dynamic>{
-  'id': 'a/b',
-  'category': 'goal',
-  'content': 'Ship',
-  'source_service': 'Blasto Core',
-  'source_ref': 'ref',
-  'confidence': 0.9,
-  'pinned': true,
-  'active': true,
-  'updated_at': '2026-12-22',
-  'version': 2,
-};
 const question = <String, dynamic>{
   'question': 'Style?',
   'input_type': 'select',
@@ -51,38 +37,22 @@ Future<void> tap(WidgetTester t, Finder f) async {
 }
 
 void main() {
-  testWidgets(
-    'workspace sends a preview question reply and opens both settings panels',
-    (t) async {
-      t.view.devicePixelRatio = 1;
-      t.view.physicalSize = const Size(1100, 900);
-      addTearDown(t.view.reset);
-      SharedPreferences.setMockInitialValues({'preview': true});
-      await t.pumpWidget(
-        Bots(await SharedPreferences.getInstance(), features: Features.all),
-      );
-      await t.pumpAndSettle();
-      await tap(t, find.text('Nova').first);
-      await tap(t, find.text('Submit'));
-      expect(find.text('Your answer · concise'), findsOneWidget);
-      await tap(t, find.text('Settings').first);
-      await tap(t, find.text('System-Wide Learned Context'));
-      expect(find.byType(SystemContextPanel), findsOneWidget);
-      await tap(t, find.byType(CloseButton));
-      await tap(t, find.text('Planning worksheets'));
-      expect(find.text('Release plan'), findsOneWidget);
-    },
-  );
-
-  test('system context preserves current and legacy mobile source IDs', () {
-    for (final id in ['bots-mobile', 'bots-app', 'vibe-mobile', 'vibe-app']) {
-      final row = {...entry, 'source_service': id};
-      expect(SystemContextEntry.read(row).json, row);
-    }
+  testWidgets('workspace sends a preview question reply', (t) async {
+    t.view.devicePixelRatio = 1;
+    t.view.physicalSize = const Size(1100, 900);
+    addTearDown(t.view.reset);
+    SharedPreferences.setMockInitialValues({'preview': true});
+    await t.pumpWidget(Bots(await SharedPreferences.getInstance()));
+    await t.pumpAndSettle();
+    await tap(t, find.text('Nova').first);
+    await tap(t, find.text('Submit'));
+    expect(find.text('Your answer · concise'), findsOneWidget);
+    await tap(t, find.text('Settings').first);
+    expect(find.text('System-Wide Learned Context'), findsNothing);
+    expect(find.text('Planning worksheets'), findsNothing);
   });
 
-  test('context and question wire formats, legacy prompts and defaults', () {
-    expect(SystemContextEntry.read(entry).json, entry);
+  test('question wire formats, legacy prompts and defaults', () {
     expect(StructuredQuestion.read(question).json, question);
     expect(StructuredQuestion.read('Why?').inputType, 'text');
     expect(
@@ -137,57 +107,6 @@ void main() {
       expect(store.parents['reply'], 'm');
     },
   );
-  test(
-    'context endpoints preserve session, filters, peers and encoded ids',
-    () async {
-      final requests = <http.Request>[];
-      final client = SystemContextClient(
-        Api(
-          'https://bots.example',
-          'Bearer test',
-          MockClient((r) async {
-            requests.add(r);
-            expect(r.headers['Authorization'], 'Bearer test');
-            expect(r.headers['X-API-Version'], '2026-12-22');
-            return http.Response(
-              jsonEncode({
-                'entries': [entry],
-                'settings': {
-                  'auto_learn': true,
-                  'peers': {'core_url': 'https://core.example'},
-                },
-              }),
-              200,
-            );
-          }),
-        ),
-      );
-      expect((await client.load('goal', 'a & b', true)).single.content, 'Ship');
-      expect(requests.single.url.queryParameters, {
-        'q': 'a & b',
-        'category': 'goal',
-        'include_forgotten': 'true',
-      });
-      await client.save(entry);
-      await client.save({'pinned': false}, 'a/b');
-      await client.forget('a/b');
-      await client.configure({'auto_learn': false});
-      await client.sync();
-      expect(requests.map((r) => '${r.method} ${r.url.path}'), [
-        'GET /api/context/system',
-        'POST /api/context/system/learn',
-        'PATCH /api/context/system/a%2Fb',
-        'DELETE /api/context/system/a%2Fb',
-        'PUT /api/context/system/settings',
-        'POST /api/context/system/sync',
-      ]);
-      expect(jsonDecode(requests[1].body), {'entry': entry, 'explicit': true});
-      expect(
-        jsonDecode(requests[4].body)['peers']['core_url'],
-        'https://core.example',
-      );
-    },
-  );
   test('worksheet creation, list, detail, submit and Markdown', () async {
     final requests = <http.Request>[];
     late Json data;
@@ -230,40 +149,6 @@ void main() {
       'answers': sheet.answers,
       'notes': {'checks': 'Soon'},
     });
-  });
-  testWidgets('manage context and filter forgotten entries in preview', (
-    t,
-  ) async {
-    final client = SystemContextClient(null);
-    await t.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        home: SystemContextPanel(client),
-      ),
-    );
-    await t.pumpAndSettle();
-    await tap(t, find.text('Auto-learn'));
-    expect(client.settings['auto_learn'], true);
-    await tap(t, find.text('Add context'));
-    await t.enterText(find.byType(TextFormField), 'Draft');
-    await tap(t, find.text('Save'));
-    expect(find.text('Draft'), findsOneWidget);
-    await tap(t, find.byTooltip('Pin').first);
-    expect(find.byTooltip('Unpin'), findsOneWidget);
-    await tap(t, find.text('Edit').first);
-    await t.enterText(find.byType(TextFormField), 'Revised');
-    await tap(t, find.text('Save'));
-    expect(find.text('Revised'), findsOneWidget);
-    await tap(t, find.text('Forget').first);
-    expect(find.text('Revised'), findsNothing);
-    await tap(t, find.text('Include forgotten'));
-    expect(find.text('Revised'), findsOneWidget);
-    await t.enterText(find.byType(TextField), 'revi');
-    await t.pump(const Duration(milliseconds: 350));
-    await t.pumpAndSettle();
-    expect(find.byType(Card), findsOneWidget);
-    await tap(t, find.text('Restore'));
-    expect(find.byTooltip('Unpin'), findsOneWidget);
   });
   for (final type in ['select', 'multiselect', 'text']) {
     testWidgets('answer $type in chat', (t) async {

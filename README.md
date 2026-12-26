@@ -23,24 +23,6 @@ Spanish. See [CarPlay, Siri and Android Auto setup](docs/CAR_VOICE.md) for
 preview mode, server requirements and platform testing.
 
 The app is a thin client. Database access and cloud credentials stay on the
-server.
-
-## Hidden features
-
-The app keeps chat in front. These surfaces are built and tested but hidden.
-Change their default in [`lib/features.dart`](lib/features.dart) to show them.
-
-| Flag | Shows |
-| --- | --- |
-| `liveBrowser` | **Live Browser**: watch the active session, take control and hand it back to the AI |
-| `opsPanel` | **Worker System Info**, fleet health and recovery, server storage labels and Cloudflare Email administration |
-| `vcsPanel` | **Source Control (VCS)**: pipelines, checks, review comments and merges for GitHub, Bitbucket and Origin. Every merge requires **Confirm Merge**. |
-| `secrets` | 1Password and Core Secrets metadata |
-| `worksheets` | Planning worksheets in Settings. Worksheets sent in a chat always open. |
-| `systemContext` | System-wide learned context |
-| `vibeBar` | Link a chat to a **Blasto Vibe** project, create tasks and sync context |
-| `contextMeter` | The context usage reported by the server |
-| `modelDetails` | Family, provider and speed on the closed model picker |
-| `replyLinks` | A **Reply** label under every message |
-| `botBubbles` | Tinted bubbles with the sender on bot messages |
-| `sidebarDetails` | Pinned section, pin buttons and scope badges in the menu |
+server. Chat keeps model and voice choice automatic. Approvals and questions
+appear in the conversation. Worksheets sent in a chat still open from the
+message.

@@ -10,11 +10,11 @@ import 'questions.dart';
 Json _template(String title) => {
   'kind': 'worksheet',
   'title': title,
-  'summary': 'Choose a scope and decide how to validate the first release.',
+  'summary': 'Choose what to build and how to check the first release.',
   'sections': [
     {
       'id': 'scope',
-      'title': 'Scope',
+      'title': 'Release',
       'questions': [
         {
           'id': 'release',

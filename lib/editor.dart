@@ -1,6 +1,5 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
 import 'domain.dart';
@@ -61,11 +60,9 @@ class Editor extends StatefulWidget {
     this.group,
     this.bots,
     this.old, {
-    this.catalog = const ModelCatalog(),
     this.preview = false,
     super.key,
   });
-  final ModelCatalog catalog;
   final bool preview;
   final bool group;
   final List<Chat> bots;
@@ -82,7 +79,6 @@ class _EditorState extends State<Editor> {
           : old?.role ?? '',
       instructions = old?.instructions ?? '',
       prompt = old?.prompt ?? '';
-  late BotRouting? routing = old?.routing;
   late final members = [...?old?.members];
   late bool pin = old?.pin ?? false;
   late Uint8List? bytes = old?.bytes;
@@ -127,96 +123,6 @@ class _EditorState extends State<Editor> {
         onChanged: (s) => setState(() => change(s.trim())),
       );
 
-  Widget choice<T>(
-    String label,
-    T value,
-    Map<T, String> options,
-    ValueChanged<T> change,
-  ) => InputDecorator(
-    decoration: InputDecoration(labelText: label),
-    child: DropdownButtonHideUnderline(
-      child: DropdownButton<T>(
-        isExpanded: true,
-        isDense: true,
-        value: value,
-        items: [
-          for (final option in options.entries)
-            DropdownMenuItem(
-              value: option.key,
-              child: Text(option.value, overflow: TextOverflow.ellipsis),
-            ),
-        ],
-        onChanged: (v) => change(v as T),
-      ),
-    ),
-  );
-
-  List<Widget> routingFields() {
-    final l10n = context.l10n;
-    final catalog = widget.catalog;
-    final current = routing ?? const BotRouting();
-    final BotRouting(:difficulty, :provider) = current;
-    final model = catalog.pinned(current) ?? Model.auto;
-    void save(BotRouting next) => setState(() => routing = next);
-    return [
-      choice(
-        l10n.difficulty,
-        difficulty,
-        {
-          for (final d in BotRouting.difficulties)
-            d: switch (d) {
-              'low' => l10n.low,
-              'medium' => l10n.medium,
-              'high' => l10n.high,
-              _ => l10n.auto,
-            },
-        },
-        (d) => save(current.copyWith(difficulty: d)),
-      ),
-      choice(
-        l10n.provider,
-        provider,
-        {
-          '': l10n.auto,
-          for (final p in catalog.providers) p: p,
-          if (provider.isNotEmpty) provider: provider,
-        },
-        (p) => save(
-          current.copyWith(
-            provider: p,
-            // A model is pinned with its provider, so keep it only if the
-            // new provider serves it.
-            model:
-                p.isNotEmpty && catalog.choices(p).any((m) => m.id == model.id)
-                ? null
-                : '',
-          ),
-        ),
-      ),
-      choice(
-        l10n.model,
-        model,
-        {
-          Model.auto: l10n.auto,
-          for (final m in catalog.choices(provider)) m: context.modelInfo(m),
-          if (model != Model.auto) model: context.modelInfo(model),
-        },
-        (m) => save(
-          m == Model.auto
-              ? current.copyWith(model: '')
-              : current.copyWith(model: m.id, provider: m.provider),
-        ),
-      ),
-      if (catalog.smartRouting)
-        SwitchListTile(
-          title: Text(l10n.smartRouting),
-          subtitle: Text(l10n.smartRoutingHint),
-          value: current.smartRouting != false,
-          onChanged: (v) => save(current.copyWith(smartRouting: v)),
-        ),
-    ];
-  }
-
   @override
   Widget build(BuildContext context) {
     final group = widget.group;
@@ -229,7 +135,7 @@ class _EditorState extends State<Editor> {
       ownerUserId: old?.ownerUserId,
       isOwner: old?.isOwner,
       instructions: instructions,
-      routing: routing,
+      routing: old?.routing,
       members: group ? members : null,
       pin: pin,
       archived: old?.archived ?? false,
@@ -292,7 +198,6 @@ class _EditorState extends State<Editor> {
                 instructions,
                 (s) => instructions = s,
               ),
-              ...routingFields(),
               Wrap(
                 spacing: 5,
                 children: [

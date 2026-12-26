@@ -331,7 +331,6 @@ class Conversations {
     String? parent,
     Model? model,
     Model? voice, {
-    String? vibeProjectId,
     List<String> attachmentIds = const [],
   }) async {
     if (api != null) {
@@ -342,12 +341,9 @@ class Conversations {
           'text': text,
           if (attachmentIds.isNotEmpty) 'attachment_ids': attachmentIds,
           'timezone': ?timezone,
-          'vibeProjectId': ?vibeProjectId,
           'parent_id': ?parent,
-          // Auto keeps each bot's own routing. A picked model skips it.
-          'model': (model ?? Model.auto).id,
-          'provider': ?model?.provider,
-          if (model != null) 'smart_routing': false,
+          // Routing stays automatic. A saved bot choice is left on the server.
+          'model': Model.auto.id,
           'voice_model': ?voice?.id,
         },
       );

@@ -13,18 +13,14 @@
   "testConnection": "Probar conexión",
   "tryPreview": "Probar vista previa",
   "authCode": "Código de autenticación de 6 dígitos",
-  "apiToken": "Token de API",
   "username": "Nombre de usuario",
   "password": "Contraseña",
-  "usePassword": "Usar contraseña",
-  "useToken": "Usar token de API",
   "verify": "Verificar",
   "connectionFailed": "No se pudo conectar. Compruebe el servidor y vuelva a intentarlo.",
   "connected": "Servidor conectado",
   "reachable": "Servidor disponible · Inicie sesión",
-  "tokenRequired": "Se necesita un token de sesión.",
+  "signInIncomplete": "No se pudo terminar el inicio de sesión. Inténtelo de nuevo.",
   "browserFailed": "No se pudo abrir el navegador",
-  "pasteToken": "Pegue el token de su proveedor para continuar.",
   "recoveryRequested": "Comprobación de recuperación solicitada",
   "storageSaved": "Configuración de almacenamiento guardada",
   "requestFailed": "Algo salió mal. Vuelva a intentarlo.",
@@ -710,7 +706,7 @@
   "testBots": "Pruebe su dirección HTTPS de Blasto Bots.",
   "pairCore": "Vincular Blasto Core",
   "askAdmin": "Pida a un administrador que vincule el espacio de trabajo con Blasto Core.",
-  "workspaceCredentials": "Use sus credenciales del espacio de trabajo o un token de API.",
+  "workspaceCredentials": "Use su usuario y contraseña del espacio de trabajo.",
   "requestToken": "Solicite un token de verificación y confirme su dirección.",
   "chooseNotifications": "Elegir notificaciones",
   "reviewCategories": "Revise las categorías de correo en Configuración.",
@@ -721,8 +717,8 @@
   "detailed": "Detallado",
   "conciseUpdates": "Prefiero actualizaciones breves del proyecto.",
   "releasePlan": "Plan de lanzamiento",
-  "releaseSummary": "Elija el alcance y decida cómo validar la primera versión.",
-  "scopeHeading": "Alcance",
+  "releaseSummary": "Elija qué crear y cómo revisar la primera versión.",
+  "scopeHeading": "Lanzamiento",
   "buildFirst": "¿Qué debemos crear primero?",
   "pilot": "Prueba piloto",
   "fullRelease": "Lanzamiento completo",
@@ -837,6 +833,8 @@
   "scheduleTrigger": "Activación",
   "scheduleInterval": "Intervalo",
   "scheduleDaily": "A diario",
+  "scheduleWeekly": "Semanal",
+  "scheduleDay": "Día",
   "scheduleEvent": "Evento",
   "intervalMinutes": "Intervalo en minutos",
   "intervalSeconds": "Intervalo en segundos",
@@ -858,13 +856,21 @@
       }
     }
   },
-  "dailyAt": "A diario a las {time} ({zone})",
+  "dailyAt": "A diario a las {time}",
   "@dailyAt": {
     "placeholders": {
       "time": {
         "type": "String"
+      }
+    }
+  },
+  "weeklyAt": "Cada semana el {day} a las {time}",
+  "@weeklyAt": {
+    "placeholders": {
+      "day": {
+        "type": "String"
       },
-      "zone": {
+      "time": {
         "type": "String"
       }
     }
@@ -939,7 +945,7 @@
   "helpLocal": "Respuestas de las guías de este dispositivo",
   "helpSources": "Fragmentos de las guías",
   "helpStartBody": "Ingrese la dirección HTTPS de Blasto Bots, pruebe la conexión e inicie sesión. Para explorar con datos de ejemplo, elija Probar vista previa.\n\nAbra el menú y pulse + junto a Bots. Dele un nombre, un rol e instrucciones al bot. Guárdelo, abra su chat y pruebe una tarea pequeña. Revise el modelo y la respuesta antes de añadir el bot a un grupo. Pulse un mensaje para responder en un hilo. Pulse Nuevo chat para empezar de nuevo sin los mensajes anteriores. Mantenga pulsada una conversación, o abra su menú, para archivarla, restaurarla desde Archivados o eliminarla después de confirmar. Al eliminar se borran los mensajes y se conserva el bot o el grupo.\n\nPara compartir archivos, pulse + en el cuadro de mensaje y elija archivos o fotos. Puede añadir hasta 10 archivos y 50 MB por mensaje, incluidos imágenes, PDF, documentos, hojas de cálculo, código fuente, audio, video y archivos comprimidos. Los programas, scripts y páginas web están bloqueados. Pulse un archivo de un mensaje para guardarlo.",
-  "helpCoreBody": "Pida al administrador del espacio que vincule Blasto Bots con Blasto Core y pruebe la conexión. En el teléfono, inicie sesión en Blasto Bots con la dirección de su espacio.\n\nEn Blasto Core, configure el proveedor de IA, el modelo y las credenciales de la cuenta vinculada al token de Core. El selector de modelo del bot no cambia el proveedor del asistente de ayuda. Si no hay IA disponible, abra las guías citadas.",
+  "helpCoreBody": "Pida al administrador del espacio que vincule Blasto Bots con Blasto Core y pruebe la conexión. En el teléfono, inicie sesión en Blasto Bots con la dirección de su espacio.\n\nEn Blasto Core, configure el proveedor de IA, el modelo y las credenciales de la cuenta vinculada al token de Core. La ayuda usa el proveedor configurado para su cuenta. Si no hay IA disponible, abra las guías citadas.",
   "helpAppsTitle": "Sincronizar Blasto Bots en el móvil y el ordenador",
   "helpAppsBody": "Inicie sesión en el teléfono y el ordenador con la misma URL del espacio de Blasto Bots y la misma cuenta. Use la dirección de Blasto Bots aunque Blasto Core esté en otro servidor.\n\nCompare sus bots y grupos. Si difieren, revise el servidor en Ajustes y compruebe que esté en el mismo espacio. Archive, restaure o elimine una conversación desde el menú del cajón. La vista previa usa datos de ejemplo. La conversación de ayuda se conserva en memoria hasta que salga de la ayuda.",
   "helpStartTitle": "Primeros pasos con Blasto Bots",

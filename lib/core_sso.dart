@@ -216,7 +216,7 @@ Future<bool> coreEnabled(String server, [http.Client? client]) async {
             body['sso_login_url'] == _loginPath;
       }
     } on Exception {
-      // Password and token sign-in stay available.
+      // Password sign-in stays available.
     }
   }
   return false;
