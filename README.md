@@ -24,5 +24,4 @@ preview mode, server requirements and platform testing.
 
 The app is a thin client. Database access and cloud credentials stay on the
 server. Chat keeps model and voice choice automatic. Approvals and questions
-appear in the conversation. Worksheets sent in a chat still open from the
-message.
+appear in the conversation.

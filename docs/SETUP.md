@@ -33,7 +33,7 @@ For administrators using the Blasto Inc services, confirm which hosts your organ
 3. Open **Settings → Guided setup** and choose **Refresh** after changes. Complete steps are ready, pending steps need attention, and optional steps can be skipped. **Dismiss walkthrough** saves the collapsed state. Return here and choose **Reopen walkthrough** to restore it.
 4. Choose **Verify email**, request a message for your account address, then enter the verification token and select **Confirm email**. Before sign-in, find it under **More options** after testing the server.
 5. Open **Email notification preferences**, change the categories offered by the server and select **Save preferences**. Security alerts and password resets stay enabled. Refresh to check the saved values.
-6. Optionally link a Blasto Vibe project to a conversation in Blasto Bots on the web. Shared Spaces still show project activity on the phone.
+6. Optionally link a Blasto Vibe project to a conversation in Blasto Bots on the web.
 7. Open **Settings** and choose **System**, **Light** or **Dark**. System follows the device. The app stores `theme_preference` locally and syncs it through `GET` and `PUT /api/profile/theme` when that route is available.
 
 ## Shared Blasto Core sign-in

@@ -321,7 +321,6 @@ class Chat {
     this.ownerUserId,
     this.isOwner,
     this.instructions = '',
-    this.routing,
     this.members,
     this.pin = false,
     this.archived = false,
@@ -335,7 +334,6 @@ class Chat {
   final String workspaceId;
   final String? ownerUserId;
   final bool? isOwner;
-  final BotRouting? routing;
   final List<String>? members;
   bool pin;
   bool archived;
@@ -359,7 +357,6 @@ class Chat {
     'name': name,
     'role': role,
     'system_instructions': instructions,
-    'routing': ?routing?.json,
     'members': members,
     'description': role,
     'pin': pin,
@@ -378,7 +375,6 @@ class Chat {
     ownerUserId: j['owner_user_id'] ?? j['user_id'],
     isOwner: j['is_owner'],
     instructions: j['system_instructions'] ?? '',
-    routing: BotRouting.read(j['routing']),
     members: (j['members'] as List?)?.cast<String>(),
     pin: j['pin'] ?? false,
     archived: j['archived'] == true,
@@ -396,11 +392,10 @@ class Message {
     this.text, [
     this.parent,
     this.question,
-    this.worksheetId,
     this.attachments = const [],
   ]);
   final String id, sender, text;
-  final String? parent, worksheetId;
+  final String? parent;
   final StructuredQuestion? question;
   final List<AttachmentRef> attachments;
   Json get json => {
@@ -409,7 +404,6 @@ class Message {
     'text': text,
     'parent_id': parent,
     'question': ?question?.json,
-    'worksheet_id': ?worksheetId,
     if (attachments.isNotEmpty)
       'attachments': [for (final a in attachments) a.json],
   };
@@ -434,9 +428,6 @@ class Message {
           : StructuredQuestion.read(
               raw is Json ? raw : {...j, 'question': raw},
             ),
-      j['worksheet_id'] ??
-          (j['worksheet'] is Json ? j['worksheet']['id'] : null) ??
-          (j['kind'] == 'worksheet' ? j['id'] : null),
       AttachmentRef.list(j['attachments']),
     );
   }

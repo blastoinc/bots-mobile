@@ -38,7 +38,7 @@ const item = <String, dynamic>{
     'conversation_id': 'b',
   },
   'task': {'prompt': 'Summarize', 'kind': 'research'},
-  'trigger': {'kind': 'interval', 'every_seconds': 300},
+  'trigger': {'kind': 'daily', 'time': '09:00', 'timezone': 'UTC'},
   'status': 'active',
   'next_run_at': '2026-10-23T13:05:00Z',
   'last_run': run,
@@ -70,7 +70,8 @@ void main() {
     expect(schedule.botId, 'b');
     expect(schedule.workspaceId, 'w');
     expect(schedule.conversationId, 'b');
-    expect(schedule.trigger.seconds, 300);
+    expect(schedule.trigger.kind, 'daily');
+    expect(schedule.trigger.time, '09:00');
     expect(
       ScheduleTrigger.fromJson({
         'kind': 'weekly',
@@ -84,19 +85,15 @@ void main() {
     expect(schedule.lastRun!.startedAt, run['started_at']);
     final sparse = Schedule.fromJson({
       'task': 'Report',
-      'trigger': {'kind': 'interval', 'every_minutes': 1.5},
+      'trigger': {'kind': 'weekly', 'time': '08:30', 'weekday': 2},
     });
     expect(sparse.prompt, 'Report');
-    expect(sparse.trigger.seconds, 90);
+    expect(sparse.trigger.time, '08:30');
+    expect(sparse.trigger.weekday, 2);
     expect(sparse.nextRunAt, isNull);
     expect(sparse.lastRun, isNull);
     expect(sparse.conversationId, isNull);
     expect(Schedule.fromJson({}).prompt, isEmpty);
-    expect(ScheduleTrigger.fromJson({
-      'kind': 'event',
-      'event_type': 'push',
-      'filter': {'branch': 'main'},
-    }).filter, {'branch': 'main'});
   });
 
   test('authenticated schedule routes, filters, payloads and history', () async {
@@ -199,7 +196,6 @@ void main() {
       Chat('b', 'Atlas', ''),
       'Daily digest',
       'm',
-      null,
       voices.first,
     );
   });
@@ -210,7 +206,7 @@ void main() {
       return response({'id': 'reply'});
     });
     await Conversations(prefs, api).send(
-      Chat('b', 'Atlas', ''), 'Hello', null, null, null,
+      Chat('b', 'Atlas', ''), 'Hello', null, null,
     );
   });
 
@@ -286,38 +282,6 @@ void main() {
       'time': '09:00',
       'timezone': 'America/New_York',
       'weekday': 1,
-    });
-  });
-
-  testWidgets('edit an older event schedule as a weekly time', (t) async {
-    final event = {
-      ...item,
-      'trigger': {
-        'kind': 'event',
-        'event_type': 'push',
-        'filter': {'branch': 'main'},
-      },
-      'next_run_at': null,
-    };
-    final writes = <http.Request>[];
-    await showPage(t, server((r) async {
-      if (r.url.path == '/api/capabilities') return response(flags);
-      if (r.method == 'GET') return response({'schedules': [event]});
-      writes.add(r);
-      final changes = jsonDecode(r.body) as Json;
-      return response({'schedule': {...event, ...changes}});
-    }));
-    expect(find.text('Atlas · Event · push'), findsOneWidget);
-    await tap(t, 'Edit');
-    expect(find.text('Daily'), findsWidgets);
-    expect(find.text('Time zone (IANA)'), findsNothing);
-    await tap(t, 'Save');
-    expect(jsonDecode(writes.single.body), {
-      'trigger': {
-        'kind': 'daily',
-        'time': '09:00',
-        'timezone': 'America/New_York',
-      },
     });
   });
 

@@ -136,7 +136,6 @@ class _EditorState extends State<Editor> {
       ownerUserId: old?.ownerUserId,
       isOwner: old?.isOwner,
       instructions: instructions,
-      routing: old?.routing,
       members: group ? members : null,
       pin: pin,
       archived: old?.archived ?? false,

@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:bots_mobile/conversations.dart';
 import 'package:bots_mobile/domain.dart';
 import 'package:bots_mobile/shared_spaces.dart';
-import 'package:bots_mobile/vibe_sync.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -95,29 +94,6 @@ void main() {
     expect(project.workspaceId, 'default');
   });
 
-  test('activity handles optional attribution and marking', () {
-    final legacy = VibeActivity.fromJson({'message': 'Note'});
-    expect(legacy.botId, isNull);
-    expect(legacy.marked, isFalse);
-    expect(legacy.tags, isEmpty);
-    final entry = VibeActivity.fromJson({
-      'project_id': 'p',
-      'bot_id': 'a',
-      'message': 'Done',
-      'tags': ['release'],
-      'marked': true,
-      'mark_label': 'Ready',
-      'target_ref': 'item/1',
-      'created_at': time,
-    });
-    expect(entry.marked, isTrue);
-    expect(entry.markLabel, 'Ready');
-    expect(entry.targetRef, 'item/1');
-    expect(entry.botId, 'a');
-    expect(entry.tags, ['release']);
-    expect(entry.createdAt, DateTime.parse(time));
-  });
-
   test(
     'ownership comes from current server state, not cached permissions',
     () async {
@@ -168,7 +144,6 @@ void main() {
         }),
       );
       final spaces = SpacesClient(api);
-      final vibe = VibeSyncClient(api);
       await api.setBotScope('a/b', 'system_wide');
       expect((await spaces.spaces()).single.id, 'one');
       await spaces.createSpace('Team');
@@ -181,16 +156,6 @@ void main() {
       await spaces.shareProject('p', 'u');
       await spaces.revokeShare('p', 'u');
       expect((await spaces.sharedProjects()).single.id, 'one');
-      await vibe.postActivity(
-        'p',
-        message: 'Done',
-        botId: 'a',
-        marked: true,
-        markLabel: 'Ready',
-        targetRef: '1',
-      );
-      expect((await vibe.activity(projectId: 'p')).single.id, 'one');
-      expect((await vibe.activity()).single.id, 'one');
       expect(
         requests.every((r) => r.headers['Authorization'] == 'Bearer token'),
         isTrue,
@@ -208,9 +173,6 @@ void main() {
         'POST /api/projects/p/shares',
         'DELETE /api/projects/p/shares/u',
         'GET /api/projects/shared',
-        'POST /api/vibe/projects/p/activity',
-        'GET /api/vibe/projects/p/activity',
-        'GET /api/vibe/activity',
       ]);
       expect(jsonDecode(requests.first.body), {
         'visibility_scope': 'system_wide',
@@ -221,13 +183,6 @@ void main() {
       });
       expect(jsonDecode(requests[4].body), {'kind': 'bot', 'bot_id': 'a'});
       expect(jsonDecode(requests[9].body), {'user_id': 'u', 'role': 'viewer'});
-      expect(jsonDecode(requests[12].body), {
-        'message': 'Done',
-        'bot_id': 'a',
-        'marked': true,
-        'mark_label': 'Ready',
-        'target_ref': '1',
-      });
     },
   );
 }

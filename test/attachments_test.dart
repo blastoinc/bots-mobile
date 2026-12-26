@@ -330,7 +330,7 @@ void main() {
       });
       final store = Conversations(await SharedPreferences.getInstance(), api);
       final chat = Chat('a', 'Atlas', '');
-      await store.send(chat, '', 'p', null, null, attachmentIds: ['f1']);
+      await store.send(chat, '', 'p', null, attachmentIds: ['f1']);
       expect(jsonDecode(requests.single.body), {
         'text': '',
         'attachment_ids': ['f1'],
@@ -351,7 +351,7 @@ void main() {
       await store.loadUsage('b', null);
       expect(requests, hasLength(1));
       expect(store.usage[('b', null)], isNull);
-      await store.send(chat, 'Hi', null, null, null);
+      await store.send(chat, 'Hi', null, null);
       expect(jsonDecode(requests.last.body), {'text': 'Hi', 'model': 'auto'});
     });
   });
@@ -379,7 +379,7 @@ void main() {
             body: Composer(
               api,
               Chat('a', 'Atlas', ''),
-              (text, _, _, {attachmentIds = const []}) async {
+              (text, _, {attachmentIds = const []}) async {
                 sent.add((text, attachmentIds));
                 return true;
               },
@@ -440,7 +440,7 @@ void main() {
               body: Composer(
                 server((_) async => reply({})),
                 Chat('a', 'Atlas', ''),
-                (_, _, _, {attachmentIds = const []}) async => true,
+                (_, _, {attachmentIds = const []}) async => true,
                 pick: (picked) async {
                   expect(picked, AttachmentSource.photos);
                   return [file('run.exe')];
@@ -464,7 +464,7 @@ void main() {
             body: Composer(
               server((_) async => reply({}, 404)),
               Chat('a', 'Atlas', ''),
-              (_, _, _, {attachmentIds = const []}) async => true,
+              (_, _, {attachmentIds = const []}) async => true,
               pick: (_) async => [file('a.txt')],
             ),
           ),
