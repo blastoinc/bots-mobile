@@ -68,6 +68,14 @@ class BlastoAccountsProvider : ContentProvider() {
             "dev.blasto.command_center_mobile.blasto_accounts",
         )
 
+        fun push(context: Context, json: String) {
+            val self = "${context.packageName}.blasto_accounts"
+            for (authority in peerAuthorities) {
+                if (authority == self) continue
+                pushPeer(context, authority, json)
+            }
+        }
+
         fun sync(context: Context): String {
             var merged = parse(BlastoAccountsStore.read(context))
             val self = "${context.packageName}.blasto_accounts"

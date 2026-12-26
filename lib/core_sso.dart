@@ -8,6 +8,9 @@ import 'package:http/http.dart' as http;
 
 import 'domain.dart';
 
+/// Called after Core tokens are saved so shared accounts can keep up.
+Future<void> Function(CoreSession session)? onCoreSessionSaved;
+
 const coreClientId = 'bots-mobile';
 const coreRedirectUri = 'blasto-bots://auth/callback';
 const coreScope = 'openid profile email';
@@ -424,6 +427,7 @@ class CoreSession {
   }
 
   Future<void> save() async {
+    await onCoreSessionSaved?.call(this);
     if (_closed) return;
     await storage.write(
       key: server,

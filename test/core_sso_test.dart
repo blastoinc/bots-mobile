@@ -450,6 +450,7 @@ void main() {
       testWidgets('signs in through the browser in $language', (t) async {
         await connect(t, language);
         await tap(t, find.text(label));
+        expect(opened.single.host, 'core.example');
         final query = opened.single.queryParameters;
         stack.claims = {'nonce': query['nonce']};
         callbacks.value = Uri.parse(

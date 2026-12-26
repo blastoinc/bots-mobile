@@ -308,6 +308,36 @@ BlastoAccount accountFromCore({
   );
 }
 
+/// Writes rotated Core tokens back into the matching shared account.
+Future<void> persistCoreSession(CoreSession session) async {
+  final store = await SharedAccounts.instance.load(sync: false);
+  BlastoAccount? match;
+  for (final account in store.accounts) {
+    final claims = idTokenClaims(account.idToken);
+    final sub = claims['sub'] is String ? claims['sub'] as String : '';
+    if (session.subject.isNotEmpty &&
+        (sub == session.subject || account.id.endsWith('|${session.subject}'))) {
+      match = account;
+      break;
+    }
+  }
+  match ??= store.active;
+  if (match == null) return;
+  await SharedAccounts.instance.remember(
+    BlastoAccount(
+      id: match.id,
+      blastoUrl: match.blastoUrl,
+      email: match.email,
+      displayName: match.displayName,
+      accessToken: session.accessToken,
+      refreshToken: session.refreshToken ?? '',
+      idToken: session.idToken,
+      expiresAt: session.expires.toUtc().toIso8601String(),
+      addedAt: DateTime.now().toUtc().toIso8601String(),
+    ),
+  );
+}
+
 BlastoAccount accountFromPassword({
   required String blastoUrl,
   required String username,

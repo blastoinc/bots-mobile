@@ -16,6 +16,8 @@ import 'core_sso.dart';
 import 'domain.dart';
 import 'l10n/app_localizations.dart';
 import 'localization.dart';
+import 'qr_login.dart';
+import 'qr_scan.dart';
 import 'setup_email.dart';
 import 'setup_email_panel.dart';
 import 'shared_accounts.dart';
@@ -27,6 +29,7 @@ export 'theme.dart' show theme, blastoTheme, ThemeController;
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeDateFormats();
+  onCoreSessionSaved = persistCoreSession;
   final prefs = await SharedPreferences.getInstance();
   Api? api;
   if (prefs.getBool('preview') != true) {
@@ -34,6 +37,12 @@ Future<void> main() async {
       final shared = await SharedAccounts.instance.load();
       final active = shared.active;
       if (active != null) api = await restoreSharedAccount(active);
+      if (api != null) {
+        await prefs.setString('url', api.url);
+        if (active != null) {
+          await prefs.setString('blasto_url', active.blastoUrl);
+        }
+      }
     } on Exception {
       api = null;
     }
@@ -117,12 +126,16 @@ class _BotsState extends State<Bots> {
     });
   }
 
-  Future<void> switchAccount(String id) async {
+  Future<bool> switchAccount(String id) async {
     final store = await SharedAccounts.instance.activate(id);
     final account = store.active;
-    if (account == null) return;
+    if (account == null) return false;
     final next = await restoreSharedAccount(account);
-    if (next != null) connect(next, false);
+    if (next == null) return false;
+    await prefs.setString('url', next.url);
+    await prefs.setString('blasto_url', account.blastoUrl);
+    connect(next, false);
+    return true;
   }
 
   @override
@@ -185,6 +198,7 @@ class Setup extends StatefulWidget {
     this.coreEnded = false,
     this.client,
     this.open = openBrowser,
+    this.scanQr,
     this.onCancel,
     super.key,
   });
@@ -193,6 +207,7 @@ class Setup extends StatefulWidget {
   final bool coreEnded;
   final http.Client? client;
   final Future<bool> Function(Uri url) open;
+  final Future<String?> Function(BuildContext context)? scanQr;
   final VoidCallback? onCancel;
   final SharedPreferences prefs;
   final Connect connect;
@@ -252,6 +267,8 @@ class _SetupState extends State<Setup> {
         CoreSsoException(reason: CoreFailure.denied) =>
           context.l10n.coreSignInDenied,
         CoreSsoException() => context.l10n.coreSignInFailed,
+        QrLoginException(invalid: true) => context.l10n.invalidQr,
+        QrLoginException() => context.l10n.qrSignInFailed,
         FormatException() => context.l10n.connectionFailed,
         _ => context.l10n.connectionFailed,
       };
@@ -363,16 +380,30 @@ class _SetupState extends State<Setup> {
         session: a.session,
       ),
     );
+    if (!finishKey) TextInput.finishAutofillContext(shouldSave: true);
     if (mounted) widget.connect(a, false);
   }
 
-  Widget field(String label, TextEditingController c, {bool secret = false}) =>
-      TextField(
-        controller: c,
-        obscureText: secret,
-        autocorrect: false,
-        decoration: InputDecoration(labelText: label),
-      );
+  Future<void> signInWithQr() async {
+    final raw = await (widget.scanQr ?? scanQrCode)(context);
+    if (raw == null || !mounted) return;
+    await run(() async {
+      final link = QrLoginLink.parse(raw);
+      if (link == null || !link.isLink) {
+        throw const QrLoginException(invalid: true);
+      }
+      try {
+        final next = await redeemQrLogin(link, client: widget.client);
+        await widget.prefs.setString('url', next.url);
+        await widget.prefs.setString('blasto_url', normalize(link.core));
+        if (mounted) widget.connect(next, false);
+      } on QrLoginException {
+        rethrow;
+      } on Exception {
+        throw const QrLoginException();
+      }
+    });
+  }
   Widget hook(String label, String path) => OutlinedButton(
     onPressed: () => run(() async {
       if (!await widget.open(Uri.parse('${api!.url}$path'))) {
@@ -472,6 +503,10 @@ class _SetupState extends State<Setup> {
                                 onPressed: () => run(signInWithCore),
                                 child: Text(l10n.coreSignIn),
                               ),
+                              OutlinedButton(
+                                onPressed: signInWithQr,
+                                child: Text(l10n.scanQrCode),
+                              ),
                               Text(
                                 l10n.oneSignIn,
                                 textAlign: TextAlign.center,
@@ -537,10 +572,45 @@ class _SetupState extends State<Setup> {
                                     l10n.securityKey(m),
                                     '/auth/${Uri.encodeComponent(m)}?challenge=${Uri.encodeComponent(challenge!)}',
                                   ),
-                              ] else ...[
-                                field(l10n.username, user),
-                                field(l10n.password, password, secret: true),
-                              ],
+                              ] else
+                                AutofillGroup(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    spacing: 14,
+                                    children: [
+                                      TextField(
+                                        controller: user,
+                                        keyboardType:
+                                            TextInputType.emailAddress,
+                                        textInputAction: TextInputAction.next,
+                                        autofillHints: const [
+                                          AutofillHints.username,
+                                          AutofillHints.email,
+                                        ],
+                                        autocorrect: false,
+                                        decoration: InputDecoration(
+                                          labelText: l10n.username,
+                                        ),
+                                      ),
+                                      TextField(
+                                        controller: password,
+                                        obscureText: true,
+                                        keyboardType:
+                                            TextInputType.visiblePassword,
+                                        textInputAction: TextInputAction.done,
+                                        autofillHints: const [
+                                          AutofillHints.password,
+                                        ],
+                                        autocorrect: false,
+                                        onSubmitted: (_) => run(login),
+                                        decoration: InputDecoration(
+                                          labelText: l10n.password,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
                               FilledButton(
                                 style: core && challenge == null && !finishKey
                                     ? FilledButton.styleFrom(

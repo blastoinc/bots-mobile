@@ -7,6 +7,22 @@
   "blastoUrlHint": "blasto.yourdomain.com",
   "oneSignIn": "Un solo inicio de sesión funciona en todas las aplicaciones de Blasto.",
   "signInWithPassword": "Iniciar sesión con una contraseña",
+  "scanQrCode": "Escanear código QR",
+  "scanQrApprove": "Escanear QR para iniciar sesión en otro dispositivo",
+  "pasteQr": "Pegue el enlace del código QR",
+  "useCamera": "Usar la cámara",
+  "invalidQr": "Este código QR no es un inicio de sesión de Blasto.",
+  "qrSignInFailed": "No se pudo iniciar sesión con este código QR.",
+  "approveDevice": "¿Permitir el inicio de sesión en {host}?",
+  "@approveDevice": {
+    "placeholders": {
+      "host": {"type": "String"}
+    }
+  },
+  "approveDeviceHint": "Confirme que este es su Blasto autoalojado.",
+  "allowSignIn": "Permitir",
+  "qrApproved": "El otro dispositivo puede terminar de iniciar sesión.",
+  "qrApproveFailed": "No se pudo aprobar el inicio de sesión en el otro dispositivo.",
   "coreUnavailable": "Este Blasto no ofrece inicio de sesión con Core. Use una contraseña.",
   "coreContinue": "Continúe en el navegador. Su sesión se iniciará cuando regrese a Blasto Bots.",
   "coreSignInFailed": "No se pudo iniciar sesión con Blasto Core. Vuelva a intentarlo o use su contraseña.",

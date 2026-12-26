@@ -131,7 +131,7 @@
     },
     {
       "id": "core-shared-sign-in",
-      "rule": "Follow spec/core-sso.blasto.json. Ask for the customer's Blasto URL, resolve Bots and Core from that URL, and sign in with the system browser, Authorization Code with PKCE S256 and a matching state and nonce. Share blasto_accounts_v1 across Blasto apps, restore the active account on launch, and keep Add another account and Sign out in the account menu. Signing out ends the Core session in every Blasto app. Password sign-in keeps working for every server.",
+      "rule": "Follow spec/core-sso.blasto.json. Ask for the customer's Blasto URL, resolve Bots and Core from that URL, and sign in with the system browser, Authorization Code with PKCE S256 and a matching state and nonce. Share blasto_accounts_v1 across Blasto apps, restore the active account on launch, and keep Add another account, Scan QR to sign in another device, and Sign out in the account menu. QR login uses protocol v=1 against the scanned self-hosted Core URL. Password fields autofill and save for that URL. Signing out ends the Core session in every Blasto app. Password sign-in keeps working for every server.",
       "severity": "must"
     },
     {
@@ -202,9 +202,11 @@
         {"method": "GET", "path": "/authorize"},
         {"method": "POST", "path": "/token"},
         {"method": "GET", "path": "/logout"},
-        {"method": "POST", "path": "/logout"}
+        {"method": "POST", "path": "/logout"},
+        {"method": "POST", "path": "/api/auth/qr/redeem"},
+        {"method": "POST", "path": "/api/auth/qr/approve"}
       ],
-      "fallback_behavior": "The login screen offers Sign in with Blasto Core for the resolved Bots server. If that server does not report sso_enabled, password sign-in stays available under More options."
+      "fallback_behavior": "The login screen offers Sign in with Blasto Core for the resolved Bots server. If that server does not report sso_enabled, password sign-in stays available under More options. QR sign-in reports an error when Core does not redeem or approve the code."
     },
     {
       "service": "bots",

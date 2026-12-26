@@ -29,6 +29,9 @@ import UIKit
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "BlastoAccounts") {
       BlastoAccounts.attach(registrar.messenger())
     }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "BlastoQr") {
+      BlastoQr.attach(registrar.messenger())
+    }
   }
 }
 

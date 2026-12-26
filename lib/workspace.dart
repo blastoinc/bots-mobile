@@ -21,6 +21,8 @@ import 'editor.dart';
 import 'help_screen.dart';
 import 'localization.dart';
 import 'notifications.dart';
+import 'qr_login.dart';
+import 'qr_scan.dart';
 import 'questions.dart';
 import 'schedules.dart';
 import 'schedules_page.dart';
@@ -42,6 +44,7 @@ class Workspace extends StatefulWidget {
     this.locales,
     this.addAccount,
     this.switchAccount,
+    this.scanQr,
   });
   final SharedPreferences prefs;
   final Api? api;
@@ -51,7 +54,8 @@ class Workspace extends StatefulWidget {
   final Widget? serverSettings;
   final PushDevice? device;
   final Future<void> Function()? addAccount;
-  final Future<void> Function(String id)? switchAccount;
+  final Future<bool> Function(String id)? switchAccount;
+  final Future<String?> Function(BuildContext context)? scanQr;
   @override
   State<Workspace> createState() => _WorkspaceState();
 }
@@ -359,8 +363,7 @@ class _WorkspaceState extends State<Workspace> {
           final nextStore = await SharedAccounts.instance.remove(active.id);
           final next = nextStore.active;
           if (next != null && widget.switchAccount != null) {
-            await widget.switchAccount!(next.id);
-            return;
+            if (await widget.switchAccount!(next.id)) return;
           }
         }
       }
@@ -870,8 +873,77 @@ class _WorkspaceState extends State<Workspace> {
       await leave(false);
       return;
     }
+    if (value == 'qr') {
+      await scanApprove();
+      return;
+    }
     if (value.startsWith('account:')) {
       await widget.switchAccount?.call(value.substring(8));
+    }
+  }
+
+  String approveToken() {
+    final core = widget.api?.core?.accessToken ?? '';
+    if (core.isNotEmpty) return core;
+    final shared = accounts.active?.accessToken ?? '';
+    if (shared.isNotEmpty) return shared;
+    return widget.api?.session ?? '';
+  }
+
+  Future<void> scanApprove() async {
+    final raw = await (widget.scanQr ?? scanQrCode)(context);
+    if (raw == null || !mounted) return;
+    final link = QrLoginLink.parse(raw);
+    if (link == null || !link.isApprove) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(context.l10n.invalidQr)));
+      return;
+    }
+    final allowed = await showModalBottomSheet<bool>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheet) => Padding(
+        padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 12,
+          children: [
+            Text(
+              context.l10n.approveDevice(link.host),
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            Text(context.l10n.approveDeviceHint),
+            FilledButton(
+              onPressed: () => Navigator.pop(sheet, true),
+              child: Text(context.l10n.allowSignIn),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(sheet, false),
+              child: Text(context.l10n.cancel),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (allowed != true || !mounted) return;
+    try {
+      await approveQrLogin(
+        link,
+        token: approveToken(),
+        client: widget.api?.client,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(context.l10n.qrApproved)));
+    } on Exception {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(context.l10n.qrApproveFailed)));
     }
   }
 
@@ -898,6 +970,8 @@ class _WorkspaceState extends State<Workspace> {
             ),
         if (widget.addAccount != null)
           PopupMenuItem(value: 'add', child: Text(l10n.addAnotherAccount)),
+        if (widget.api != null)
+          PopupMenuItem(value: 'qr', child: Text(l10n.scanQrApprove)),
         PopupMenuItem(value: 'switch', child: Text(l10n.switchServer)),
         if (widget.api != null)
           PopupMenuItem(value: 'signout', child: Text(signOutLabel)),

@@ -26,13 +26,19 @@
   },
   "signOut": {"endpoint": "end_session_endpoint", "idTokenHint": true, "scope": "all Blasto apps", "fallback": "Open the sign-out page in the browser when Core does not confirm"},
   "withoutCore": "Password sign-in is unchanged and stays available with Core",
-  "login": "The signed-out screen shows the Blasto Bots icon, one Blasto URL field, Sign in with Blasto Core, and the shared sign-in subtitle. Password, preview and guided setup stay under More options.",
+  "login": "The signed-out screen shows the Blasto Bots icon, one Blasto URL field, Sign in with Blasto Core, Scan QR code, and the shared sign-in subtitle. Password, preview and guided setup stay under More options. Password fields use AutofillGroup so password managers can fill and save credentials for the entered self-hosted URL. Sign in with Blasto Core keeps the system browser auth session at that URL.",
+  "qrLogin": {
+    "protocol": "blasto://qr-login?v=1&core=<encodedCoreUrl>&mode=link|approve",
+    "link": "Scan a mode=link code, parse core and code, POST <core>/api/auth/qr/redeem with { code }, and save the returned account into blasto_accounts_v1 as activeAccountId.",
+    "approve": "From the signed-in account menu, scan a mode=approve code, confirm the self-hosted host, and POST <core>/api/auth/qr/approve with the active account auth token.",
+    "scanner": "Use the camera when it is available. Always offer a paste field for tests and emulators."
+  },
   "sharedAccounts": {
     "key": "blasto_accounts_v1",
     "schema": {"activeAccountId": "<id>", "accounts": [{"id": "<id>", "blastoUrl": "https://...", "email": "...", "displayName": "...", "accessToken": "...", "refreshToken": "...", "idToken": "...", "expiresAt": "...", "addedAt": "..."}]},
     "ios": {"accessGroup": "$(AppIdentifierPrefix)dev.blasto.shared", "group": "4A65AJT797.dev.blasto.shared", "service": "dev.blasto.shared.accounts"},
     "android": {"permission": "dev.blasto.permission.SHARED_ACCOUNTS", "protectionLevel": "signature", "authority": "<applicationId>.blasto_accounts"},
     "launch": "If a shared account is present, restore activeAccountId without asking for the Blasto URL again.",
-    "switcher": "The account menu lists saved accounts, Add another account, and Sign out."
+    "switcher": "The account menu lists saved accounts, Add another account, Scan QR to sign in another device, and Sign out."
   }
 }

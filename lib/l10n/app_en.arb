@@ -7,6 +7,22 @@
   "blastoUrlHint": "blasto.yourdomain.com",
   "oneSignIn": "One sign-in works across all Blasto apps.",
   "signInWithPassword": "Sign in with a password",
+  "scanQrCode": "Scan QR code",
+  "scanQrApprove": "Scan QR to sign in another device",
+  "pasteQr": "Paste the QR code link",
+  "useCamera": "Use camera",
+  "invalidQr": "This QR code is not a Blasto sign-in.",
+  "qrSignInFailed": "Could not sign in with this QR code.",
+  "approveDevice": "Allow sign-in on {host}?",
+  "@approveDevice": {
+    "placeholders": {
+      "host": {"type": "String"}
+    }
+  },
+  "approveDeviceHint": "Confirm this is your self-hosted Blasto.",
+  "allowSignIn": "Allow",
+  "qrApproved": "The other device can finish signing in.",
+  "qrApproveFailed": "Could not approve sign-in on the other device.",
   "coreUnavailable": "This Blasto does not offer Core sign-in. Use a password.",
   "coreContinue": "Continue in your browser. You will be signed in when you return to Blasto Bots.",
   "coreSignInFailed": "Could not sign in with Blasto Core. Try again or use your password.",

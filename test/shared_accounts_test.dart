@@ -99,5 +99,11 @@ void main() {
       File('ios/Runner.xcodeproj/project.pbxproj').readAsStringSync(),
       contains('CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements'),
     );
+    expect(
+      File(
+        'android/app/src/main/kotlin/dev/blasto/bots_app/MainActivity.kt',
+      ).readAsStringSync(),
+      contains('BlastoAccountsProvider.push'),
+    );
   });
 }
