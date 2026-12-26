@@ -43,7 +43,7 @@ const _legacyNotes = {
 };
 
 final _rawError = RegExp(
-  r'^(Blasto Core (failed|error|cancelled|canceled|expired|timeout|timed_out|needs_human|Invalid job)\b|Blasto runtime failed|[{[<]|\w*Error:)|is not valid JSON|^(fetch failed|Failed to fetch|Load failed|NetworkError|Network connection lost)',
+  r'^(Blasto Core (failed|error|cancelled|canceled|expired|timeout|timed_out|needs_human|Invalid job)\b|Blasto runtime failed|\w*Error:)|is not valid JSON|^(fetch failed|Failed to fetch|Load failed|NetworkError|Network connection lost)',
 );
 
 final _blockedExit = RegExp(

@@ -62,7 +62,7 @@ class _ChatMarkdownState extends State<ChatMarkdown> {
         );
       case MdParagraph(:final text):
         return _rich(text, style);
-      case MdList(:final ordered, :final items):
+      case MdList(:final ordered, :final start, :final items):
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: 4,
@@ -72,13 +72,57 @@ class _ChatMarkdownState extends State<ChatMarkdown> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   SizedBox(
-                    width: 22,
-                    child: Text(ordered ? '${i + 1}.' : '•', style: style),
+                    width: 28,
+                    child: Text(ordered ? '${start + i}.' : '•', style: style),
                   ),
                   Expanded(child: _rich(items[i], style)),
                 ],
               ),
           ],
+        );
+      case MdQuote(:final blocks):
+        return Container(
+          width: double.infinity,
+          padding: const EdgeInsets.only(left: 12),
+          decoration: BoxDecoration(
+            border: Border(
+              left: BorderSide(color: palette.lineStrong, width: 3),
+            ),
+          ),
+          child: DefaultTextStyle(
+            style: style.copyWith(color: palette.muted),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 8,
+              children: [
+                for (final inner in blocks)
+                  _block(inner, style.copyWith(color: palette.muted), palette),
+              ],
+            ),
+          ),
+        );
+      case MdTable(:final headers, :final rows):
+        Widget cell(String text, {bool header = false}) => Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          child: _rich(
+            text,
+            header ? style.copyWith(fontWeight: FontWeight.w600) : style,
+          ),
+        );
+        return SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Table(
+            defaultColumnWidth: const IntrinsicColumnWidth(),
+            border: TableBorder.all(color: palette.line),
+            children: [
+              TableRow(
+                decoration: BoxDecoration(color: palette.alt),
+                children: [for (final header in headers) cell(header, header: true)],
+              ),
+              for (final row in rows)
+                TableRow(children: [for (final value in row) cell(value)]),
+            ],
+          ),
         );
       case MdCode(:final text):
         return Container(
@@ -134,10 +178,11 @@ class _ChatMarkdownState extends State<ChatMarkdown> {
         i = link.end;
         continue;
       }
-      if (text.startsWith('**', i) || text.startsWith('__', i)) {
+      if (text.startsWith('**', i) ||
+          (text.startsWith('__', i) && _canOpen(text, i))) {
         final mark = text.substring(i, i + 2);
         final end = text.indexOf(mark, i + 2);
-        if (end > i) {
+        if (end > i && (mark == '**' || _canClose(text, end, 2))) {
           spans.add(
             TextSpan(
               children: _inline(text.substring(i + 2, end), style),
@@ -148,11 +193,27 @@ class _ChatMarkdownState extends State<ChatMarkdown> {
           continue;
         }
       }
+      if (text.startsWith('~~', i)) {
+        final end = text.indexOf('~~', i + 2);
+        if (end > i) {
+          spans.add(
+            TextSpan(
+              children: _inline(text.substring(i + 2, end), style),
+              style: style.copyWith(decoration: TextDecoration.lineThrough),
+            ),
+          );
+          i = end + 2;
+          continue;
+        }
+      }
       if ((text[i] == '*' || text[i] == '_') &&
-          (i + 1 >= text.length || text[i + 1] != text[i])) {
+          (i + 1 >= text.length || text[i + 1] != text[i]) &&
+          (text[i] == '*' || _canOpen(text, i))) {
         final mark = text[i];
         final end = text.indexOf(mark, i + 1);
-        if (end > i && (end + 1 >= text.length || text[end + 1] != mark)) {
+        if (end > i &&
+            (end + 1 >= text.length || text[end + 1] != mark) &&
+            (mark == '*' || _canClose(text, end, 1))) {
           spans.add(
             TextSpan(
               children: _inline(text.substring(i + 1, end), style),
@@ -200,7 +261,7 @@ _LinkMatch? _linkAt(String text, int i) {
   if (text[i] == '[') {
     final close = text.indexOf(']', i + 1);
     if (close > i && close + 1 < text.length && text[close + 1] == '(') {
-      final end = text.indexOf(')', close + 2);
+      final end = _destinationEnd(text, close + 1);
       if (end > close) {
         final url = _safeUrl(text.substring(close + 2, end).trim());
         if (url != null) {
@@ -221,6 +282,31 @@ _LinkMatch? _linkAt(String text, int i) {
   return null;
 }
 
+int _destinationEnd(String text, int open) {
+  var depth = 0;
+  for (var i = open; i < text.length; i++) {
+    if (text[i] == '\\' && i + 1 < text.length) {
+      i++;
+      continue;
+    }
+    if (text[i] == '(') depth++;
+    if (text[i] == ')') {
+      depth--;
+      if (depth == 0) return i;
+    }
+  }
+  return -1;
+}
+
+bool _wordChar(String text, int i) =>
+    i >= 0 &&
+    i < text.length &&
+    RegExp(r'[\p{L}\p{N}_]', unicode: true).hasMatch(text[i]);
+
+bool _canOpen(String text, int i) => !_wordChar(text, i - 1);
+
+bool _canClose(String text, int i, int size) => !_wordChar(text, i + size);
+
 String? _safeUrl(String url) {
   if (RegExp(r'[\x00-\x1f\x7f\\]').hasMatch(url)) return null;
   if (!RegExp(
@@ -237,12 +323,13 @@ bool _marked(String text) =>
     text.contains('[') ||
     text.contains('*') ||
     text.contains('_') ||
+    text.contains('~') ||
     RegExp(r'https?://', caseSensitive: false).hasMatch(text);
 
 int _nextMark(String text, int from) {
   for (var i = from; i < text.length; i++) {
     final c = text[i];
-    if (c == '`' || c == '[' || c == '*' || c == '_') return i;
+    if (c == '`' || c == '[' || c == '*' || c == '_' || c == '~') return i;
     if ((c == 'h' || c == 'H') && text.startsWith(RegExp('https?://'), i)) {
       return i;
     }
@@ -264,9 +351,10 @@ class MdParagraph extends MdBlock {
 }
 
 class MdList extends MdBlock {
-  MdList(this.ordered, this.items);
+  MdList(this.ordered, this.items, [this.start = 1]);
   final bool ordered;
   final List<String> items;
+  final int start;
 }
 
 class MdCode extends MdBlock {
@@ -274,10 +362,22 @@ class MdCode extends MdBlock {
   final String text;
 }
 
+class MdQuote extends MdBlock {
+  MdQuote(this.blocks);
+  final List<MdBlock> blocks;
+}
+
+class MdTable extends MdBlock {
+  MdTable(this.headers, this.rows);
+  final List<String> headers;
+  final List<List<String>> rows;
+}
+
 final _heading = RegExp(r'^ {0,3}(#{1,6})(?:\s+|$)(.*)$');
 final _fence = RegExp(r'^ {0,3}(`{3,}|~{3,})(.*)$');
 final _ul = RegExp(r'^ {0,3}[-*+]\s+(.*)$');
 final _ol = RegExp(r'^ {0,3}\d{1,9}[.)]\s+(.*)$');
+final _quote = RegExp(r'^ {0,3}> ?');
 
 /// Splits Markdown into the blocks the chat view draws.
 List<MdBlock> parseMarkdown(String source) {
@@ -318,11 +418,29 @@ List<MdBlock> parseMarkdown(String source) {
       i++;
       continue;
     }
+    if (_quote.hasMatch(line)) {
+      final quoted = <String>[];
+      while (i < lines.length && _quote.hasMatch(lines[i])) {
+        quoted.add(lines[i].replaceFirst(_quote, ''));
+        i++;
+      }
+      blocks.add(MdQuote(parseMarkdown(quoted.join('\n'))));
+      continue;
+    }
+    final table = _tableAt(lines, i);
+    if (table != null) {
+      blocks.add(table.block);
+      i = table.next;
+      continue;
+    }
     final unordered = _ul.firstMatch(line);
     final ordered = _ol.firstMatch(line);
     if (unordered != null || ordered != null) {
       final items = <String>[];
       final isOrdered = ordered != null;
+      final start = ordered == null
+          ? 1
+          : int.parse(RegExp(r'\d+').firstMatch(ordered[0]!)![0]!);
       while (i < lines.length) {
         final item = isOrdered
             ? _ol.firstMatch(lines[i])
@@ -331,7 +449,7 @@ List<MdBlock> parseMarkdown(String source) {
         items.add(item[1]!);
         i++;
       }
-      blocks.add(MdList(isOrdered, items));
+      blocks.add(MdList(isOrdered, items, start));
       continue;
     }
     final paragraph = <String>[line.trim()];
@@ -341,11 +459,54 @@ List<MdBlock> parseMarkdown(String source) {
         _heading.firstMatch(lines[i]) == null &&
         _fence.firstMatch(lines[i]) == null &&
         _ul.firstMatch(lines[i]) == null &&
-        _ol.firstMatch(lines[i]) == null) {
+        _ol.firstMatch(lines[i]) == null &&
+        !_quote.hasMatch(lines[i]) &&
+        _tableAt(lines, i) == null) {
       paragraph.add(lines[i].trim());
       i++;
     }
     blocks.add(MdParagraph(paragraph.join('\n')));
   }
   return blocks;
+}
+
+List<String> _cells(String line) {
+  final row = line.trim();
+  final parts = <String>[''];
+  for (var i = 0; i < row.length; i++) {
+    if (row[i] == '\\' && i + 1 < row.length && row[i + 1] == '|') {
+      parts[parts.length - 1] += '|';
+      i++;
+    } else if (row[i] == '|') {
+      parts.add('');
+    } else {
+      parts[parts.length - 1] += row[i];
+    }
+  }
+  if (row.startsWith('|')) parts.removeAt(0);
+  if (parts.isNotEmpty && parts.last.trim().isEmpty) parts.removeLast();
+  return [for (final part in parts) part.trim()];
+}
+
+({MdTable block, int next})? _tableAt(List<String> lines, int i) {
+  if (i + 1 >= lines.length || !lines[i].contains('|')) return null;
+  final marks = _cells(lines[i + 1]);
+  final headers = _cells(lines[i]);
+  if (marks.isEmpty ||
+      headers.length != marks.length ||
+      !marks.every((mark) => RegExp(r'^:?-+:?$').hasMatch(mark))) {
+    return null;
+  }
+  final rows = <List<String>>[];
+  var next = i + 2;
+  while (next < lines.length &&
+      lines[next].contains('|') &&
+      lines[next].trim().isNotEmpty) {
+    final row = _cells(lines[next]);
+    rows.add([
+      for (var c = 0; c < headers.length; c++) c < row.length ? row[c] : '',
+    ]);
+    next++;
+  }
+  return (block: MdTable(headers, rows), next: next);
 }

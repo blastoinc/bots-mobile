@@ -21,7 +21,11 @@ const markdown = '''
 - Second item
 1. Numbered one
 2. Numbered two
-Use **bold** and *italic* plus `code`.
+> Quoted finding
+| Name | Status |
+| --- | --- |
+| Worker | Ready |
+Use **bold** and *italic* plus `code` and ~~old~~.
 ```
 print(1)
 ```
@@ -78,6 +82,15 @@ void expectMarkdown(WidgetTester t) {
   expect(find.textContaining('italic', findRichText: true), findsWidgets);
   expect(find.textContaining('`code`'), findsNothing);
   expect(find.textContaining('code', findRichText: true), findsWidgets);
+  expect(find.text('> Quoted finding'), findsNothing);
+  expect(find.text('Quoted finding'), findsOneWidget);
+  expect(find.text('| Name | Status |'), findsNothing);
+  expect(find.text('Name'), findsOneWidget);
+  expect(find.text('Status'), findsOneWidget);
+  expect(find.text('Worker'), findsOneWidget);
+  expect(find.text('Ready'), findsOneWidget);
+  expect(find.textContaining('~~old~~', findRichText: true), findsNothing);
+  expect(find.textContaining('old', findRichText: true), findsWidgets);
   expect(find.text('print(1)'), findsOneWidget);
   expect(find.textContaining('[Blasto]', findRichText: true), findsNothing);
   expect(find.textContaining('See Blasto', findRichText: true), findsWidgets);
@@ -102,13 +115,18 @@ void main() {
       plainErrorNote('Please review the report.', en),
       'Please review the report.',
     );
+    expect(
+      plainErrorNote('[Blasto](https://blasto.dev)', en),
+      '[Blasto](https://blasto.dev)',
+    );
+    expect(plainErrorNote('<https://blasto.dev>', en), '<https://blasto.dev>');
     expect(plainErrorNote(authDump, es), es.noteProviderSignedOut);
     expect(plainErrorNote(workerDump, es), es.noteWorkerFailed);
     expect(catalog('en')['noteProviderSignedOut'], en.noteProviderSignedOut);
     expect(catalog('es')['noteWorkerFailed'], es.noteWorkerFailed);
   });
 
-  test('parseMarkdown reads headings, lists, code and links', () {
+  test('parseMarkdown reads headings, lists, quotes, tables, code and links', () {
     final blocks = parseMarkdown(markdown);
     expect(blocks.whereType<MdHeading>().map((b) => b.text), [
       'Report',
@@ -118,10 +136,59 @@ void main() {
       ['First item', 'Second item'],
       ['Numbered one', 'Numbered two'],
     ]);
+    expect(
+      blocks.whereType<MdQuote>().single.blocks.whereType<MdParagraph>().single.text,
+      'Quoted finding',
+    );
+    final table = blocks.whereType<MdTable>().single;
+    expect(table.headers, ['Name', 'Status']);
+    expect(table.rows, [
+      ['Worker', 'Ready'],
+    ]);
     expect(blocks.whereType<MdCode>().single.text, 'print(1)');
     expect(
       blocks.whereType<MdParagraph>().any((b) => b.text.contains('[Blasto]')),
       isTrue,
+    );
+    expect(
+      blocks.whereType<MdParagraph>().any((b) => b.text.contains('~~old~~')),
+      isTrue,
+    );
+    final continued = parseMarkdown(
+      '3. Restart the service\n4. Verify the result',
+    );
+    expect(continued.whereType<MdList>().single.start, 3);
+    expect(continued.whereType<MdList>().single.items, [
+      'Restart the service',
+      'Verify the result',
+    ]);
+  });
+
+  testWidgets('underscores in identifiers and balanced link URLs stay intact', (
+    t,
+  ) async {
+    await start(
+      t,
+      messages: [
+        {
+          'id': 'ids',
+          'sender': 'Atlas',
+          'text': 'Use app_en.arb and app_es.arb. See [Function](https://en.wikipedia.org/wiki/Function_(mathematics)).',
+        },
+      ],
+    );
+    expect(
+      find.textContaining('app_en.arb and app_es.arb', findRichText: true),
+      findsOneWidget,
+    );
+    expect(find.textContaining('appen.arb', findRichText: true), findsNothing);
+    expect(
+      find.textContaining('See Function', findRichText: true),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('(mathematics)', findRichText: true),
+      findsNothing,
     );
   });
 
