@@ -3,6 +3,8 @@
   "name": "Blasto Bots mobile release",
   "ios_bundle_identifier": "dev.blasto.botsApp",
   "android_application_id": "dev.blasto.bots_app",
+  "android_gradle_plugin": "9.1.1",
+  "android_gradle": "9.3.1",
   "carplay": {
     "scene_declared": false,
     "entitlement_claimed": false,
@@ -34,6 +36,8 @@
     "ios/Runner/SceneDelegate.swift",
     "ios/Runner.xcodeproj/project.pbxproj",
     "android/app/build.gradle.kts",
+    "android/settings.gradle.kts",
+    "android/gradle/wrapper/gradle-wrapper.properties",
     "spec/service.json"
   ]
 }
