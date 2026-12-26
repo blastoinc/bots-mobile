@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "name": "Blasto Bots mobile release",
+  "ios_bundle_identifier": "dev.blasto.botsApp",
+  "android_application_id": "dev.blasto.bots_app",
+  "android_gradle_plugin": "9.1.1",
+  "android_gradle": "9.3.1",
+  "android_car_app": "androidx.car.app:app:1.7.0",
+  "android_car_app_projected": "androidx.car.app:app-projected:1.7.0",
+  "carplay": {
+    "scene_declared": false,
+    "entitlement_claimed": false,
+    "rule": "Do not declare a CarPlay scene, CPTemplateApplicationScene, or com.apple.developer.carplay entitlement until Apple grants the CarPlay capability. Phone, Siri App Intents and Android Auto stay available."
+  },
+  "android_signing": {
+    "codemagic_env": ["CM_KEYSTORE_PATH", "CM_KEYSTORE_PASSWORD", "CM_KEY_ALIAS", "CM_KEY_PASSWORD"],
+    "local_file": "android/key.properties",
+    "fallback": "When neither Codemagic env vars nor key.properties are present, release builds use the debug signing config so local and CI unsigned tests still complete."
+  },
+  "codemagic": {
+    "ios_workflow": "ios-testflight",
+    "android_workflow": "android-release",
+    "app_store_connect": "blasto_asc",
+    "android_keystore": "blasto_upload_keystore",
+    "submit_to_testflight": true,
+    "testflight_beta_groups": [],
+    "testflight_note": "Do not assign builds to Internal Testers. That group has hasAccessToAllBuilds true, and Apple rejects build-by-build assignment to internal groups.",
+    "google_play_publish": false,
+    "google_play_track": "internal",
+    "google_play_credentials": "GCLOUD_SERVICE_ACCOUNT_CREDENTIALS",
+    "google_play_note": "Skip publishing.google_play until Play account verification clears and GCLOUD_SERVICE_ACCOUNT_CREDENTIALS is set. android-release still builds signed AAB and APK artifacts. Re-enable the commented google_play block in codemagic.yaml after that."
+  },
+  "files": [
+    "codemagic.yaml",
+    "ios/Runner/Info.plist",
+    "ios/Runner/Runner.entitlements",
+    "ios/Runner/AppDelegate.swift",
+    "ios/Runner/SceneDelegate.swift",
+    "ios/Runner.xcodeproj/project.pbxproj",
+    "android/app/build.gradle.kts",
+    "android/settings.gradle.kts",
+    "android/gradle/wrapper/gradle-wrapper.properties",
+    "spec/service.json"
+  ]
+}
