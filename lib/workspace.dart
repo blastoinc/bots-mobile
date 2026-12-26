@@ -17,9 +17,7 @@ import 'core/i18n/locale_controller.dart';
 import 'core_sso.dart';
 import 'domain.dart';
 import 'editor.dart';
-import 'features.dart';
 import 'help_screen.dart';
-import 'live_browser.dart';
 import 'localization.dart';
 import 'notifications.dart';
 import 'questions.dart';
@@ -28,12 +26,7 @@ import 'schedules_page.dart';
 import 'shared_panel.dart';
 import 'shared_spaces.dart';
 import 'switcher_bar.dart';
-import 'system_context.dart';
 import 'theme.dart';
-import 'vcs.dart';
-import 'vcs_panel.dart';
-import 'vibe_sync.dart';
-import 'worker_info.dart';
 import 'worksheets.dart';
 
 class Workspace extends StatefulWidget {
@@ -46,14 +39,12 @@ class Workspace extends StatefulWidget {
     this.serverSettings,
     this.themes,
     this.locales,
-    this.features = const Features(),
   });
   final SharedPreferences prefs;
   final Api? api;
   final Connect connect;
   final ThemeController? themes;
   final LocaleController? locales;
-  final Features features;
   final Widget? serverSettings;
   final PushDevice? device;
   @override
@@ -62,10 +53,7 @@ class Workspace extends StatefulWidget {
 
 class _WorkspaceState extends State<Workspace> {
   late final voice = CarVoiceController(widget.prefs, widget.api);
-  late final contextClient = SystemContextClient(widget.api);
   late final worksheets = WorksheetClient(widget.api);
-  late final vibe = VibeSyncClient(widget.api);
-  late final vcs = VcsClient(widget.api);
   late final store = Conversations(widget.prefs, widget.api);
   late final unread = Unread(widget.prefs, 'unread:${store.scope}');
   PushNotificationService? push;
@@ -100,7 +88,6 @@ class _WorkspaceState extends State<Workspace> {
 
   AppLifecycleListener? lifecycle;
   Chat? get active => draft ?? store.find(current);
-  Features get features => widget.features;
 
   /// Room for a chat and its thread side by side.
   bool get wide => MediaQuery.sizeOf(context).width >= 760;
@@ -212,11 +199,6 @@ class _WorkspaceState extends State<Workspace> {
         }
       }
       update();
-      if (features.contextMeter) {
-        for (final thread in {null, if (id == current) parent}) {
-          unawaited(store.loadUsage(id, thread).then((_) => update()));
-        }
-      }
     } catch (e) {
       fail(e);
     }
@@ -304,7 +286,6 @@ class _WorkspaceState extends State<Workspace> {
         group,
         store.bots,
         old,
-        catalog: store.catalog,
         preview: widget.api == null,
       ),
     );
@@ -576,15 +557,7 @@ class _WorkspaceState extends State<Workspace> {
       children: [
         Builder(
           builder: (context) => row(
-            features.sidebarDetails && !chat.group
-                ? Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      line(chat.name),
-                      scopeBadge(context, chat.visibilityScope),
-                    ],
-                  )
-                : archivedAt == null
+            archivedAt == null
                 ? line(chat.name)
                 : Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -602,7 +575,7 @@ class _WorkspaceState extends State<Workspace> {
                     ],
                   ),
             selected: selected,
-            leading: chat.group && !features.sidebarDetails
+            leading: chat.group
                 ? null
                 : count(
                     unreadCount,
@@ -616,18 +589,7 @@ class _WorkspaceState extends State<Workspace> {
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (features.sidebarDetails)
-                  IconButton(
-                    tooltip: chat.pin
-                        ? context.l10n.unpin(chat.name)
-                        : context.l10n.pin(chat.name),
-                    icon: Icon(
-                      chat.pin ? Icons.push_pin : Icons.push_pin_outlined,
-                      size: 18,
-                    ),
-                    onPressed: () => togglePin(chat),
-                  )
-                else if (chat.group && unreadCount > 0)
+                if (chat.group && unreadCount > 0)
                   Badge.count(count: unreadCount),
                 if (selected)
                   PopupMenuButton<VoidCallback>(
@@ -741,11 +703,6 @@ class _WorkspaceState extends State<Workspace> {
           leading: count(unread.total, const Icon(Icons.done_all, size: 20)),
           onTap: unread.clear,
         ),
-      if (features.sidebarDetails) ...[
-        heading(l10n.pinned),
-        for (final chat in store.chats.where((c) => c.pin && !c.archived))
-          chatRow(chat, threads: false, section: 'pin'),
-      ],
       heading(
         l10n.bots,
         PopupMenuButton<bool>(
@@ -991,16 +948,6 @@ class _WorkspaceState extends State<Workspace> {
           onTap: leaving ? null : () => showPage(HelpScreen(widget.api)),
         ),
         ?widget.serverSettings,
-        if (features.systemContext)
-          ListTile(
-            title: Text(context.l10n.learnedContext),
-            onTap: () => openPanel(SystemContextPanel(contextClient)),
-          ),
-        if (features.worksheets)
-          ListTile(
-            title: Text(context.l10n.planningWorksheets),
-            onTap: () => openPanel(WorksheetsPanel(worksheets)),
-          ),
         if (store.bots.isNotEmpty)
           ExpansionTile(
             title: Text(context.l10n.systemVisibility),
@@ -1044,11 +991,8 @@ class _WorkspaceState extends State<Workspace> {
         ? null
         : thread.where((v) => v.sender == 'You').firstOrNull;
     final n = unread.count((chat: chat.id, parent: m.id));
-    final tint = features.botBubbles && !mine
-        ? bubble(bot?.color ?? palette.muted, palette.dark)
-        : null;
     // Only name the bot when more than one can answer.
-    final named = !mine && (tint != null || store.partner(chat) == null);
+    final named = !mine && store.partner(chat) == null;
     final style = mine
         ? TextStyle(color: palette.ink, fontSize: 16, height: 1.5)
         : replyStyle(context);
@@ -1056,7 +1000,7 @@ class _WorkspaceState extends State<Workspace> {
       borderRadius: BorderRadius.circular(radiusBubble),
       onTap: root ? null : () => open(chat.id, m.id),
       child: Padding(
-        padding: mine || tint != null
+        padding: mine
             ? const EdgeInsets.symmetric(horizontal: 16, vertical: 10)
             : const EdgeInsets.symmetric(vertical: 4),
         child: Column(
@@ -1108,7 +1052,7 @@ class _WorkspaceState extends State<Workspace> {
                     openPanel(WorksheetsPanel(worksheets, id: m.worksheetId)),
                 child: Text(context.l10n.openWorksheet),
               ),
-            if (!root && (replies > 0 || n > 0 || features.replyLinks))
+            if (!root && (replies > 0 || n > 0))
               Padding(
                 padding: const EdgeInsets.only(right: 12),
                 child: count(
@@ -1145,12 +1089,9 @@ class _WorkspaceState extends State<Workspace> {
                   ? null
                   : m.sender,
               child: Material(
-                color: mine ? palette.alt : tint?.bg ?? Colors.transparent,
+                color: mine ? palette.alt : Colors.transparent,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(radiusBubble),
-                  side: tint == null
-                      ? BorderSide.none
-                      : BorderSide(color: tint.border),
                 ),
                 child: content,
               ),
@@ -1240,15 +1181,6 @@ class _WorkspaceState extends State<Workspace> {
     final problem = problems[chat.id];
     return Column(
       children: [
-        if (thread == null && features.vibeBar && !identical(chat, draft))
-          VibeContextBar(
-            vibe,
-            widget.prefs,
-            chat.id,
-            items,
-            bot: chat.group ? null : chat,
-            key: ValueKey(chat.id),
-          ),
         if (thread != null)
           Row(
             children: [
@@ -1324,13 +1256,9 @@ class _WorkspaceState extends State<Workspace> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          if (store.usage[(chat.id, thread)] case final usage?
-                              when features.contextMeter)
-                            ContextIndicator(usage),
                           Composer(
                             widget.api,
                             chat,
-                            store.catalog,
                             (text, model, voice, {attachmentIds = const []}) =>
                                 send(
                                   chat,
@@ -1341,7 +1269,6 @@ class _WorkspaceState extends State<Workspace> {
                                   attachmentIds: attachmentIds,
                                 ),
                             bot: store.partner(chat),
-                            features: features,
                             // The server only accepts files for chats it has.
                             threadId: identical(chat, draft) ? null : chat.id,
                             key: ValueKey((drafts[chat.id] ?? chat.id, thread)),
@@ -1383,10 +1310,6 @@ class _WorkspaceState extends State<Workspace> {
         thread,
         model,
         voice,
-        // A hidden bar cannot show or undo the link, so do not send one.
-        vibeProjectId: features.vibeBar
-            ? widget.prefs.getString(vibe.linkKey(chat.id))
-            : null,
         attachmentIds: attachmentIds,
       );
       if (mounted) await refresh(chat.id);
@@ -1559,27 +1482,6 @@ class _WorkspaceState extends State<Workspace> {
             ),
           ),
           if (!settings) ...[
-            if (features.liveBrowser)
-              IconButton(
-                tooltip: l10n.liveBrowser,
-                icon: const Icon(Icons.travel_explore),
-                onPressed: () => openPanel(
-                  LiveBrowserPanel(RemoteControlClient(widget.api)),
-                ),
-              ),
-            if (features.opsPanel)
-              IconButton(
-                tooltip: l10n.workerInfo,
-                icon: const Icon(Icons.dns_outlined),
-                onPressed: () =>
-                    openPanel(WorkerInfoPanel(WorkerInfoClient(widget.api))),
-              ),
-            if (features.vcsPanel)
-              IconButton(
-                tooltip: l10n.vcs,
-                icon: const Icon(Icons.account_tree_outlined),
-                onPressed: () => showPage(VcsPanel(vcs)),
-              ),
             IconButton(
               tooltip: l10n.newChat,
               icon: const Icon(Icons.edit_square),

@@ -13,6 +13,7 @@ import 'theme.dart';
 
 String _summary(Schedule schedule, AppLocalizations strings) {
   final trigger = schedule.trigger;
+  final time = formatTimestamp(trigger.time, strings.localeName);
   switch (trigger.kind) {
     case 'interval':
       final seconds = trigger.seconds;
@@ -21,8 +22,12 @@ String _summary(Schedule schedule, AppLocalizations strings) {
           ? strings.everyMinutes(seconds ~/ 60)
           : strings.everySeconds(seconds);
     case 'daily':
-      final time = formatTimestamp(trigger.time, strings.localeName);
-      return strings.dailyAt(time ?? strings.unknown, trigger.timezone);
+      return strings.dailyAt(time ?? strings.unknown);
+    case 'weekly':
+      return strings.weeklyAt(
+        formatWeekday(trigger.weekday, strings.localeName),
+        time ?? strings.unknown,
+      );
     case 'event':
       return strings.detailPair(strings.scheduleEvent, trigger.eventType);
     default:

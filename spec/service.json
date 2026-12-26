@@ -12,7 +12,8 @@
     "languages": ["en", "es"],
     "article_ids": ["getting-started", "core-ai", "shared-spaces", "browser-control", "mobile-desktop", "troubleshooting"],
     "history": "Memory only for the current Help screen and session. At most 24 messages of 4000 Unicode code points each.",
-    "fallback": "Use the bundled articles in Preview and for missing or incompatible server docs. Resolve citations locally and rank frozen excerpts when the assistant is unavailable."
+    "fallback": "Use the bundled articles in Preview and for missing or incompatible server docs. Resolve citations locally and rank frozen excerpts when the assistant is unavailable.",
+    "screen": "lib/help_screen.dart"
   },
   "carVoice": {
     "channel": "dev.blasto.bots_app/car_voice",
@@ -35,7 +36,7 @@
   "service": "bots-app",
   "repo": "blastoinc/bots-mobile",
   "revision": 5,
-  "purpose": "Blasto Bots mobile: the thin Flutter client for iOS and Android. Chat, voice, operations, planning, learned context and collaboration through the Blasto Bots Worker API.",
+  "purpose": "Blasto Bots mobile: the thin Flutter client for iOS and Android. Chat, voice, planning and collaboration through the Blasto Bots Worker API.",
   "runtime": [
     "flutter",
     "dart",
@@ -56,7 +57,7 @@
   "architecture": {
     "boundaries": [
       "Thin Flutter mobile client for Blasto Bots.",
-      "Delegates all durable DB and blob storage, VCS credentials, live browser sessions and AI execution to the Blasto Bots Worker API."
+      "Delegates all durable DB and blob storage and AI execution to the Blasto Bots Worker API."
     ],
     "storage": {
       "durable_backends": [
@@ -72,7 +73,6 @@
     },
     "auth": {
       "mechanisms": [
-        "bearer",
         "session",
         "core_oidc_pkce"
       ],
@@ -99,14 +99,14 @@
       "counterpart_repo": "blastoinc/bots",
       "rules": [
         "Keep Flutter screens and API clients in sync with Blasto Bots web features whenever features or APIs change",
-        "Show the resolved model, family and speed in the model picker, and clear human vs. bot identity badges in shared spaces"
+        "Keep model choice automatic, and show clear human vs. bot identity badges in shared spaces"
       ]
     }
   },
   "invariants": [
     {
       "id": "chat-first-layout",
-      "rule": "The main screen shows only the menu, title, New chat, transcript and composer. The drawer holds chats, bots, Shared Spaces, Schedules, Archived, theme, language, Settings and account. Conversation rows expose Archive, Restore and Delete from the menu, long-press and swipe. Delete asks for confirmation, removes messages and keeps the bot or group. If the open conversation is archived or deleted, the client selects another active conversation or the new chat state. From 1024 px wide it is a sidebar that collapses. Other surfaces sit behind the flags in lib/features.dart, which default to false. Keep their code, API clients and tests.",
+      "rule": "The main screen shows only the menu, title, New chat, transcript and composer. The drawer holds chats, bots, Shared Spaces, Schedules, Archived, theme, language, Settings and account. Conversation rows expose Archive, Restore and Delete from the menu, long-press and swipe. Delete asks for confirmation, removes messages and keeps the bot or group. If the open conversation is archived or deleted, the client selects another active conversation or the new chat state. From 1024 px wide it is a sidebar that collapses. Approvals and questions appear in the chat. Hidden operations, browser, source control, secrets, learned context and extra chat chrome are gone.",
       "severity": "must"
     },
     {
@@ -126,7 +126,7 @@
     },
     {
       "id": "core-shared-sign-in",
-      "rule": "Follow spec/core-sso.blasto.json. Use the system browser, Authorization Code with PKCE S256 and a matching state and nonce. Signing out ends the Core session in every Blasto app. Password and token sign-in keep working for every server.",
+      "rule": "Follow spec/core-sso.blasto.json. Use the system browser, Authorization Code with PKCE S256 and a matching state and nonce. Signing out ends the Core session in every Blasto app. Password sign-in keeps working for every server.",
       "severity": "must"
     },
     {
@@ -136,7 +136,7 @@
     },
     {
       "id": "server-managed-context",
-      "rule": "The Bots server alone builds prompts and budgets context. The app only displays the returned context_usage, hides the indicator when it is missing, and never estimates tokens, selects memories or files, or summarizes messages.",
+      "rule": "The Bots server alone builds prompts and budgets context. The app never estimates tokens, selects memories or files, or summarizes messages.",
       "severity": "must"
     },
     {
@@ -146,22 +146,12 @@
     },
     {
       "id": "thin-client-storage-delegation",
-      "rule": "Durable and blob storage, VCS credentials, live browser sessions and AI execution stay behind the Blasto Bots Worker; the app never connects to storage backends directly.",
+      "rule": "Durable and blob storage and AI execution stay behind the Blasto Bots Worker; the app never connects to storage backends directly.",
       "severity": "must"
     },
     {
       "id": "backward-compatible-parsing",
       "rule": "JSON parsing ignores unknown fields and defaults missing ones, so un-updated apps keep working.",
-      "severity": "must"
-    },
-    {
-      "id": "live-browser-handoff",
-      "rule": "The user can take over the live browser and hand it back to the AI; who holds control is always shown.",
-      "severity": "must"
-    },
-    {
-      "id": "vcs-confirm-merge",
-      "rule": "No pull request is merged without the user's explicit Confirm Merge.",
       "severity": "must"
     },
     {
@@ -209,7 +199,7 @@
         {"method": "GET", "path": "/logout"},
         {"method": "POST", "path": "/logout"}
       ],
-      "fallback_behavior": "Used only when the Blasto Bots server reports sso_enabled. Otherwise hide Core sign-in and use password or token sign-in."
+      "fallback_behavior": "Used only when the Blasto Bots server reports sso_enabled. Otherwise hide Core sign-in and use password sign-in."
     },
     {
       "service": "bots",
@@ -237,13 +227,11 @@
         "health",
         "bot_icons",
         "bubble_colors",
-        "model_picker",
         "voice_ws",
         "threads",
         "groups",
         "pins",
         "push_notifications",
-        "smart_routing",
         "conversation_archive"
       ],
       "required_endpoints": [
@@ -263,7 +251,7 @@
         {
           "method": "POST",
           "path": "/api/threads/{id}/messages",
-          "required_request_fields": ["text", "model", "provider", "smart_routing"]
+          "required_request_fields": ["text", "model"]
         },
         {
           "method": "PUT",
@@ -323,7 +311,7 @@
           "path": "/api/push/unregister"
         }
       ],
-      "fallback_behavior": "Offline Preview mode with sample data when disconnected; unavailable capabilities are hidden or disabled. All model catalog fields are optional: use models when core_models is missing and built-in suggestions when both are. Auto is always offered. Send provider only when known, and hide the bot's smart routing switch unless capabilities.smart_routing is true. Default missing archived to false and archived_at to null. Hide Archive, Restore and Delete unless capabilities.conversation_archive is true. GET /api/conversations accepts archived=false|true|all and defaults to active conversations."
+      "fallback_behavior": "Offline Preview mode with sample data when disconnected; unavailable capabilities are hidden or disabled. Chat always sends automatic model routing. Default missing archived to false and archived_at to null. Hide Archive, Restore and Delete unless capabilities.conversation_archive is true. GET /api/conversations accepts archived=false|true|all and defaults to active conversations."
     },
     {
       "service": "bots",
@@ -339,61 +327,24 @@
         {"method": "GET", "path": "/api/threads/{id}/context"},
         {"method": "POST", "path": "/api/spaces/{id}/messages"}
       ],
-      "fallback_behavior": "Text chat works without this interface. A server without the policy endpoint is reported as not supporting attachments. Hide the context indicator when context_usage is missing. Keep the draft and finished uploads after a failed send."
+      "fallback_behavior": "Text chat works without this interface. A server without the policy endpoint is reported as not supporting attachments. Keep the draft and finished uploads after a failed send."
     },
     {
       "service": "bots",
       "interface": "bots.ops.v1",
       "api_version": "v1",
       "required_capabilities": [
-        "live_browser",
-        "worker_telemetry",
-        "vcs_github",
-        "vcs_bitbucket",
-        "vcs_origin",
         "vibe_bridge"
       ],
       "required_endpoints": [
-        {
-          "method": "GET",
-          "path": "/api/browser/session"
-        },
-        {
-          "method": "POST",
-          "path": "/api/browser/session"
-        },
-        {
-          "method": "GET",
-          "path": "/api/workers/telemetry"
-        },
-        {
-          "method": "GET",
-          "path": "/api/vcs/{provider}/repos/{owner}/{repo}/pipelines"
-        },
-        {
-          "method": "POST",
-          "path": "/api/vcs/{provider}/repos/{owner}/{repo}/pipelines/{runId}/rerun"
-        },
-        {
-          "method": "GET",
-          "path": "/api/vcs/{provider}/repos/{owner}/{repo}/pulls"
-        },
-        {
-          "method": "POST",
-          "path": "/api/vcs/{provider}/repos/{owner}/{repo}/pulls/{number}/comments"
-        },
-        {
-          "method": "POST",
-          "path": "/api/vcs/{provider}/repos/{owner}/{repo}/pulls/{number}/merge"
-        }
+        {"method": "GET", "path": "/api/vibe/projects"},
+        {"method": "GET", "path": "/api/vibe/activity"},
+        {"method": "GET", "path": "/api/vibe/projects/{id}/activity"},
+        {"method": "POST", "path": "/api/vibe/projects/{id}/activity"},
+        {"method": "POST", "path": "/api/vibe/items"},
+        {"method": "POST", "path": "/api/vibe/sync"}
       ],
-      "optional_endpoints": [
-        {"method": "GET", "path": "/api/vcs/github/repos"},
-        {"method": "POST", "path": "/api/vcs/github/repos", "request": ["name", "org", "description", "private", "auto_init"], "response": ["repo", "full_name", "private", "html_url"]},
-        {"method": "GET", "path": "/api/github/repos"},
-        {"method": "POST", "path": "/api/github/repos", "request": ["name", "org", "description", "private", "auto_init"], "response": ["repo", "full_name", "private", "html_url"]}
-      ],
-      "fallback_behavior": "Preview mode uses in-memory sample data; connected sessions report errors and never fake a successful write. List GitHub repositories from GET /api/vcs/github/repos and fall back to GET /api/github/repos. Create with POST on the same paths. If GitHub is not connected, keep manual repository entry."
+      "fallback_behavior": "Shared Spaces stay usable when project activity is unavailable. Preview uses sample activity."
     },
     {
       "service": "bots",
@@ -428,36 +379,6 @@
         }
       ],
       "fallback_behavior": "Plain chat stays usable when planning is unavailable."
-    },
-    {
-      "service": "bots",
-      "interface": "bots.context.v1",
-      "api_version": "v1",
-      "required_capabilities": [
-        "system_learned_context",
-        "bidirectional_sync",
-        "context_pin",
-        "context_forget"
-      ],
-      "required_endpoints": [
-        {
-          "method": "GET",
-          "path": "/api/context/system"
-        },
-        {
-          "method": "PUT",
-          "path": "/api/context/system"
-        },
-        {
-          "method": "POST",
-          "path": "/api/context/system/{id}/pin"
-        },
-        {
-          "method": "DELETE",
-          "path": "/api/context/system/{id}"
-        }
-      ],
-      "fallback_behavior": "Learned context is shown as unavailable; pin and forget are never reported as done without server confirmation."
     },
     {
       "service": "bots",

@@ -18,6 +18,13 @@ String formatTime(DateTime value, String language) =>
 String formatDateTime(DateTime value, String language) =>
     DateFormat.yMMMd(_locale(language)).add_jm().format(value);
 
+String formatWeekday(int weekday, String language) {
+  final day = weekday < 1 || weekday > 7 ? 1 : weekday;
+  return DateFormat.EEEE(
+    _locale(language),
+  ).format(DateTime.utc(2026, 1, 4 + day));
+}
+
 String? formatTimestamp(Object? value, String language) {
   if (value is! String) return null;
   if (RegExp(r'^([01]\d|2[0-3]):[0-5]\d$').hasMatch(value)) {

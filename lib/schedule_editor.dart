@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
@@ -36,51 +34,28 @@ class _ScheduleEditorState extends State<ScheduleEditor> {
   late String name = old?.name ?? '';
   late String prompt = old?.prompt ?? '';
   late String taskKind = old?.task['kind'] ?? 'research';
-  late String kind = original?.kind ?? 'interval';
-  late final seconds = original?.seconds ?? 0;
-  late final useSeconds = seconds % 60 != 0;
-  late String interval = seconds == 0
-      ? '5'
-      : (useSeconds ? seconds : seconds ~/ 60).toString();
-  late String time = original?.kind == 'daily' ? original!.time : '09:00';
-  late String zone = original?.kind == 'daily'
-      ? original!.timezone
-      : widget.deviceZone;
-  late String eventType = original?.eventType ?? '';
-  late String filter =
-      original?.filter == null ? '' : jsonEncode(original!.filter);
+  late String kind = original?.kind == 'weekly' ? 'weekly' : 'daily';
+  late String time = original?.kind == 'daily' || original?.kind == 'weekly'
+      ? original!.time
+      : '09:00';
+  late int weekday = original?.kind == 'weekly' ? original!.weekday : 1;
   bool saving = false;
   String? error;
 
-  num? get amount => num.tryParse(interval.replaceAll(',', '.'));
-
   // Sending an unchanged trigger would reset the next deadline in Core.
   Json? triggerChange() {
-    final same = original?.kind == kind;
-    if (kind == 'interval') {
-      final value = amount;
-      if (value == null || (same && value * (useSeconds ? 1 : 60) == seconds)) {
-        return null;
-      }
-      return {
-        'kind': kind,
-        if (useSeconds) 'every_seconds': value else 'every_minutes': value,
-      };
-    }
-    if (kind == 'daily') {
-      if (same && time == original!.time && zone == original!.timezone) {
-        return null;
-      }
-      return {'kind': kind, 'time': time, 'timezone': zone};
-    }
-    if (kind != 'event') return null;
-    final value = filter.isEmpty ? null : jsonDecode(filter);
-    if (same &&
-        eventType == original!.eventType &&
-        jsonEncode(value) == jsonEncode(original!.filter)) {
+    final sameKind = original?.kind == kind;
+    if (sameKind &&
+        time == original!.time &&
+        (kind != 'weekly' || weekday == original!.weekday)) {
       return null;
     }
-    return {'kind': kind, 'event_type': eventType, 'filter': ?value};
+    return {
+      'kind': kind,
+      'time': time,
+      'timezone': widget.deviceZone,
+      if (kind == 'weekly') 'weekday': weekday,
+    };
   }
 
   Future<void> save() async {
@@ -165,14 +140,12 @@ class _ScheduleEditorState extends State<ScheduleEditor> {
     int lines = 1,
     bool optional = false,
     FormFieldValidator<String>? validate,
-    TextInputType? keyboard,
   }) => TextFormField(
     key: ValueKey(label),
     initialValue: value,
     decoration: InputDecoration(labelText: label),
     onChanged: (text) => change(text.trim()),
     maxLines: lines,
-    keyboardType: keyboard,
     validator: validate ?? (optional ? null : requiredValue),
   );
 
@@ -235,62 +208,34 @@ class _ScheduleEditorState extends State<ScheduleEditor> {
                     (v) => destination = v,
                   ),
                   choice(strings.scheduleTrigger, kind, {
-                    'interval': strings.scheduleInterval,
                     'daily': strings.scheduleDaily,
-                    'event': strings.scheduleEvent,
+                    'weekly': strings.scheduleWeekly,
                   }, (v) => kind = v),
-                  if (kind == 'interval')
-                    field(
-                      useSeconds
-                          ? strings.intervalSeconds
-                          : strings.intervalMinutes,
-                      interval,
-                      (v) => interval = v,
-                      keyboard: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      validate: (_) {
-                        final value = amount;
-                        return value != null &&
-                                value.isFinite &&
-                                value >= (useSeconds ? 60 : 1)
-                            ? null
-                            : strings.minimumInterval;
+                  if (kind == 'weekly')
+                    choice(
+                      strings.scheduleDay,
+                      '$weekday',
+                      {
+                        for (var day = 1; day <= 7; day++)
+                          '$day': formatWeekday(day, strings.localeName),
                       },
-                    )
-                  else if (kind == 'daily') ...[
-                    ListTile(
-                      title: Text(strings.scheduleTime),
-                      trailing: Text(
-                        formatTimestamp(time, strings.localeName) ??
-                            strings.unknown,
-                      ),
-                      onTap: pickTime,
+                      (v) => weekday = int.parse(v),
                     ),
-                    field(strings.scheduleZone, zone, (v) => zone = v),
-                  ] else if (kind == 'event') ...[
-                    field(strings.eventType, eventType, (v) => eventType = v),
-                    field(
-                      strings.eventFilter,
-                      filter,
-                      (v) => filter = v,
-                      validate: (_) {
-                        if (filter.isEmpty) return null;
-                        try {
-                          if (jsonDecode(filter) is Json) return null;
-                        } on FormatException {
-                          return strings.invalidFilter;
-                        }
-                        return strings.invalidFilter;
-                      },
+                  ListTile(
+                    title: Text(strings.scheduleTime),
+                    trailing: Text(
+                      formatTimestamp(time, strings.localeName) ??
+                          strings.unknown,
                     ),
-                    Text(strings.eventNotice),
-                  ],
+                    onTap: pickTime,
+                  ),
                   if (saving) const LinearProgressIndicator(),
                   if (error != null)
                     Text(
                       error!,
-                      style: TextStyle(color: Theme.of(context).colorScheme.error),
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
                     ),
                 ],
               ),

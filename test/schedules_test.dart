@@ -71,6 +71,15 @@ void main() {
     expect(schedule.workspaceId, 'w');
     expect(schedule.conversationId, 'b');
     expect(schedule.trigger.seconds, 300);
+    expect(
+      ScheduleTrigger.fromJson({
+        'kind': 'weekly',
+        'time': '08:30',
+        'weekday': 3,
+        'timezone': 'America/New_York',
+      }).weekday,
+      3,
+    );
     expect(schedule.lastRun!.jobId, 'j');
     expect(schedule.lastRun!.startedAt, run['started_at']);
     final sparse = Schedule.fromJson({
@@ -175,16 +184,13 @@ void main() {
 
   test('chat adds the native timezone and preserves thread metadata', () async {
     mockDeviceTimezone();
-    final model = const ModelCatalog().models.first;
     final api = server((r) async {
       expect(r.url.path, '/api/threads/b/messages');
       expect(jsonDecode(r.body), {
         'text': 'Daily digest',
         'timezone': 'America/New_York',
         'parent_id': 'm',
-        'vibeProjectId': 'p',
-        'model': model.id,
-        'smart_routing': false,
+        'model': 'auto',
         'voice_model': voices.first.id,
       });
       return response({'id': 'reply'});
@@ -193,9 +199,8 @@ void main() {
       Chat('b', 'Atlas', ''),
       'Daily digest',
       'm',
-      model,
+      null,
       voices.first,
-      vibeProjectId: 'p',
     );
   });
 
@@ -253,7 +258,38 @@ void main() {
     expect(find.text('New schedule'), findsNothing);
   });
 
-  testWidgets('edit an event and validate its optional filter', (t) async {
+  testWidgets('create a weekly schedule in the device time zone', (t) async {
+    final writes = <http.Request>[];
+    await showPage(t, server((r) async {
+      if (r.url.path == '/api/capabilities') return response(flags);
+      if (r.method == 'GET') return response({'schedules': []});
+      writes.add(r);
+      final body = jsonDecode(r.body) as Json;
+      return response({
+        'schedule': {
+          ...item,
+          'name': body['name'] ?? item['name'],
+          'trigger': body['trigger'] ?? item['trigger'],
+        },
+      }, 201);
+    }));
+    await tap(t, 'New schedule');
+    await t.enterText(find.byType(TextFormField).at(0), 'Weekly digest');
+    await t.enterText(find.byType(TextFormField).at(1), 'Summarize');
+    await tap(t, 'Daily');
+    await tap(t, 'Weekly');
+    expect(find.text('Day'), findsOneWidget);
+    expect(find.text(formatWeekday(1, 'en')), findsWidgets);
+    await tap(t, 'Save');
+    expect(jsonDecode(writes.single.body)['trigger'], {
+      'kind': 'weekly',
+      'time': '09:00',
+      'timezone': 'America/New_York',
+      'weekday': 1,
+    });
+  });
+
+  testWidgets('edit an older event schedule as a weekly time', (t) async {
     final event = {
       ...item,
       'trigger': {
@@ -273,19 +309,41 @@ void main() {
     }));
     expect(find.text('Atlas · Event · push'), findsOneWidget);
     await tap(t, 'Edit');
-    await t.enterText(find.byType(TextFormField).last, '[]');
-    await tap(t, 'Save');
-    expect(find.text('Enter a valid JSON object.'), findsOneWidget);
-    expect(writes, isEmpty);
-    await t.enterText(find.byType(TextFormField).last, '{"branch":"release"}');
+    expect(find.text('Daily'), findsWidgets);
+    expect(find.text('Time zone (IANA)'), findsNothing);
     await tap(t, 'Save');
     expect(jsonDecode(writes.single.body), {
       'trigger': {
-        'kind': 'event',
-        'event_type': 'push',
-        'filter': {'branch': 'release'},
+        'kind': 'daily',
+        'time': '09:00',
+        'timezone': 'America/New_York',
       },
     });
+  });
+
+  testWidgets('edit a name without rewriting a schedule in another time zone', (
+    t,
+  ) async {
+    final daily = {
+      ...item,
+      'trigger': {
+        'kind': 'daily',
+        'time': '17:08',
+        'timezone': 'Europe/Madrid',
+      },
+    };
+    final writes = <http.Request>[];
+    await showPage(t, server((r) async {
+      if (r.url.path == '/api/capabilities') return response(flags);
+      if (r.method == 'GET') return response({'schedules': [daily]});
+      writes.add(r);
+      final changes = jsonDecode(r.body) as Json;
+      return response({'schedule': {...daily, ...changes}});
+    }));
+    await tap(t, 'Edit');
+    await t.enterText(find.byType(TextFormField).first, 'Report');
+    await tap(t, 'Save');
+    expect(jsonDecode(writes.single.body), {'name': 'Report'});
   });
 
   for (final lang in ['en', 'es']) {
@@ -298,8 +356,13 @@ void main() {
         if (r.method == 'GET') return response({'schedules': []});
         writes.add(r);
         if (r.method == 'DELETE') return response({'deleted': true, 'id': 's'});
+        final body = jsonDecode(r.body) as Json;
         return response({
-          'schedule': {...item, 'name': jsonDecode(r.body)['name']},
+          'schedule': {
+            ...item,
+            'name': body['name'] ?? item['name'],
+            if (body['trigger'] != null) 'trigger': body['trigger'],
+          },
         }, r.method == 'POST' ? 201 : 200);
       }), lang);
       final save = es ? 'Guardar' : 'Save';
@@ -317,11 +380,18 @@ void main() {
       expect(jsonDecode(writes.single.body), {
         'name': 'Digest',
         'task': {'kind': 'research', 'prompt': 'Summarize'},
-        'trigger': {'kind': 'interval', 'every_minutes': 5},
+        'trigger': {
+          'kind': 'daily',
+          'time': '09:00',
+          'timezone': 'America/New_York',
+        },
         'conversation_id': 'b',
       });
+      final createdAt = formatTimestamp('09:00', lang)!;
       expect(
-        find.text(es ? 'Atlas · Cada 5 minutos' : 'Atlas · Every 5 minutes'),
+        find.text(
+          es ? 'Atlas · A diario a las $createdAt' : 'Atlas · Daily at $createdAt',
+        ),
         findsOneWidget,
       );
       expect(find.text(es ? 'Activa' : 'Active'), findsOneWidget);
@@ -371,10 +441,8 @@ void main() {
       }), lang);
       final wallTime = formatTimestamp('17:08', lang)!;
       final cadence = es ? 'A diario a las' : 'Daily at';
-      expect(
-        find.text('Atlas · $cadence $wallTime (Europe/Madrid)'),
-        findsOneWidget,
-      );
+      expect(find.text('Atlas · $cadence $wallTime'), findsOneWidget);
+      expect(find.textContaining('Europe/Madrid'), findsNothing);
       final next = formatTimestamp(item['next_run_at'], lang)!;
       expect(find.textContaining(next), findsOneWidget);
       expect(

@@ -33,8 +33,7 @@ languages in `test/theme_test.dart`.
 ## Chat-first layout
 
 Keep the main screen to the menu, title, New chat, transcript and composer.
-Put any other surface behind a flag in `lib/features.dart` that defaults to
-`false`, and pass the flag in its tests. Show chat progress as one short phrase
+Show approvals and questions in the chat. Show chat progress as one short phrase
 with `ChatStatus`. A new chat never reuses an existing conversation. Cover
 layout changes in `test/layout_test.dart` in both languages and both themes.
 
@@ -59,7 +58,7 @@ Follow [`spec/core-sso.blasto.json`](spec/core-sso.blasto.json) and keep the flo
 Use the system browser with PKCE S256 and `blasto-bots://auth/callback`. Check the
 issuer, state and nonce. Keep tokens in secure storage and out of logs, and send
 only the access token to Blasto Bots. Sign-out must end the Core session. Keep
-password and token sign-in unchanged. Cover changes in `test/core_sso_test.dart`.
+password sign-in unchanged. Cover changes in `test/core_sso_test.dart`.
 
 ## Attachments and context
 

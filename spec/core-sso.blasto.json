@@ -24,5 +24,5 @@
     "refresh": "Single use, shared by concurrent requests"
   },
   "signOut": {"endpoint": "end_session_endpoint", "idTokenHint": true, "scope": "all Blasto apps", "fallback": "Open the sign-out page in the browser when Core does not confirm"},
-  "withoutCore": "Password, API token, GitHub and Cloudflare Access sign-in are unchanged and stay available with Core"
+  "withoutCore": "Password sign-in is unchanged and stays available with Core"
 }

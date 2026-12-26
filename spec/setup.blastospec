@@ -9,7 +9,7 @@
   "mobilePairing": {
     "client": "bots-mobile",
     "body": {"client": "bots-mobile"},
-    "when": "Once after a successful password, token or Blasto Core sign-in, and once after restoring a saved session.",
+    "when": "Once after a successful password or Blasto Core sign-in, and once after restoring a saved session.",
     "core": "Core marks Setup Walkthrough Step 6 (Mobile app pairing) complete when it receives POST /api/setup/walkthrough/progress with {\"client\":\"bots-mobile\"}.",
     "idempotent": true,
     "blocking": false,

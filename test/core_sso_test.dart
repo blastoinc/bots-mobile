@@ -502,6 +502,64 @@ void main() {
         expect(stack.to('$issuer/token'), isEmpty);
       });
     }
+
+    testWidgets('password sign-in can finish a passkey challenge', (t) async {
+      final opened = <Uri>[];
+      Api? connected;
+      SharedPreferences.setMockInitialValues({'url': bots});
+      await t.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Setup(
+            await SharedPreferences.getInstance(),
+            (api, _) => connected = api,
+            client: MockClient((r) async {
+              if (r.url.path == '/api/auth/status') {
+                return reply({'sso_enabled': false});
+              }
+              if (r.url.path == '/api/login') {
+                return reply({
+                  'challenge': 'c1',
+                  'methods': ['passkey'],
+                });
+              }
+              if (r.url.path == '/api/state') {
+                return r.headers['Authorization'] == 'Bearer key-session'
+                    ? reply({})
+                    : reply({}, 401);
+              }
+              return reply({}, 404);
+            }),
+            open: (url) async {
+              opened.add(url);
+              return true;
+            },
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      await t.tap(find.text('Test connection'));
+      await t.pumpAndSettle();
+      await t.enterText(find.widgetWithText(TextField, 'Username'), 'alex');
+      await t.enterText(find.widgetWithText(TextField, 'Password'), 'pass');
+      await t.tap(find.widgetWithText(FilledButton, 'Sign in'));
+      await t.pumpAndSettle();
+      expect(find.text('Security key / Passkey (passkey)'), findsOneWidget);
+      expect(find.text('Use API token'), findsNothing);
+      await t.tap(find.text('Security key / Passkey (passkey)'));
+      await t.pumpAndSettle();
+      expect(opened.single.path, '/auth/passkey');
+      expect(opened.single.queryParameters['challenge'], 'c1');
+      await t.enterText(
+        find.widgetWithText(TextField, 'Security key code'),
+        'key-session',
+      );
+      await t.pump();
+      await t.tap(find.widgetWithText(FilledButton, 'Sign in'));
+      await t.pumpAndSettle();
+      expect(connected?.session, 'Bearer key-session');
+    });
   });
 
   testWidgets('returns to sign-in when another app signed out', (t) async {

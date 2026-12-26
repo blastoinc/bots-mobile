@@ -1,4 +1,3 @@
-import 'package:bots_mobile/features.dart';
 import 'package:bots_mobile/main.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -11,9 +10,7 @@ void main() {
     t.view.physicalSize = Size(width, 900);
     addTearDown(t.view.reset);
     SharedPreferences.setMockInitialValues({'preview': true});
-    await t.pumpWidget(
-      Bots(await SharedPreferences.getInstance(), features: Features.all),
-    );
+    await t.pumpWidget(Bots(await SharedPreferences.getInstance()));
     await t.pumpAndSettle();
   }
 
@@ -23,34 +20,22 @@ void main() {
     await t.pumpAndSettle();
   }
 
-  testWidgets('Auto, override and voice retain model family and speed', (
-    t,
-  ) async {
+  testWidgets('chat keeps model and voice choices automatic', (t) async {
     await preview(t);
-    expect(find.text('Auto · Chosen by Blasto Core'), findsOneWidget);
-    await tap(t, find.byTooltip('Model'));
-    await tap(t, find.text('gemini-2.5-flash'));
-    expect(find.text('gemini-2.5-flash · Gemini · Fast'), findsOneWidget);
-    await tap(t, find.byTooltip('Model'));
-    await tap(t, find.text('Auto'));
-    expect(find.text('Auto · Chosen by Blasto Core'), findsOneWidget);
-    await tap(t, find.byTooltip('Conversation mode'));
-    expect(find.text('Auto · Grok Voice · Grok · Realtime'), findsOneWidget);
-    await tap(t, find.byTooltip('Voice model'));
-    await tap(t, find.text('GPT-4o Realtime'));
-    expect(find.text('GPT-4o Realtime · OpenAI · Realtime'), findsOneWidget);
+    expect(find.byTooltip('Model'), findsNothing);
+    expect(find.byTooltip('Voice model'), findsNothing);
     await tap(t, find.byTooltip('Conversation mode'));
     expect(find.byTooltip('Voice model'), findsNothing);
+    expect(find.text('Voice preview'), findsOneWidget);
   });
   testWidgets('pinned groups and bots can be unpinned and pinned', (t) async {
     await preview(t);
-    expect(find.text('Pinned'), findsOneWidget);
-    for (final name in ['Atlas', 'Studio']) {
-      expect(find.byTooltip('Unpin $name'), findsNWidgets(2));
-      await tap(t, find.byTooltip('Unpin $name'));
-      expect(find.byTooltip('Pin $name'), findsOneWidget);
-      await tap(t, find.byTooltip('Pin $name'));
-    }
+    await tap(t, find.text('Atlas').first);
+    await tap(t, find.byTooltip('More options'));
+    await tap(t, find.text('Unpin'));
+    await tap(t, find.byTooltip('More options'));
+    expect(find.text('Pin'), findsOneWidget);
+    await tap(t, find.text('Pin'));
     await tap(t, find.text('Studio'));
     await t.enterText(find.byType(TextField), '@Nova hi');
     await tap(t, find.byTooltip('Send'));

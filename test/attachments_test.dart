@@ -378,7 +378,6 @@ void main() {
             body: Composer(
               api,
               Chat('a', 'Atlas', ''),
-              const ModelCatalog(),
               (text, _, _, {attachmentIds = const []}) async {
                 sent.add((text, attachmentIds));
                 return true;
@@ -440,7 +439,6 @@ void main() {
               body: Composer(
                 server((_) async => reply({})),
                 Chat('a', 'Atlas', ''),
-                const ModelCatalog(),
                 (_, _, _, {attachmentIds = const []}) async => true,
                 pick: (picked) async {
                   expect(picked, AttachmentSource.photos);
@@ -465,7 +463,6 @@ void main() {
             body: Composer(
               server((_) async => reply({}, 404)),
               Chat('a', 'Atlas', ''),
-              const ModelCatalog(),
               (_, _, _, {attachmentIds = const []}) async => true,
               pick: (_) async => [file('a.txt')],
             ),

@@ -12,12 +12,9 @@ import 'core/i18n/date_time_format.dart';
 import 'core/i18n/languages.dart';
 import 'core/i18n/locale_controller.dart';
 import 'core_sso.dart';
-import 'credentials_sheet.dart';
 import 'domain.dart';
-import 'features.dart';
 import 'l10n/app_localizations.dart';
 import 'localization.dart';
-import 'remote_control.dart';
 import 'setup_email.dart';
 import 'setup_email_panel.dart';
 import 'theme.dart';
@@ -44,12 +41,10 @@ class Bots extends StatefulWidget {
   const Bots(
     this.prefs, {
     this.initial,
-    this.features = const Features(),
     super.key,
   });
   final SharedPreferences prefs;
   final Api? initial;
-  final Features features;
   @override
   State<Bots> createState() => _BotsState();
 }
@@ -130,12 +125,10 @@ class _BotsState extends State<Bots> {
                 connect,
                 themes: themes,
                 locales: locales,
-                features: widget.features,
                 key: ValueKey(api),
                 serverSettings: ServerSettings(
                   api,
                   locales: locales,
-                  features: widget.features,
                 ),
               )
             : Setup(
@@ -150,7 +143,7 @@ class _BotsState extends State<Bots> {
   );
 }
 
-enum _SetupError { tokenRequired, browserFailed }
+enum _SetupError { signInIncomplete, browserFailed }
 
 Future<bool> openBrowser(Uri url) =>
     launchUrl(url, mode: LaunchMode.externalApplication);
@@ -181,12 +174,12 @@ class _SetupState extends State<Setup> {
   late final url = TextEditingController(text: widget.prefs.getString('url'));
   final user = TextEditingController(),
       password = TextEditingController(),
-      token = TextEditingController(),
-      code = TextEditingController();
+      code = TextEditingController(),
+      token = TextEditingController();
   late final servers = widget.prefs.getStringList('servers') ?? [];
   Api? api;
   String? status, challenge;
-  bool busy = false, bearer = false, ok = false, core = false;
+  bool busy = false, ok = false, core = false, finishKey = false;
   List<String> methods = [];
   @override
   void initState() {
@@ -199,7 +192,7 @@ class _SetupState extends State<Setup> {
   @override
   void dispose() {
     widget.callbacks?.removeListener(finishCore);
-    for (final c in [url, user, password, token, code]) {
+    for (final c in [url, user, password, code, token]) {
       c.dispose();
     }
     super.dispose();
@@ -218,7 +211,7 @@ class _SetupState extends State<Setup> {
       status = switch (e) {
         ApiException() => context.requestError(e),
         InvalidServerUrl() => context.l10n.invalidUrl,
-        _SetupError.tokenRequired => context.l10n.tokenRequired,
+        _SetupError.signInIncomplete => context.l10n.signInIncomplete,
         _SetupError.browserFailed => context.l10n.browserFailed,
         CoreSsoException(reason: CoreFailure.denied) =>
           context.l10n.coreSignInDenied,
@@ -287,7 +280,7 @@ class _SetupState extends State<Setup> {
 
   Future<void> login() async {
     final a = api!;
-    if (bearer) {
+    if (finishKey) {
       a.session = 'Bearer ${token.text.trim()}';
     } else {
       final body = await a.call(
@@ -303,7 +296,7 @@ class _SetupState extends State<Setup> {
       }
     }
     if (a.session.isEmpty || a.session == 'Bearer ') {
-      throw _SetupError.tokenRequired;
+      throw _SetupError.signInIncomplete;
     }
     await a.call('state');
     await storage.write(key: a.url, value: a.session);
@@ -323,10 +316,10 @@ class _SetupState extends State<Setup> {
       if (!await widget.open(Uri.parse('${api!.url}$path'))) {
         throw _SetupError.browserFailed;
       }
-      bearer = true;
+      finishKey = true;
       challenge = null;
       if (!mounted) return;
-      status = context.l10n.pasteToken;
+      status = context.l10n.pasteSecurityCode;
       ok = true;
     }),
     child: Text(label),
@@ -404,7 +397,17 @@ class _SetupState extends State<Setup> {
                           onPressed: () => run(startCore),
                           child: Text(l10n.coreSignIn),
                         ),
-                      if (challenge != null) ...[
+                      if (finishKey)
+                        TextField(
+                          controller: token,
+                          obscureText: true,
+                          autocorrect: false,
+                          onChanged: (_) => setState(() {}),
+                          decoration: InputDecoration(
+                            labelText: l10n.securityCode,
+                          ),
+                        )
+                      else if (challenge != null) ...[
                         if (methods.contains('totp'))
                           TextField(
                             controller: code,
@@ -423,21 +426,25 @@ class _SetupState extends State<Setup> {
                             l10n.securityKey(m),
                             '/auth/${Uri.encodeComponent(m)}?challenge=${Uri.encodeComponent(challenge!)}',
                           ),
-                      ] else if (bearer)
-                        field(l10n.apiToken, token, secret: true)
-                      else ...[
+                      ] else ...[
                         field(l10n.username, user),
                         field(l10n.password, password, secret: true),
                       ],
                       FilledButton(
                         // Blasto Core is the main way in when it is offered.
-                        style: core && challenge == null
+                        style: core && challenge == null && !finishKey
                             ? FilledButton.styleFrom(
                                 backgroundColor: palette.alt,
                                 foregroundColor: palette.ink,
                               )
                             : null,
-                        onPressed: challenge != null && code.text.length != 6
+                        onPressed: finishKey
+                            ? (token.text.trim().isEmpty
+                                  ? null
+                                  : () => run(login))
+                            : challenge != null &&
+                                  (!methods.contains('totp') ||
+                                      code.text.length != 6)
                             ? null
                             : () => run(login),
                         child: Text(
@@ -453,15 +460,6 @@ class _SetupState extends State<Setup> {
                           expandedCrossAxisAlignment:
                               CrossAxisAlignment.stretch,
                           children: [
-                            hook('GitHub', '/auth/github/login'),
-                            const SizedBox(height: 8),
-                            hook('Cloudflare Access', '/cdn-cgi/access/login'),
-                            TextButton(
-                              onPressed: () => setState(() => bearer = !bearer),
-                              child: Text(
-                                bearer ? l10n.usePassword : l10n.useToken,
-                              ),
-                            ),
                             panelButton(AccountPanel.reset),
                             panelButton(AccountPanel.verify),
                             panelButton(AccountPanel.setup),
@@ -472,10 +470,11 @@ class _SetupState extends State<Setup> {
                         onPressed: () => setState(() {
                           api = null;
                           challenge = null;
+                          finishKey = false;
                           status = null;
                           password.clear();
-                          token.clear();
                           code.clear();
+                          token.clear();
                         }),
                         child: Text(
                           l10n.switchServer,
@@ -508,80 +507,15 @@ class _SetupState extends State<Setup> {
   );
 }
 
-const storageFields = ['mode', 'backend', 'isolation', 'retentionLabel'];
 
-class ServerOps {
-  ServerOps(this.api);
-  final Api? api;
-  Map<String, String> _previewStorage = {
-    'mode': 'managed',
-    'backend': 'SQLite',
-    'isolation': 'workspace',
-    'retentionLabel': '30 days',
-  };
-
-  Future<Json> fleet() async {
-    final response =
-        await api?.call('health/fleet') ??
-        {
-          'status': 'Healthy',
-          'healthyNodes': 3,
-          'totalNodes': 3,
-          'autoRecovery': true,
-          'lastHeartbeat': DateTime.now().toIso8601String(),
-        };
-    return response['fleet'] ?? response;
-  }
-
-  Future<void> recover() async {
-    await api?.call('health/fleet/recover', data: {});
-  }
-
-  Future<Map<String, String>> storageConfig() async {
-    if (api == null) return Map.of(_previewStorage);
-    final response = await api!.call('storage/config');
-    final Json config = response['config'] ?? response;
-    return {for (final key in storageFields) key: config[key] as String? ?? ''};
-  }
-
-  Future<void> saveStorage(Map<String, String> values) async {
-    final data = {for (final key in storageFields) key: values[key]!.trim()};
-    if (api == null) {
-      _previewStorage = data;
-    } else {
-      await api!.call('storage/config', data: data, update: true);
-    }
-  }
-}
-
-enum _Section {
-  fleet,
-  storage;
-
-  String title(BuildContext context) =>
-      this == fleet ? context.l10n.fleet : context.l10n.storageConfig;
-}
-
-class ServerSettings extends StatefulWidget {
-  const ServerSettings(
-    this.api, {
-    this.locales,
-    this.features = const Features(),
-    super.key,
-  });
+class ServerSettings extends StatelessWidget {
+  const ServerSettings(this.api, {this.locales, super.key});
   final LocaleController? locales;
-  final Features features;
   final Api? api;
-  @override
-  State<ServerSettings> createState() => _ServerSettingsState();
-}
-
-class _ServerSettingsState extends State<ServerSettings> {
-  late final ops = ServerOps(widget.api);
   @override
   Widget build(BuildContext context) => Column(
     children: [
-      if (widget.locales case final controller?)
+      if (locales case final controller?)
         ListTile(
           title: Text(context.l10n.language),
           subtitle: DropdownButton<String>(
@@ -600,183 +534,16 @@ class _ServerSettingsState extends State<ServerSettings> {
             },
           ),
         ),
-      if (widget.features.opsPanel)
-        for (final section in _Section.values)
-          ListTile(
-            title: Text(section.title(context)),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => showDialog<void>(
-              context: context,
-              builder: (_) => _ServerDialog(ops, section),
-            ),
-          ),
-      if (widget.features.secrets)
-        ListTile(
-          title: Text(context.l10n.secretsSettings),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => Navigator.push(
-            context,
-            MaterialPageRoute<void>(
-              builder: (_) => SecretsSettings(RemoteControlClient(widget.api)),
-            ),
-          ),
-        ),
       for (final panel in [
         AccountPanel.setup,
         AccountPanel.verify,
         AccountPanel.preferences,
-        if (widget.features.opsPanel) AccountPanel.admin,
       ])
         ListTile(
           title: Text(panel.title(context)),
           trailing: const Icon(Icons.chevron_right),
-          onTap: () => panel.open(context, widget.api),
+          onTap: () => panel.open(context, api),
         ),
     ],
   );
-}
-
-class _ServerDialog extends StatefulWidget {
-  const _ServerDialog(this.ops, this.section);
-  final ServerOps ops;
-  final _Section section;
-  @override
-  State<_ServerDialog> createState() => _ServerDialogState();
-}
-
-class _ServerDialogState extends State<_ServerDialog> {
-  bool get fleet => widget.section == _Section.fleet;
-  final form = GlobalKey<FormState>();
-  Json? health;
-  Map<String, String>? config;
-  bool busy = false;
-  String? status;
-  @override
-  void initState() {
-    super.initState();
-    request();
-  }
-
-  Future<void> request({bool submit = false}) async {
-    if (submit && !fleet && !form.currentState!.validate()) return;
-    setState(() {
-      busy = true;
-      status = null;
-    });
-    try {
-      if (fleet) {
-        if (submit) await widget.ops.recover();
-        health = await widget.ops.fleet();
-        if (submit && mounted) status = context.l10n.recoveryRequested;
-      } else if (submit) {
-        await widget.ops.saveStorage(config!);
-        if (!mounted) return;
-        status = context.l10n.storageSaved;
-      } else {
-        config = await widget.ops.storageConfig();
-      }
-    } catch (_) {
-      if (!mounted) return;
-      status = context.l10n.requestFailed;
-    } finally {
-      if (mounted) setState(() => busy = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final h = health;
-    final loaded = h != null || config != null;
-    return AlertDialog(
-      scrollable: true,
-      title: Text(widget.section.title(context)),
-      content: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(widget.ops.api?.url ?? context.l10n.previewServer),
-          if (h != null) ...[
-            Text(
-              context.l10n.statusLabel(
-                context.l10n.label(h['status'] ?? context.l10n.unknown),
-              ),
-            ),
-            Text(
-              context.l10n.healthyNodes(
-                h['healthyNodes'] ?? h['healthy'] ?? '?',
-                h['totalNodes'] ?? h['total'] ?? '?',
-              ),
-            ),
-            Text(
-              context.l10n.autoRecovery(switch (h['autoRecovery'] ??
-                  h['autoRecoveryEnabled']) {
-                true => context.l10n.onLabel,
-                false => context.l10n.offLabel,
-                _ => context.l10n.unknown,
-              }),
-            ),
-            Text(
-              context.l10n.heartbeat(
-                formatTimestamp(
-                      h['lastHeartbeat'] ?? h['lastHeartbeatAt'],
-                      context.l10n.localeName,
-                    ) ??
-                    context.l10n.unknown,
-              ),
-            ),
-          ],
-          if (config != null) ...[
-            Text(context.l10n.storageNotice),
-            Form(
-              key: form,
-              child: Column(
-                children: [
-                  for (final field in storageFields)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 12),
-                      child: TextFormField(
-                        enabled: !busy,
-                        initialValue: widget.ops.api == null
-                            ? context.l10n.sample(config![field]!)
-                            : config![field],
-                        decoration: InputDecoration(
-                          labelText: switch (field) {
-                            'mode' => context.l10n.mode,
-                            'backend' => context.l10n.backend,
-                            'isolation' => context.l10n.isolation,
-                            _ => context.l10n.retentionLabel,
-                          },
-                        ),
-                        validator: (value) => value!.trim().isEmpty
-                            ? context.l10n.requiredField
-                            : null,
-                        onChanged: (value) => config![field] = value,
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ],
-          if (busy) const LinearProgressIndicator(),
-          if (status != null) Text(status!),
-        ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(context.l10n.close),
-        ),
-        FilledButton(
-          onPressed: busy ? null : () => request(submit: loaded),
-          child: Text(
-            !loaded
-                ? context.l10n.retry
-                : fleet
-                ? context.l10n.recover
-                : context.l10n.saveConfig,
-          ),
-        ),
-      ],
-    );
-  }
 }
