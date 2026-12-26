@@ -174,11 +174,12 @@ class _SetupState extends State<Setup> {
   late final url = TextEditingController(text: widget.prefs.getString('url'));
   final user = TextEditingController(),
       password = TextEditingController(),
-      code = TextEditingController();
+      code = TextEditingController(),
+      token = TextEditingController();
   late final servers = widget.prefs.getStringList('servers') ?? [];
   Api? api;
   String? status, challenge;
-  bool busy = false, ok = false, core = false;
+  bool busy = false, ok = false, core = false, finishKey = false;
   List<String> methods = [];
   @override
   void initState() {
@@ -191,7 +192,7 @@ class _SetupState extends State<Setup> {
   @override
   void dispose() {
     widget.callbacks?.removeListener(finishCore);
-    for (final c in [url, user, password, code]) {
+    for (final c in [url, user, password, code, token]) {
       c.dispose();
     }
     super.dispose();
@@ -279,16 +280,20 @@ class _SetupState extends State<Setup> {
 
   Future<void> login() async {
     final a = api!;
-    final body = await a.call(
-      'login',
-      data: challenge == null
-          ? {'username': user.text.trim(), 'password': password.text}
-          : {'challenge': challenge, 'method': 'totp', 'code': code.text},
-    );
-    if (body['challenge'] != null) {
-      challenge = body['challenge'];
-      methods = List<String>.from(body['methods'] ?? ['totp']);
-      return;
+    if (finishKey) {
+      a.session = 'Bearer ${token.text.trim()}';
+    } else {
+      final body = await a.call(
+        'login',
+        data: challenge == null
+            ? {'username': user.text.trim(), 'password': password.text}
+            : {'challenge': challenge, 'method': 'totp', 'code': code.text},
+      );
+      if (body['challenge'] != null) {
+        challenge = body['challenge'];
+        methods = List<String>.from(body['methods'] ?? ['totp', 'passkey']);
+        return;
+      }
     }
     if (a.session.isEmpty || a.session == 'Bearer ') {
       throw _SetupError.signInIncomplete;
@@ -306,6 +311,19 @@ class _SetupState extends State<Setup> {
         autocorrect: false,
         decoration: InputDecoration(labelText: label),
       );
+  Widget hook(String label, String path) => OutlinedButton(
+    onPressed: () => run(() async {
+      if (!await widget.open(Uri.parse('${api!.url}$path'))) {
+        throw _SetupError.browserFailed;
+      }
+      finishKey = true;
+      challenge = null;
+      if (!mounted) return;
+      status = context.l10n.pasteSecurityCode;
+      ok = true;
+    }),
+    child: Text(label),
+  );
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
@@ -379,7 +397,17 @@ class _SetupState extends State<Setup> {
                           onPressed: () => run(startCore),
                           child: Text(l10n.coreSignIn),
                         ),
-                      if (challenge != null) ...[
+                      if (finishKey)
+                        TextField(
+                          controller: token,
+                          obscureText: true,
+                          autocorrect: false,
+                          onChanged: (_) => setState(() {}),
+                          decoration: InputDecoration(
+                            labelText: l10n.securityCode,
+                          ),
+                        )
+                      else if (challenge != null) ...[
                         if (methods.contains('totp'))
                           TextField(
                             controller: code,
@@ -393,19 +421,30 @@ class _SetupState extends State<Setup> {
                               labelText: l10n.authCode,
                             ),
                           ),
+                        for (final m in methods.where((m) => m != 'totp'))
+                          hook(
+                            l10n.securityKey(m),
+                            '/auth/${Uri.encodeComponent(m)}?challenge=${Uri.encodeComponent(challenge!)}',
+                          ),
                       ] else ...[
                         field(l10n.username, user),
                         field(l10n.password, password, secret: true),
                       ],
                       FilledButton(
                         // Blasto Core is the main way in when it is offered.
-                        style: core && challenge == null
+                        style: core && challenge == null && !finishKey
                             ? FilledButton.styleFrom(
                                 backgroundColor: palette.alt,
                                 foregroundColor: palette.ink,
                               )
                             : null,
-                        onPressed: challenge != null && code.text.length != 6
+                        onPressed: finishKey
+                            ? (token.text.trim().isEmpty
+                                  ? null
+                                  : () => run(login))
+                            : challenge != null &&
+                                  (!methods.contains('totp') ||
+                                      code.text.length != 6)
                             ? null
                             : () => run(login),
                         child: Text(
@@ -431,9 +470,11 @@ class _SetupState extends State<Setup> {
                         onPressed: () => setState(() {
                           api = null;
                           challenge = null;
+                          finishKey = false;
                           status = null;
                           password.clear();
                           code.clear();
+                          token.clear();
                         }),
                         child: Text(
                           l10n.switchServer,

@@ -13,6 +13,16 @@
   "testConnection": "Test connection",
   "tryPreview": "Try preview",
   "authCode": "6-digit authenticator code",
+  "securityKey": "Security key / Passkey ({method})",
+  "@securityKey": {
+    "placeholders": {
+      "method": {
+        "type": "Object"
+      }
+    }
+  },
+  "securityCode": "Security key code",
+  "pasteSecurityCode": "Paste the code from the security key page to continue.",
   "username": "Username",
   "password": "Password",
   "verify": "Verify",

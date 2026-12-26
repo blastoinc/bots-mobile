@@ -321,6 +321,31 @@ void main() {
     });
   });
 
+  testWidgets('edit a name without rewriting a schedule in another time zone', (
+    t,
+  ) async {
+    final daily = {
+      ...item,
+      'trigger': {
+        'kind': 'daily',
+        'time': '17:08',
+        'timezone': 'Europe/Madrid',
+      },
+    };
+    final writes = <http.Request>[];
+    await showPage(t, server((r) async {
+      if (r.url.path == '/api/capabilities') return response(flags);
+      if (r.method == 'GET') return response({'schedules': [daily]});
+      writes.add(r);
+      final changes = jsonDecode(r.body) as Json;
+      return response({'schedule': {...daily, ...changes}});
+    }));
+    await tap(t, 'Edit');
+    await t.enterText(find.byType(TextFormField).first, 'Report');
+    await tap(t, 'Save');
+    expect(jsonDecode(writes.single.body), {'name': 'Report'});
+  });
+
   for (final lang in ['en', 'es']) {
     final es = lang == 'es';
 

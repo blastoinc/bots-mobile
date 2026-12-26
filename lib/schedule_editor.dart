@@ -47,7 +47,6 @@ class _ScheduleEditorState extends State<ScheduleEditor> {
     final sameKind = original?.kind == kind;
     if (sameKind &&
         time == original!.time &&
-        widget.deviceZone == original!.timezone &&
         (kind != 'weekly' || weekday == original!.weekday)) {
       return null;
     }

@@ -13,6 +13,16 @@
   "testConnection": "Probar conexión",
   "tryPreview": "Probar vista previa",
   "authCode": "Código de autenticación de 6 dígitos",
+  "securityKey": "Llave de seguridad / Clave de acceso ({method})",
+  "@securityKey": {
+    "placeholders": {
+      "method": {
+        "type": "Object"
+      }
+    }
+  },
+  "securityCode": "Código de la llave de seguridad",
+  "pasteSecurityCode": "Pegue el código de la página de la llave de seguridad para continuar.",
   "username": "Nombre de usuario",
   "password": "Contraseña",
   "verify": "Verificar",
