@@ -52,3 +52,7 @@ class StructuredQuestion {
     'note': ?note,
   };
 }
+
+bool answered(Object? value) => value is List
+    ? value.isNotEmpty
+    : value != null && value.toString().trim().isNotEmpty;

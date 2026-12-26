@@ -1,26 +1,12 @@
 part of 'domain.dart';
 
-/// A chat or voice model. Several providers can serve the same [id].
+/// A chat or voice model.
 class Model {
-  const Model(
-    this.id,
-    this.family,
-    this.speed, {
-    String? name,
-    this.provider,
-    this.usable = true,
-  }) : name = name ?? id;
+  const Model(this.id);
 
-  static const auto = Model('auto', '', '');
+  static const auto = Model('auto');
 
-  final String id, name, family, speed;
-  final String? provider;
-
-  /// False only when Core reports the model as disconnected or not allowed.
-  final bool usable;
+  final String id;
 }
 
-const voices = [
-  Model('Grok Voice', 'Grok', 'Realtime'),
-  Model('GPT-4o Realtime', 'OpenAI', 'Realtime'),
-];
+const voices = [Model('Grok Voice'), Model('GPT-4o Realtime')];
