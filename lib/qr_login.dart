@@ -79,14 +79,11 @@ BlastoAccount? accountFromQrRedeem(Json body, String core) {
     'session',
     'token',
   ]);
-  final access =
-      rawAccess.isEmpty ||
-          rawAccess.startsWith('Bearer ') ||
-          rawAccess.contains('=')
-      ? rawAccess
-      : 'Bearer $rawAccess';
   final refresh = _pick(source, ['refreshToken', 'refresh_token']);
   final idToken = _pick(source, ['idToken', 'id_token']);
+  final access = refresh.isNotEmpty || idToken.isNotEmpty
+      ? rawAccessToken(rawAccess)
+      : botsSession(rawAccess);
   if (access.isEmpty && refresh.isEmpty && idToken.isEmpty) return null;
   final email = _pick(source, ['email']);
   final name = _pick(source, ['displayName', 'display_name', 'name']);
@@ -157,10 +154,7 @@ Future<Api> redeemQrLogin(QrLoginLink link, {http.Client? client}) async {
   final api = await restoreSharedAccount(account, client);
   if (api != null) return api;
   final stack = await resolveBlastoStack(account.blastoUrl, client);
-  final session = account.accessToken.startsWith('Bearer ')
-      ? account.accessToken
-      : 'Bearer ${account.accessToken}';
-  final fallback = Api(stack.botsUrl, session, client);
+  final fallback = Api(stack.botsUrl, botsSession(account.accessToken), client);
   await fallback.call('state');
   await storage.write(key: fallback.url, value: fallback.session);
   return fallback;

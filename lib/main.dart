@@ -127,15 +127,42 @@ class _BotsState extends State<Bots> {
   }
 
   Future<bool> switchAccount(String id) async {
-    final store = await SharedAccounts.instance.activate(id);
-    final account = store.active;
+    final store = await SharedAccounts.instance.load();
+    BlastoAccount? account;
+    for (final item in store.accounts) {
+      if (item.id == id) {
+        account = item;
+        break;
+      }
+    }
     if (account == null) return false;
+    final previous = api;
     final next = await restoreSharedAccount(account);
     if (next == null) return false;
+    await transferPush(previous, next);
+    await SharedAccounts.instance.activate(id);
     await prefs.setString('url', next.url);
     await prefs.setString('blasto_url', account.blastoUrl);
     connect(next, false);
     return true;
+  }
+
+  /// Moves the device push token from the outgoing session to the incoming one.
+  Future<void> transferPush(Api? previous, Api next) async {
+    if (previous == null) return;
+    final oldKey = 'push:${previous.url}';
+    final token = prefs.getString(oldKey);
+    if (token == null || token.isEmpty) return;
+    try {
+      await previous.call('push/unregister', data: {'token': token});
+    } on Exception {
+      // The incoming workspace still rebinds the device token.
+    }
+    final newKey = 'push:${next.url}';
+    if (newKey != oldKey) {
+      await prefs.setString(newKey, token);
+      await prefs.remove(oldKey);
+    }
   }
 
   @override

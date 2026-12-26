@@ -259,7 +259,7 @@ Future<Api?> restoreSharedAccount(
       final session = CoreSession.shared(
         stack.botsUrl,
         provider,
-        accessToken: account.accessToken,
+        accessToken: rawAccessToken(account.accessToken),
         idToken: account.idToken,
         refreshToken: account.refreshToken.isEmpty
             ? null
@@ -274,7 +274,7 @@ Future<Api?> restoreSharedAccount(
       return api;
     }
     if (account.accessToken.isEmpty) return null;
-    final api = Api(stack.botsUrl, account.accessToken, client);
+    final api = Api(stack.botsUrl, botsSession(account.accessToken), client);
     await api.call('state');
     await storage.write(key: api.url, value: api.session);
     return api;
@@ -308,33 +308,82 @@ BlastoAccount accountFromCore({
   );
 }
 
+/// Core access tokens stay raw. Password sessions keep a Bearer prefix.
+String rawAccessToken(String value) =>
+    value.startsWith('Bearer ') ? value.substring(7).trim() : value;
+
+String botsSession(String value) {
+  if (value.isEmpty || value.startsWith('Bearer ') || value.contains('=')) {
+    return value;
+  }
+  return 'Bearer $value';
+}
+
+String _hostBase(String host) {
+  if (host.startsWith('bots.')) return host.substring(5);
+  if (host.startsWith('core.')) return host.substring(5);
+  return host;
+}
+
+bool accountMatchesSession(BlastoAccount account, CoreSession session) {
+  if (session.subject.isEmpty) return false;
+  final claims = idTokenClaims(account.idToken);
+  final sub = claims['sub'] is String ? claims['sub'] as String : '';
+  if (sub != session.subject && !account.id.endsWith('|${session.subject}')) {
+    return false;
+  }
+  final accountHost = Uri.tryParse(account.blastoUrl)?.host ?? '';
+  if (accountHost.isEmpty) return false;
+  final hosts = <String>{
+    if (Uri.tryParse(session.server)?.host case final host?
+        when host.isNotEmpty)
+      host,
+    if (Uri.tryParse(session.provider.issuer)?.host case final host?
+        when host.isNotEmpty)
+      host,
+  };
+  return hosts.any((host) => relatedHost(accountHost, host));
+}
+
+bool relatedHost(String accountHost, String sessionHost) {
+  if (accountHost == sessionHost) return true;
+  if (_hostBase(accountHost) == _hostBase(sessionHost)) return true;
+  return sessionHost == 'bots.$accountHost' ||
+      sessionHost == 'core.$accountHost' ||
+      accountHost == 'bots.$sessionHost' ||
+      accountHost == 'core.$sessionHost';
+}
+
 /// Writes rotated Core tokens back into the matching shared account.
 Future<void> persistCoreSession(CoreSession session) async {
   final store = await SharedAccounts.instance.load(sync: false);
   BlastoAccount? match;
   for (final account in store.accounts) {
-    final claims = idTokenClaims(account.idToken);
-    final sub = claims['sub'] is String ? claims['sub'] as String : '';
-    if (session.subject.isNotEmpty &&
-        (sub == session.subject || account.id.endsWith('|${session.subject}'))) {
+    if (accountMatchesSession(account, session)) {
       match = account;
       break;
     }
   }
-  match ??= store.active;
   if (match == null) return;
-  await SharedAccounts.instance.remember(
-    BlastoAccount(
-      id: match.id,
-      blastoUrl: match.blastoUrl,
-      email: match.email,
-      displayName: match.displayName,
-      accessToken: session.accessToken,
-      refreshToken: session.refreshToken ?? '',
-      idToken: session.idToken,
-      expiresAt: session.expires.toUtc().toIso8601String(),
-      addedAt: DateTime.now().toUtc().toIso8601String(),
-    ),
+  final next = [
+    for (final account in store.accounts)
+      if (account.id != match.id)
+        account
+      else
+        BlastoAccount(
+          id: match.id,
+          blastoUrl: match.blastoUrl,
+          email: match.email,
+          displayName: match.displayName,
+          accessToken: session.accessToken,
+          refreshToken: session.refreshToken ?? '',
+          idToken: session.idToken,
+          expiresAt: session.expires.toUtc().toIso8601String(),
+          addedAt: DateTime.now().toUtc().toIso8601String(),
+        ),
+  ];
+  await SharedAccounts.instance.save(
+    BlastoAccounts(activeAccountId: store.activeAccountId, accounts: next),
   );
 }
 

@@ -203,11 +203,21 @@ class PushNotificationService extends ChangeNotifier {
     if (registered != null) {
       final initial = await d.initial();
       if (initial != null) handle(initial, true);
-      if (!closed && registered != null) unawaited(setEnabled(true));
+      if (!closed && registered != null) unawaited(bind());
     }
   }
 
-  Future<void> setEnabled(bool enabled, [String? refreshed]) async {
+  /// Re-registers the saved device token for the current session.
+  Future<void> bind() => _update(true, rebind: true);
+
+  Future<void> setEnabled(bool enabled, [String? refreshed]) =>
+      _update(enabled, refreshed: refreshed);
+
+  Future<void> _update(
+    bool enabled, {
+    String? refreshed,
+    bool rebind = false,
+  }) async {
     if (busy || closed) return;
     busy = true;
     error = null;
@@ -228,14 +238,14 @@ class PushNotificationService extends ChangeNotifier {
           error = 'Device token unavailable';
           return;
         }
-        if (old == token) return;
+        if (old == token && !rebind) return;
         await api.call(
           'push/register',
           data: {'token': token, 'platform': defaultTargetPlatform.name},
         );
         await prefs.setString(key, token);
       }
-      if (old != null) {
+      if (old != null && (!enabled || old != registered)) {
         await api.call('push/unregister', data: {'token': old});
         if (!enabled) await prefs.remove(key);
       }

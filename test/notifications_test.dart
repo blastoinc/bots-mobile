@@ -89,6 +89,28 @@ void main() {
     expect(service.registered, isNull);
     service.dispose();
   });
+  test('start rebinds a saved device token to the current session', () async {
+    final requests = <http.Request>[];
+    await prefs.setString('push:$server', 'device');
+    device.allowed = true;
+    final api = Api(
+      server,
+      'Bearer next',
+      MockClient((r) async {
+        requests.add(r);
+        return http.Response('', 204);
+      }),
+    );
+    final service = PushNotificationService(api, device, prefs, (_, _) {});
+    await service.start();
+    for (var i = 0; i < 20 && requests.isEmpty; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    expect(requests.map((r) => r.url.path), ['/api/push/register']);
+    expect(requests.single.headers['Authorization'], 'Bearer next');
+    expect(service.registered, 'device');
+    service.dispose();
+  });
   test('totals persist, clearing parent preserves unread replies', () {
     final badges = <int>[];
     final unread = Unread(prefs, 'counts', badge: (v) async => badges.add(v));
