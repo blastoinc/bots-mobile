@@ -120,6 +120,11 @@
       "severity": "must"
     },
     {
+      "id": "chat-markdown-and-plain-errors",
+      "rule": "Bot and system chat messages, Help Assistant answers and Shared Space bot messages render Markdown headings, lists, emphasis, strikethrough, blockquotes, tables, code and safe links. User-typed messages stay plain text. Legacy raw Blasto Core error notes, including blocked exit-code dumps and raw JSON errors, render as short plain-language messages in English and Spanish.",
+      "severity": "must"
+    },
+    {
       "id": "cross-app-switcher",
       "rule": "Follow spec/app-switcher.blastospec. Keep authenticated switcher entries in workspace memory only. Clear on exit or suspension and never transfer credentials to other apps.",
       "severity": "must"

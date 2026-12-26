@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 
 import 'attachment_widgets.dart';
+import 'chat_markdown.dart';
 import 'chat_status.dart';
 import 'localization.dart';
 import 'shared_spaces.dart';
@@ -181,6 +182,9 @@ class _FeedPageState<T> extends State<FeedPage<T>> {
     ),
   );
 }
+
+Widget _spaceBody(SpaceMessage m) =>
+    m.author.isBot ? ChatMarkdown(m.content) : Text(m.content);
 
 class SharedSpacesPage extends StatelessWidget {
   const SharedSpacesPage(
@@ -377,11 +381,11 @@ class _ThreadState extends State<_Thread> with AttachmentDraft<_Thread> {
       leading: _identity(context, m.author),
       title: Text(m.author.displayName),
       subtitle: m.attachments.isEmpty
-          ? Text(m.content)
+          ? _spaceBody(m)
           : Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (m.content.isNotEmpty) Text(m.content),
+                if (m.content.isNotEmpty) _spaceBody(m),
                 AttachmentChips(m.attachments, client.api),
               ],
             ),

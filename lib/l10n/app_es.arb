@@ -712,5 +712,14 @@
     }
   },
   "deleteConversationBody": "Se eliminarán los mensajes de esta conversación. El bot o el grupo se conservará. Esta acción no se puede deshacer.",
-  "conversationBusy": "Espere a que termine el trabajo en esta conversación e inténtelo de nuevo."
+  "conversationBusy": "Espere a que termine el trabajo en esta conversación e inténtelo de nuevo.",
+  "noteFailed": "Algo salió mal antes de que la respuesta estuviera lista. Compruebe si el trabajo se realizó antes de enviarlo de nuevo.",
+  "noteSlow": "La respuesta tardó demasiado en llegar. Es posible que el trabajo siga en curso, así que compruébelo antes de enviarlo de nuevo.",
+  "noteNoReply": "El trabajo terminó, pero no hubo ninguna respuesta que mostrar.",
+  "noteHandoffs": "Los bots alcanzaron el límite para pasarse trabajo entre ellos.",
+  "noteOffline": "Los bots todavía no pueden responder. Blasto Core no está conectado.",
+  "noteAccess": "Blasto Core no aceptó este espacio de trabajo. Compruebe la conexión.",
+  "noteVibe": "Este mensaje no se añadió a la actividad de Blasto Vibe.",
+  "noteProviderSignedOut": "El proveedor de IA no ha iniciado sesión en el trabajador. Pida al propietario que vuelva a iniciar sesión.",
+  "noteWorkerFailed": "El trabajador no pudo terminar esta solicitud. Inténtelo de nuevo."
 }

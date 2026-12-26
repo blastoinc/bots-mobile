@@ -712,5 +712,14 @@
     }
   },
   "deleteConversationBody": "This deletes the messages in this conversation. The bot or group stays. This cannot be undone.",
-  "conversationBusy": "Wait for this conversation to finish working, then try again."
+  "conversationBusy": "Wait for this conversation to finish working, then try again.",
+  "noteFailed": "Something went wrong before the reply was ready. Check whether the work was done before sending it again.",
+  "noteSlow": "The reply took too long to arrive. The work may still be running, so check before sending it again.",
+  "noteNoReply": "The work finished, but there was no reply to show.",
+  "noteHandoffs": "The bots reached their limit for passing work to each other.",
+  "noteOffline": "Bots cannot reply yet. Blasto Core is not connected.",
+  "noteAccess": "Blasto Core did not accept this workspace. Check its connection.",
+  "noteVibe": "This message was not added to the Blasto Vibe activity.",
+  "noteProviderSignedOut": "The AI provider isn't signed in on the worker. Ask the owner to sign in again.",
+  "noteWorkerFailed": "The worker couldn't finish this request. Please try again."
 }

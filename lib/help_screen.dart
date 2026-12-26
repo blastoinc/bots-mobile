@@ -1,6 +1,7 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import 'chat_markdown.dart';
 import 'chat_status.dart';
 import 'domain.dart';
 import 'help_docs.dart';
@@ -219,7 +220,9 @@ class _HelpTabsState extends State<_HelpTabs> {
           children: [
             Text(byline, style: theme.textTheme.labelLarge),
             const SizedBox(height: 6),
-            Text(message.content),
+            message.user
+                ? Text(message.content)
+                : ChatMarkdown(message.content),
             if (message.citations.isNotEmpty) ...[
               const SizedBox(height: 10),
               Wrap(

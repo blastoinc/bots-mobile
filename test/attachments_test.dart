@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:bots_mobile/attachment_widgets.dart';
 import 'package:bots_mobile/attachments.dart';
+import 'package:bots_mobile/chat_markdown.dart';
 import 'package:bots_mobile/composer.dart';
 import 'package:bots_mobile/conversations.dart';
 import 'package:bots_mobile/domain.dart';
@@ -551,6 +552,50 @@ void main() {
       1,
     );
   });
+
+  for (final language in ['en', 'es']) {
+    testWidgets('Shared chats render bot Markdown in $language', (t) async {
+      final api = server((r) async {
+        switch ((r.method, r.url.path)) {
+          case (_, '/api/spaces/s/messages'):
+            return reply({
+              'messages': [
+                {
+                  'id': 'bot',
+                  'content':
+                      '# Space heading\n\n> Quoted note\n\n| Name | Status |\n| --- | --- |\n| Worker | Ready |',
+                  'author': {'kind': 'bot', 'display_name': 'Atlas'},
+                },
+                {
+                  'id': 'human',
+                  'content': '# Keep hashes',
+                  'author': {'kind': 'human', 'display_name': 'Alex'},
+                },
+              ],
+            });
+          default:
+            return reply({
+              'spaces': [
+                {'id': 's', 'name': 'Team'},
+              ],
+            });
+        }
+      });
+      await t.pumpWidget(app(SharedSpacesPage(SpacesClient(api)), language));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Team'));
+      await t.pumpAndSettle();
+      expect(find.text('# Keep hashes'), findsOneWidget);
+      expect(find.text('# Space heading'), findsNothing);
+      expect(find.text('Space heading'), findsOneWidget);
+      expect(find.text('> Quoted note'), findsNothing);
+      expect(find.text('Quoted note'), findsOneWidget);
+      expect(find.text('| Name | Status |'), findsNothing);
+      expect(find.text('Worker'), findsOneWidget);
+      expect(find.text('Ready'), findsOneWidget);
+      expect(find.byType(ChatMarkdown), findsOneWidget);
+    });
+  }
 
   testWidgets('Shared Spaces send and show files', (t) async {
     final messages = <Json>[];

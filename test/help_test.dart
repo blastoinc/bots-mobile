@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:bots_mobile/chat_markdown.dart';
 import 'package:bots_mobile/domain.dart';
 import 'package:bots_mobile/help_docs.dart';
 import 'package:bots_mobile/help_screen.dart';
@@ -121,6 +122,50 @@ void main() {
       expect(reply.aiConfigured, isFalse);
       expect(reply.citations.single.id, 'browser-control');
       expect(client.frozen[3].body, contains(reply.content));
+    });
+
+    testWidgets('Help chat renders assistant Markdown in $code', (t) async {
+      final strings = await load(code);
+      final mock = MockClient((r) async {
+        if (r.method == 'GET') return http.Response('', 404);
+        return http.Response.bytes(
+          utf8.encode(
+            jsonEncode({
+              'answer':
+                  '# Help heading\n\n> Quoted note\n\n| Name | Status |\n| --- | --- |\n| Worker | Ready |\n\nUse ~~old~~ and **bold**.',
+              'citations': [
+                {'id': 'core-ai', 'title': 'Core', 'category': 'IA'},
+              ],
+              'ai_configured': true,
+            }),
+          ),
+          200,
+        );
+      });
+      await t.pumpWidget(
+        MaterialApp(
+          locale: Locale(code),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: HelpScreen(Api('https://bots.example', 'Bearer test', mock)),
+        ),
+      );
+      await t.pumpAndSettle();
+      await t.tap(find.text(strings.helpAssistant));
+      await t.pumpAndSettle();
+      await t.enterText(find.byType(TextField).last, '# Keep hashes');
+      await t.tap(find.byTooltip(strings.send));
+      await t.pumpAndSettle();
+      expect(find.text('# Keep hashes'), findsOneWidget);
+      expect(find.text('# Help heading'), findsNothing);
+      expect(find.text('Help heading'), findsOneWidget);
+      expect(find.text('> Quoted note'), findsNothing);
+      expect(find.text('Quoted note'), findsOneWidget);
+      expect(find.text('| Name | Status |'), findsNothing);
+      expect(find.text('Worker'), findsOneWidget);
+      expect(find.text('Ready'), findsOneWidget);
+      expect(find.textContaining('~~old~~', findRichText: true), findsNothing);
+      expect(find.byType(ChatMarkdown), findsOneWidget);
     });
 
     testWidgets('search, filter and open an offline citation in $code', (t) async {
