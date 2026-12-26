@@ -18,9 +18,13 @@
     "android_workflow": "android-release",
     "app_store_connect": "blasto_asc",
     "android_keystore": "blasto_upload_keystore",
-    "testflight_beta_groups": ["Internal Testers"],
+    "submit_to_testflight": true,
+    "testflight_beta_groups": [],
+    "testflight_note": "Do not assign builds to Internal Testers. That group has hasAccessToAllBuilds true, and Apple rejects build-by-build assignment to internal groups.",
+    "google_play_publish": false,
     "google_play_track": "internal",
-    "google_play_credentials": "GCLOUD_SERVICE_ACCOUNT_CREDENTIALS"
+    "google_play_credentials": "GCLOUD_SERVICE_ACCOUNT_CREDENTIALS",
+    "google_play_note": "Skip publishing.google_play until Play account verification clears and GCLOUD_SERVICE_ACCOUNT_CREDENTIALS is set. android-release still builds signed AAB and APK artifacts. Re-enable the commented google_play block in codemagic.yaml after that."
   },
   "files": [
     "codemagic.yaml",

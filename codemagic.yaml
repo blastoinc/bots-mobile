@@ -24,8 +24,9 @@ workflows:
       app_store_connect:
         auth: integration
         submit_to_testflight: true
-        beta_groups:
-          - Internal Testers
+        # Do not set beta_groups. The Internal Testers group has
+        # hasAccessToAllBuilds: true, and Apple rejects assigning builds
+        # to that internal group.
 
   android-release:
     name: Android release
@@ -46,7 +47,11 @@ workflows:
     artifacts:
       - build/app/outputs/bundle/release/*.aab
       - build/app/outputs/flutter-apk/*.apk
-    publishing:
-      google_play:
-        credentials: $GCLOUD_SERVICE_ACCOUNT_CREDENTIALS
-        track: internal
+    # Google Play publish is skipped while Play account verification is pending
+    # and GCLOUD_SERVICE_ACCOUNT_CREDENTIALS is empty. Codemagic fails at
+    # Preparing build machine if publishing.google_play is enabled without
+    # valid credentials. Re-enable after verification:
+    # publishing:
+    #   google_play:
+    #     credentials: $GCLOUD_SERVICE_ACCOUNT_CREDENTIALS
+    #     track: internal
