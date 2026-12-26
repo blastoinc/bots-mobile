@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "name": "Blasto Bots mobile release",
+  "ios_bundle_identifier": "dev.blasto.botsApp",
+  "android_application_id": "dev.blasto.bots_app",
+  "carplay": {
+    "scene_declared": false,
+    "entitlement_claimed": false,
+    "rule": "Do not declare a CarPlay scene, CPTemplateApplicationScene, or com.apple.developer.carplay entitlement until Apple grants the CarPlay capability. Phone, Siri App Intents and Android Auto stay available."
+  },
+  "android_signing": {
+    "codemagic_env": ["CM_KEYSTORE_PATH", "CM_KEYSTORE_PASSWORD", "CM_KEY_ALIAS", "CM_KEY_PASSWORD"],
+    "local_file": "android/key.properties",
+    "fallback": "When neither Codemagic env vars nor key.properties are present, release builds use the debug signing config so local and CI unsigned tests still complete."
+  },
+  "codemagic": {
+    "ios_workflow": "ios-testflight",
+    "android_workflow": "android-release",
+    "app_store_connect": "blasto_asc",
+    "android_keystore": "blasto_upload_keystore",
+    "testflight_beta_groups": ["Internal Testers"],
+    "google_play_track": "internal",
+    "google_play_credentials": "GCLOUD_SERVICE_ACCOUNT_CREDENTIALS"
+  },
+  "files": [
+    "codemagic.yaml",
+    "ios/Runner/Info.plist",
+    "ios/Runner/Runner.entitlements",
+    "ios/Runner/AppDelegate.swift",
+    "ios/Runner/SceneDelegate.swift",
+    "ios/Runner.xcodeproj/project.pbxproj",
+    "android/app/build.gradle.kts",
+    "spec/service.json"
+  ]
+}
