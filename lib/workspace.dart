@@ -9,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'app_switcher.dart';
 import 'attachment_widgets.dart';
 import 'car_voice.dart';
+import 'chat_markdown.dart';
 import 'chat_status.dart';
 import 'composer.dart';
 import 'conversations.dart';
@@ -282,12 +283,8 @@ class _WorkspaceState extends State<Workspace> {
     scaffold.currentState?.closeDrawer();
     final result = await showDialog<Chat>(
       context: context,
-      builder: (_) => Editor(
-        group,
-        store.bots,
-        old,
-        preview: widget.api == null,
-      ),
+      builder: (_) =>
+          Editor(group, store.bots, old, preview: widget.api == null),
     );
     if (result == null || !mounted) return;
     try {
@@ -1031,7 +1028,15 @@ class _WorkspaceState extends State<Workspace> {
                 ],
               ),
             if (m.text.isNotEmpty && m.text != question?.question)
-              Text(context.messageText(m, widget.api == null), style: style),
+              mine
+                  ? Text(
+                      context.messageText(m, widget.api == null),
+                      style: style,
+                    )
+                  : ChatMarkdown(
+                      context.messageText(m, widget.api == null),
+                      style: style,
+                    ),
             if (m.attachments.isNotEmpty)
               AttachmentChips(m.attachments, widget.api),
             if (question != null && response != null) ...[

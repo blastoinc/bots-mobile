@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'attachments.dart';
 import 'domain.dart';
 import 'l10n/app_localizations.dart';
+import 'plain_error_note.dart';
 
 extension LocalizedContext on BuildContext {
   String messageText(Message message, bool preview) {
@@ -10,13 +11,16 @@ extension LocalizedContext on BuildContext {
     if (message.text.isEmpty) {
       return message.attachments.map((a) => a.name).join(', ');
     }
-    if (!preview || message.sender == 'You') return message.text;
-    if (message.id == 'hello') return l10n.welcome;
-    final match = RegExp(
-      r'^Preview · I received “(.*)”$',
-      dotAll: true,
-    ).firstMatch(message.text);
-    return match == null ? message.text : l10n.received(match[1]!);
+    if (message.sender == 'You') return message.text;
+    if (preview) {
+      if (message.id == 'hello') return l10n.welcome;
+      final match = RegExp(
+        r'^Preview · I received “(.*)”$',
+        dotAll: true,
+      ).firstMatch(message.text);
+      if (match != null) return l10n.received(match[1]!);
+    }
+    return plainErrorNote(message.text, l10n);
   }
 
   String attachmentError(AttachmentError e) {
