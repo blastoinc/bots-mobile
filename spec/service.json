@@ -131,7 +131,7 @@
     },
     {
       "id": "core-shared-sign-in",
-      "rule": "Follow spec/core-sso.blasto.json. Use the system browser, Authorization Code with PKCE S256 and a matching state and nonce. Signing out ends the Core session in every Blasto app. Password sign-in keeps working for every server.",
+      "rule": "Follow spec/core-sso.blasto.json. Ask for the customer's Blasto URL, resolve Bots and Core from that URL, and sign in with the system browser, Authorization Code with PKCE S256 and a matching state and nonce. Share blasto_accounts_v1 across Blasto apps, restore the active account on launch, and keep Add another account and Sign out in the account menu. Signing out ends the Core session in every Blasto app. Password sign-in keeps working for every server.",
       "severity": "must"
     },
     {
@@ -204,7 +204,7 @@
         {"method": "GET", "path": "/logout"},
         {"method": "POST", "path": "/logout"}
       ],
-      "fallback_behavior": "Used only when the Blasto Bots server reports sso_enabled. Otherwise hide Core sign-in and use password sign-in."
+      "fallback_behavior": "The login screen offers Sign in with Blasto Core for the resolved Bots server. If that server does not report sso_enabled, password sign-in stays available under More options."
     },
     {
       "service": "bots",

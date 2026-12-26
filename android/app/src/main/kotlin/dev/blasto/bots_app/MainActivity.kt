@@ -14,6 +14,19 @@ class MainActivity : FlutterActivity() {
                 if (call.method == "identifier") result.success(TimeZone.getDefault().id)
                 else result.notImplemented()
             }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "dev.blasto.shared.accounts")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "read" -> result.success(BlastoAccountsStore.read(this) ?: "")
+                    "write" -> {
+                        val json = call.arguments as? String ?: ""
+                        BlastoAccountsStore.write(this, json)
+                        result.success(null)
+                    }
+                    "sync" -> result.success(BlastoAccountsProvider.sync(this))
+                    else -> result.notImplemented()
+                }
+            }
         CarVoiceBridgeHelper.attach(this, flutterEngine)
     }
 

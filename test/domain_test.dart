@@ -8,7 +8,8 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   test('host normalization preserves deployment prefixes', () {
-    expect(normalize(' Bots.Blasto.dev/// '), 'https://bots.blasto.dev');
+    expect(normalize(' Bots.Example.com/// '), 'https://bots.example.com');
+    expect(normalize('blasto.yourdomain.com'), 'https://blasto.yourdomain.com');
     expect(
       normalize('https://bots.example.workers.dev:443/team/'),
       'https://bots.example.workers.dev/team',

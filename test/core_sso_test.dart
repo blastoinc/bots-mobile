@@ -34,10 +34,7 @@ String part(Object value) =>
 /// Blasto Bots and Blasto Core in one mock client.
 class Stack {
   final requests = <http.Request>[];
-  Object status = {
-    'sso_enabled': true,
-    'sso_login_url': '/api/auth/sso/login',
-  };
+  Object status = {'sso_enabled': true, 'sso_login_url': '/api/auth/sso/login'};
   Json config = {...configuration};
   Json claims = {};
   String? tokenError;
@@ -171,9 +168,10 @@ void main() {
 
   group('authorization', () {
     test('SHA-256 and the S256 challenge match published vectors', () {
-      String hex(String text) => sha256(
-        ascii.encode(text),
-      ).map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+      String hex(String text) =>
+          sha256(ascii.encode(text))
+              .map((b) => b.toRadixString(16).padLeft(2, '0'))
+              .join();
       expect(
         hex(''),
         'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
@@ -212,10 +210,12 @@ void main() {
       for (final value in [attempt.state, attempt.nonce, attempt.verifier]) {
         expect(value, matches(r'^[\w-]{43}$'));
       }
-      expect(
-        {attempt.state, attempt.nonce, attempt.verifier, other.state},
-        hasLength(4),
-      );
+      expect({
+        attempt.state,
+        attempt.nonce,
+        attempt.verifier,
+        other.state,
+      }, hasLength(4));
     });
   });
 
@@ -236,11 +236,7 @@ void main() {
       'blasto-vibe://auth/callback?code=one-time&state=$state',
       'https://auth/callback?code=one-time&state=$state',
     ]) {
-      expect(
-        () => attempt.codeFrom(Uri.parse(link)),
-        failed,
-        reason: link,
-      );
+      expect(() => attempt.codeFrom(Uri.parse(link)), failed, reason: link);
     }
     expect(
       () => attempt.codeFrom(
@@ -440,10 +436,11 @@ void main() {
         ),
       );
       await t.pumpAndSettle();
-      await tap(
-        t,
-        find.text(language == 'es' ? 'Probar conexión' : 'Test connection'),
-      );
+    }
+
+    Future<void> passwordPath(WidgetTester t) async {
+      await tap(t, find.text('More options'));
+      await tap(t, find.text('Sign in with a password'));
     }
 
     for (final (language, label) in [
@@ -486,6 +483,8 @@ void main() {
           'sso_login_url': enabled ? '/api/auth/sso/login' : null,
         };
         await connect(t);
+        expect(find.text('Sign in with Blasto Core'), findsOneWidget);
+        await passwordPath(t);
         expect(
           find.text('Sign in with Blasto Core'),
           enabled ? findsOneWidget : findsNothing,
@@ -539,7 +538,9 @@ void main() {
         ),
       );
       await t.pumpAndSettle();
-      await t.tap(find.text('Test connection'));
+      await t.tap(find.text('More options'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Sign in with a password'));
       await t.pumpAndSettle();
       await t.enterText(find.widgetWithText(TextField, 'Username'), 'alex');
       await t.enterText(find.widgetWithText(TextField, 'Password'), 'pass');

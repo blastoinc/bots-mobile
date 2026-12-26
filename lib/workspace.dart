@@ -24,6 +24,7 @@ import 'notifications.dart';
 import 'questions.dart';
 import 'schedules.dart';
 import 'schedules_page.dart';
+import 'shared_accounts.dart';
 import 'shared_panel.dart';
 import 'shared_spaces.dart';
 import 'switcher_bar.dart';
@@ -39,6 +40,8 @@ class Workspace extends StatefulWidget {
     this.serverSettings,
     this.themes,
     this.locales,
+    this.addAccount,
+    this.switchAccount,
   });
   final SharedPreferences prefs;
   final Api? api;
@@ -47,6 +50,8 @@ class Workspace extends StatefulWidget {
   final LocaleController? locales;
   final Widget? serverSettings;
   final PushDevice? device;
+  final Future<void> Function()? addAccount;
+  final Future<void> Function(String id)? switchAccount;
   @override
   State<Workspace> createState() => _WorkspaceState();
 }
@@ -75,6 +80,7 @@ class _WorkspaceState extends State<Workspace> {
   Timer? timer;
   Timer? revisionTimer;
   late final switcher = SwitcherController(widget.api);
+  BlastoAccounts accounts = const BlastoAccounts();
 
   void monitorSwitcher() {
     revisionTimer?.cancel();
@@ -99,12 +105,14 @@ class _WorkspaceState extends State<Workspace> {
     unread.addListener(update);
     switcher.addListener(update);
     unawaited(switcher.refresh());
+    unawaited(loadAccounts());
     monitorSwitcher();
     lifecycle = AppLifecycleListener(
       onInactive: () => revisionTimer?.cancel(),
       onResume: () async {
         monitorSwitcher();
         unawaited(switcher.refresh(resumed: true));
+        unawaited(loadAccounts());
         await widget.prefs.reload();
         if (!mounted) return;
         unread.restore();
@@ -345,6 +353,17 @@ class _WorkspaceState extends State<Workspace> {
       }
       if (!mounted) return;
       await platformBadge(0);
+      if (logout) {
+        final active = accounts.active;
+        if (active != null) {
+          final nextStore = await SharedAccounts.instance.remove(active.id);
+          final next = nextStore.active;
+          if (next != null && widget.switchAccount != null) {
+            await widget.switchAccount!(next.id);
+            return;
+          }
+        }
+      }
       if (mounted) widget.connect(null, false);
     } catch (e) {
       fail(e);
@@ -833,20 +852,55 @@ class _WorkspaceState extends State<Workspace> {
       ? context.l10n.signOut
       : context.l10n.coreSignOut;
 
+  Future<void> loadAccounts() async {
+    final next = await SharedAccounts.instance.load();
+    if (mounted) setState(() => accounts = next);
+  }
+
+  Future<void> onAccountAction(String value) async {
+    if (value == 'add') {
+      await widget.addAccount?.call();
+      return;
+    }
+    if (value == 'signout') {
+      await leave(true);
+      return;
+    }
+    if (value == 'switch') {
+      await leave(false);
+      return;
+    }
+    if (value.startsWith('account:')) {
+      await widget.switchAccount?.call(value.substring(8));
+    }
+  }
+
   Widget account() {
     final l10n = context.l10n;
     final palette = BlastoPalette.of(context);
     final url = widget.api?.url;
-    final name = url == null ? l10n.localPreview : Uri.parse(url).host;
-    return PopupMenuButton<bool>(
+    final active = accounts.active;
+    final name =
+        active?.label ??
+        (url == null ? l10n.localPreview : Uri.parse(url).host);
+    return PopupMenuButton<String>(
       tooltip: l10n.account,
       borderRadius: BorderRadius.circular(radiusInput),
       enabled: canLeave,
-      onSelected: leave,
+      onSelected: onAccountAction,
       itemBuilder: (_) => [
-        PopupMenuItem(value: false, child: Text(l10n.switchServer)),
+        PopupMenuItem(enabled: false, child: Text(name)),
+        for (final account in accounts.accounts)
+          if (account.id != active?.id)
+            PopupMenuItem(
+              value: 'account:${account.id}',
+              child: Text(account.label),
+            ),
+        if (widget.addAccount != null)
+          PopupMenuItem(value: 'add', child: Text(l10n.addAnotherAccount)),
+        PopupMenuItem(value: 'switch', child: Text(l10n.switchServer)),
         if (widget.api != null)
-          PopupMenuItem(value: true, child: Text(signOutLabel)),
+          PopupMenuItem(value: 'signout', child: Text(signOutLabel)),
       ],
       child: row(
         line(name),
@@ -950,6 +1004,11 @@ class _WorkspaceState extends State<Workspace> {
                       : null,
                 ),
             ],
+          ),
+        if (widget.addAccount != null)
+          ListTile(
+            title: Text(context.l10n.addAnotherAccount),
+            onTap: canLeave ? () => widget.addAccount!() : null,
           ),
         ListTile(
           title: Text(context.l10n.switchServer),

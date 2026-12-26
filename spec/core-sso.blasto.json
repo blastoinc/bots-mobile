@@ -7,7 +7,8 @@
     "enabledField": "sso_enabled",
     "loginUrl": "/api/auth/sso/login",
     "openid": "/.well-known/openid-configuration",
-    "issuer": "The HTTPS origin that the login URL redirects to. It must match the issuer in the OpenID configuration and hold every endpoint."
+    "issuer": "The HTTPS origin that the login URL redirects to. It must match the issuer in the OpenID configuration and hold every endpoint.",
+    "blastoUrl": "The login screen asks for the customer's Blasto URL. The app adds https when omitted, strips trailing slashes, and remembers the saved URL. It probes that origin as Core, then as Bots, and tries sibling bots. and core. hosts when needed. It never assumes a Blasto Inc host."
   },
   "client": {
     "id": "bots-mobile",
@@ -24,5 +25,14 @@
     "refresh": "Single use, shared by concurrent requests"
   },
   "signOut": {"endpoint": "end_session_endpoint", "idTokenHint": true, "scope": "all Blasto apps", "fallback": "Open the sign-out page in the browser when Core does not confirm"},
-  "withoutCore": "Password sign-in is unchanged and stays available with Core"
+  "withoutCore": "Password sign-in is unchanged and stays available with Core",
+  "login": "The signed-out screen shows the Blasto Bots icon, one Blasto URL field, Sign in with Blasto Core, and the shared sign-in subtitle. Password, preview and guided setup stay under More options.",
+  "sharedAccounts": {
+    "key": "blasto_accounts_v1",
+    "schema": {"activeAccountId": "<id>", "accounts": [{"id": "<id>", "blastoUrl": "https://...", "email": "...", "displayName": "...", "accessToken": "...", "refreshToken": "...", "idToken": "...", "expiresAt": "...", "addedAt": "..."}]},
+    "ios": {"accessGroup": "$(AppIdentifierPrefix)dev.blasto.shared", "group": "4A65AJT797.dev.blasto.shared", "service": "dev.blasto.shared.accounts"},
+    "android": {"permission": "dev.blasto.permission.SHARED_ACCOUNTS", "protectionLevel": "signature", "authority": "<applicationId>.blasto_accounts"},
+    "launch": "If a shared account is present, restore activeAccountId without asking for the Blasto URL again.",
+    "switcher": "The account menu lists saved accounts, Add another account, and Sign out."
+  }
 }

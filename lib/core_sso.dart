@@ -366,6 +366,24 @@ class CoreSignIn {
 /// A signed-in Core session. It renews its own access token.
 class CoreSession {
   CoreSession._(this.server, this.provider, this.client);
+
+  /// Restores a shared account session discovered from another Blasto app.
+  factory CoreSession.shared(
+    String server,
+    CoreProvider provider, {
+    required String accessToken,
+    required String idToken,
+    String? refreshToken,
+    required DateTime expires,
+    String subject = '',
+    http.Client? client,
+  }) => CoreSession._(server, provider, client)
+    ..accessToken = accessToken
+    ..idToken = idToken
+    ..refreshToken = refreshToken
+    ..expires = expires
+    ..subject = subject;
+
   final String server;
   final CoreProvider provider;
   final http.Client? client;
