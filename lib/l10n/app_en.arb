@@ -21,16 +21,9 @@
   "reachable": "Server reachable · Sign in required",
   "signInIncomplete": "Sign-in did not finish. Try again.",
   "browserFailed": "Could not open browser",
-  "recoveryRequested": "Recovery check requested",
-  "storageSaved": "Storage configuration saved",
   "requestFailed": "Something went wrong. Try again.",
-  "previewServer": "Local preview · No server changes",
-  "storageNotice": "These settings affect the server. Enter labels only. Keep credentials on the server.",
   "requiredField": "Required",
   "close": "Close",
-  "retry": "Retry",
-  "recover": "Run recovery check",
-  "saveConfig": "Save configuration",
   "unreachable": "Could not reach server. Try again.",
   "conversationUnavailable": "Conversation unavailable",
   "unregisterFailed": "Server could not unregister this device. Remote alerts may continue.",
@@ -40,10 +33,8 @@
   "localPreview": "Local preview",
   "pinned": "Pinned",
   "bots": "Bots",
-  "groups": "Groups",
   "markRead": "Mark all read",
   "settings": "Settings",
-  "server": "Server",
   "switchServer": "Switch server",
   "theme": "Theme",
   "themeSystem": "System",
@@ -59,23 +50,11 @@
   "closeThread": "Close thread",
   "originalUnavailable": "Original message unavailable",
   "menu": "Menu",
-  "liveBrowser": "Live Browser",
-  "workerInfo": "Worker System Info",
-  "vcs": "Source Control (VCS)",
   "refresh": "Refresh",
   "edit": "Edit",
   "micPermission": "Microphone permission required",
   "voiceUnavailable": "Voice input unavailable",
-  "voiceModel": "Voice model",
-  "model": "Model",
-  "coreChoice": "Chosen by Blasto Core",
-  "difficulty": "Difficulty",
-  "low": "Low",
-  "medium": "Medium",
-  "high": "High",
   "provider": "Provider",
-  "smartRouting": "Smart routing",
-  "smartRoutingHint": "Blasto Core chooses the model unless you pin one.",
   "messageMention": "Message or @mention",
   "conversationMode": "Conversation mode",
   "send": "Send",
@@ -92,126 +71,18 @@
   "chooseImage": "Choose image",
   "cancel": "Cancel",
   "save": "Save",
-  "browserError": "Could not verify browser state. Refresh to retry.",
-  "previewActions": "Preview · Actions stay on this device",
-  "noSession": "No active browser session",
-  "userControl": "You have control",
-  "aiControl": "AI controlling",
-  "returnControl": "Hand back to AI",
-  "takeControl": "Take control",
-  "tapFrame": "Tap the frame to interact",
-  "controlHint": "Take control to navigate, tap or type.",
-  "go": "Go",
-  "textLabel": "Text",
-  "disk": "Disk",
-  "workersError": "Could not load workers. Refresh to retry.",
-  "previewWorkers": "Preview · Sample worker data",
-  "noWorkers": "No workers found",
-  "vcsError": "Could not load source control. Check the repository and connection.",
   "resultError": "Could not verify the result. Refresh before trying again.",
-  "strategy": "Merge strategy",
-  "confirmMerge": "Confirm Merge",
-  "reviewComments": "Review comments",
-  "resolved": "Resolved",
-  "unresolved": "Unresolved",
-  "merge": "Merge...",
-  "sourceControl": "Source Control",
-  "previewChanges": "Preview · Changes stay on this device",
-  "repository": "Repository",
-  "pipelines": "Actions / Pipelines",
   "noRuns": "No recent runs",
-  "rerun": "Re-run",
-  "pullRequests": "Pull Requests",
-  "noPulls": "No pull requests",
-  "vibeError": "Vibe request failed. Try again.",
-  "titleLabel": "Title",
-  "enterTitle": "Enter a title",
   "create": "Create",
-  "created": "Created in Vibe",
-  "retryProjects": "Retry loading Vibe projects",
-  "noProjects": "No Vibe projects available",
-  "linkProject": "Link Vibe project",
-  "unlinkProject": "Unlink Vibe project",
-  "unlinked": "Unlinked",
-  "synced": "Synced",
-  "linked": "Linked",
-  "createVibe": "Create in Vibe",
-  "contextSynced": "Context synced",
-  "syncContext": "Sync context",
   "language": "Language",
   "systemDefault": "System Default",
   "english": "English",
   "spanish": "Español",
   "invalidUrl": "Enter a valid HTTPS server URL",
-  "httpError": "Server returned HTTP {code}",
-  "@httpError": {
-    "placeholders": {
-      "code": {
-        "type": "Object"
-      }
-    }
-  },
-  "securityKey": "Security key / Passkey ({method})",
-  "@securityKey": {
-    "placeholders": {
-      "method": {
-        "type": "Object"
-      }
-    }
-  },
   "mode": "Mode",
-  "backend": "Backend",
-  "isolation": "Isolation",
-  "retentionLabel": "Retention label",
-  "fleet": "Fleet Health & Recovery",
-  "storageConfig": "Remote Server Storage Config",
-  "statusLabel": "Status · {status}",
-  "@statusLabel": {
-    "placeholders": {
-      "status": {
-        "type": "Object"
-      }
-    }
-  },
-  "healthyNodes": "Healthy nodes · {healthy}/{total}",
-  "@healthyNodes": {
-    "placeholders": {
-      "healthy": {
-        "type": "Object"
-      },
-      "total": {
-        "type": "Object"
-      }
-    }
-  },
-  "autoRecovery": "Auto-recovery · {status}",
-  "@autoRecovery": {
-    "placeholders": {
-      "status": {
-        "type": "Object"
-      }
-    }
-  },
-  "heartbeat": "Last heartbeat · {time}",
-  "@heartbeat": {
-    "placeholders": {
-      "time": {
-        "type": "Object"
-      }
-    }
-  },
-  "onLabel": "On",
   "unknown": "Unknown",
   "pin": "Pin {name}",
   "@pin": {
-    "placeholders": {
-      "name": {
-        "type": "Object"
-      }
-    }
-  },
-  "unpin": "Unpin {name}",
-  "@unpin": {
     "placeholders": {
       "name": {
         "type": "Object"
@@ -233,111 +104,6 @@
   "editBot": "Edit Bot",
   "groupTitle": "New Group",
   "botTitle": "New Bot",
-  "lastTap": "Last tap · {x}, {y}",
-  "@lastTap": {
-    "placeholders": {
-      "x": {
-        "type": "Object"
-      },
-      "y": {
-        "type": "Object"
-      }
-    }
-  },
-  "capacity": "{label} · {free} / {total} available",
-  "@capacity": {
-    "placeholders": {
-      "label": {
-        "type": "Object"
-      },
-      "free": {
-        "type": "Object"
-      },
-      "total": {
-        "type": "Object"
-      }
-    }
-  },
-  "uptime": "{os} / {arch} · Uptime {duration}",
-  "@uptime": {
-    "placeholders": {
-      "os": {
-        "type": "Object"
-      },
-      "arch": {
-        "type": "Object"
-      },
-      "duration": {
-        "type": "Object"
-      }
-    }
-  },
-  "cpu": "CPU {usage}% · {cores} cores · Load (1m) {load}",
-  "@cpu": {
-    "placeholders": {
-      "usage": {
-        "type": "Object"
-      },
-      "cores": {
-        "type": "Object"
-      },
-      "load": {
-        "type": "Object"
-      }
-    }
-  },
-  "mergeTitle": "Merge #{number}?",
-  "@mergeTitle": {
-    "placeholders": {
-      "number": {
-        "type": "Object"
-      }
-    }
-  },
-  "checks": "Checks: {status}",
-  "@checks": {
-    "placeholders": {
-      "status": {
-        "type": "Object"
-      }
-    }
-  },
-  "warning": "Warning: {count} unresolved review comments",
-  "@warning": {
-    "placeholders": {
-      "count": {
-        "type": "Object"
-      }
-    }
-  },
-  "oneWarning": "Warning: 1 unresolved review comment",
-  "reviewSummary": "{done} resolved · {pending} unresolved",
-  "@reviewSummary": {
-    "placeholders": {
-      "done": {
-        "type": "Object"
-      },
-      "pending": {
-        "type": "Object"
-      }
-    }
-  },
-  "previewResult": "Preview · {result}",
-  "@previewResult": {
-    "placeholders": {
-      "result": {
-        "type": "Object"
-      }
-    }
-  },
-  "createIn": "Create in {project}",
-  "@createIn": {
-    "placeholders": {
-      "project": {
-        "type": "Object"
-      }
-    }
-  },
   "received": "Preview · I received “{text}”",
   "@received": {
     "placeholders": {
@@ -349,11 +115,6 @@
   "auto": "Auto",
   "upload": "Upload",
   "prompt": "Prompt",
-  "balanced": "Balanced",
-  "deep": "Deep",
-  "fast": "Fast",
-  "realtime": "Realtime",
-  "healthy": "Healthy",
   "offLabel": "Off",
   "registered": "Registered",
   "notificationsUnavailable": "Notifications unavailable",
@@ -361,22 +122,13 @@
   "permissionDenied": "Permission denied",
   "tokenUnavailable": "Device token unavailable",
   "registrationFailed": "Could not update registration. Try again.",
-  "online": "online",
   "busy": "busy",
-  "offline": "offline",
   "unknownStatus": "unknown",
-  "active": "active",
   "queued": "queued",
-  "passed": "passed",
   "failed": "failed",
   "running": "running",
   "open": "open",
   "draft": "draft",
-  "merged": "merged",
-  "closed": "closed",
-  "squash": "Squash",
-  "mergeCommit": "Merge commit",
-  "rebase": "Rebase",
   "worker": "Worker",
   "previewWorker": "Preview worker",
   "example": "Example page",
@@ -395,54 +147,9 @@
   "managed": "managed",
   "workspaceLabel": "workspace",
   "retentionExample": "30 days",
-  "remoteChanged": "The remote view changed. Reopen Passwords & Secrets.",
-  "fillError": "Could not fill. Check control and try again.",
-  "passwordsSecrets": "Passwords & Secrets",
-  "searchLogins": "Search logins",
-  "coreSecrets": "Core Secrets",
-  "onePassword": "1Password",
-  "fillUser": "Fill User",
-  "fillPassword": "Fill Password",
-  "fillBoth": "Fill Both",
-  "fillTotp": "Fill TOTP",
-  "metadataError": "Unable to update metadata.",
-  "secretsSettings": "1Password & Core Secrets",
-  "onePasswordError": "1Password status unavailable",
-  "metadataNotice": "Enter metadata only. Keep passwords and codes on the server.",
-  "loginLabel": "Login label",
-  "addMetadata": "Add metadata",
-  "coreSecretsError": "Core Secrets unavailable",
-  "noLogins": "No saved logins",
-  "deleteMetadata": "Delete metadata",
   "deleteLabel": "Delete",
-  "approve": "Approve",
-  "takeOver": "Take Over",
-  "noWindows": "No open windows",
-  "pointerError": "Pointer unavailable. Refresh to retry.",
-  "remoteComputer": "Remote Computer & Browser",
   "paused": "Paused",
-  "remoteUserControl": "You Have Control",
-  "remoteAiControl": "AI Controlling",
-  "handBack": "Hand Back to AI",
-  "pauseAi": "Pause AI",
-  "fullDesktop": "Full Desktop",
   "browser": "Browser",
-  "windowPicker": "Window Picker",
-  "securityKeyError": "Security key prompts unavailable",
-  "fit": "Fit",
-  "actualSize": "100%",
-  "zoomOut": "Zoom out",
-  "zoomIn": "Zoom in",
-  "virtualKeyboard": "Virtual Keyboard",
-  "trackpadMode": "Trackpad Mouse Mode",
-  "directTap": "Direct Tap",
-  "leftClick": "Left Click",
-  "rightClick": "Right Click",
-  "doubleClick": "Double Click",
-  "scrollUp": "Scroll Up",
-  "scrollDown": "Scroll Down",
-  "drag": "Drag",
-  "urlLabel": "URL",
   "chooseOption": "Choose an option",
   "customAnswer": "Custom answer",
   "answer": "Answer",
@@ -518,32 +225,9 @@
   "addBot": "Add bot",
   "addHuman": "Add human",
   "messageSpace": "Message this space",
-  "contextError": "Could not update context. Try again.",
-  "addContext": "Add context",
-  "editContext": "Edit context",
-  "content": "Content",
-  "peerUrls": "Peer URLs",
-  "learnedContext": "System-Wide Learned Context",
-  "sessionPreview": "Local preview · Changes last for this session.",
-  "autoLearn": "Auto-learn",
-  "previewNoData": "Preview only · No data sent",
-  "syncRequested": "Sync requested",
-  "syncNow": "Sync now",
-  "searchContext": "Search context",
-  "includeForgotten": "Include forgotten",
-  "noEntries": "No matching entries",
-  "forgotten": "Forgotten",
   "unpinLabel": "Unpin",
   "pinLabel": "Pin",
-  "forget": "Forget",
   "restore": "Restore",
-  "vibeActivity": "Blasto Vibe bot activity",
-  "activity": "Activity",
-  "markItem": "Mark item",
-  "itemReference": "Item reference",
-  "markLabel": "Mark label",
-  "post": "Post",
-  "marked": "Marked",
   "newReleasePlan": "New release plan",
   "worksheetTitle": "Worksheet title",
   "planningWorksheets": "Planning worksheets",
@@ -558,39 +242,6 @@
   "optionalNotes": "Optional notes",
   "systemVisibility": "System-Wide visibility",
   "openWorksheet": "Open worksheet",
-  "allCategories": "All categories",
-  "sourceUnavailable": "{name} unavailable",
-  "@sourceUnavailable": {
-    "placeholders": {
-      "name": {
-        "type": "Object"
-      }
-    }
-  },
-  "noMatches": "No matches in {name}",
-  "@noMatches": {
-    "placeholders": {
-      "name": {
-        "type": "Object"
-      }
-    }
-  },
-  "confirmDelete": "Delete {title}?",
-  "@confirmDelete": {
-    "placeholders": {
-      "title": {
-        "type": "Object"
-      }
-    }
-  },
-  "securityKeyPrompt": "Security Key · {operation}",
-  "@securityKeyPrompt": {
-    "placeholders": {
-      "operation": {
-        "type": "Object"
-      }
-    }
-  },
   "recommendedOption": "{option} · Recommended",
   "@recommendedOption": {
     "placeholders": {
@@ -631,22 +282,6 @@
       }
     }
   },
-  "postAs": "Post as {name}",
-  "@postAs": {
-    "placeholders": {
-      "name": {
-        "type": "Object"
-      }
-    }
-  },
-  "postActivity": "Post activity as {name}",
-  "@postActivity": {
-    "placeholders": {
-      "name": {
-        "type": "Object"
-      }
-    }
-  },
   "answeredCount": "{count} of {total} answered",
   "@answeredCount": {
     "placeholders": {
@@ -666,19 +301,7 @@
       }
     }
   },
-  "vibeProject": "Blasto Vibe · {name}",
-  "@vibeProject": {
-    "placeholders": {
-      "name": {
-        "type": "Object"
-      }
-    }
-  },
   "appTitle": "Blasto Bots",
-  "keyRegister": "Register",
-  "keySignIn": "Sign In",
-  "connectedStatus": "Connected",
-  "disconnectedStatus": "Disconnected",
   "completeStatus": "complete",
   "pendingStatus": "pending",
   "optionalStatus": "optional",
@@ -689,19 +312,8 @@
   "viewerRole": "viewer",
   "editorRole": "editor",
   "memberRole": "member",
-  "backgroundCategory": "background",
-  "interestCategory": "interest",
-  "preferenceCategory": "preference",
-  "conventionCategory": "convention",
-  "learningCategory": "project learning",
-  "goalCategory": "goal",
   "submittedStatus": "submitted",
   "appliedStatus": "applied",
-  "arrowLeft": "ArrowLeft",
-  "arrowRight": "ArrowRight",
-  "arrowDown": "ArrowDown",
-  "arrowUp": "ArrowUp",
-  "enterKey": "Enter",
   "connectBots": "Connect Blasto Bots",
   "testBots": "Test your Blasto Bots HTTPS address.",
   "pairCore": "Pair Blasto Core",
@@ -734,58 +346,6 @@
         "type": "Object"
       },
       "second": {
-        "type": "Object"
-      }
-    }
-  },
-  "twoLines": "{first}\n{second}",
-  "@twoLines": {
-    "placeholders": {
-      "first": {
-        "type": "Object"
-      },
-      "second": {
-        "type": "Object"
-      }
-    }
-  },
-  "spaceSeparated": "{first} {second}",
-  "@spaceSeparated": {
-    "placeholders": {
-      "first": {
-        "type": "Object"
-      },
-      "second": {
-        "type": "Object"
-      }
-    }
-  },
-  "branches": "{source} → {target}",
-  "@branches": {
-    "placeholders": {
-      "source": {
-        "type": "Object"
-      },
-      "target": {
-        "type": "Object"
-      }
-    }
-  },
-  "pullHeading": "#{number} · {title}",
-  "@pullHeading": {
-    "placeholders": {
-      "number": {
-        "type": "Object"
-      },
-      "title": {
-        "type": "Object"
-      }
-    }
-  },
-  "missingValue": "{label} · -",
-  "@missingValue": {
-    "placeholders": {
-      "label": {
         "type": "Object"
       }
     }
@@ -831,14 +391,10 @@
   "originalThread": "Original thread",
   "noDelivery": "Do not send to chat",
   "scheduleTrigger": "Trigger",
-  "scheduleInterval": "Interval",
   "scheduleDaily": "Daily",
   "scheduleWeekly": "Weekly",
   "scheduleDay": "Day",
   "scheduleEvent": "Event",
-  "intervalMinutes": "Interval in minutes",
-  "intervalSeconds": "Interval in seconds",
-  "minimumInterval": "Enter an interval of at least one minute.",
   "everyMinute": "Every minute",
   "everyMinutes": "Every {count} minutes",
   "@everyMinutes": {
@@ -876,11 +432,6 @@
     }
   },
   "scheduleTime": "Time",
-  "scheduleZone": "Time zone (IANA)",
-  "eventType": "Event type",
-  "eventFilter": "Event filter (optional JSON object)",
-  "invalidFilter": "Enter a valid JSON object.",
-  "eventNotice": "Blasto Core saves event triggers for future use. They do not run automatically yet.",
   "carTitle": "Voice & Car Mode",
   "carAsk": "Ask my bot",
   "carStatus": "Read active bot status",
@@ -1151,18 +702,5 @@
     }
   },
   "deleteConversationBody": "This deletes the messages in this conversation. The bot or group stays. This cannot be undone.",
-  "conversationBusy": "Wait for this conversation to finish working, then try again.",
-  "searchRepositories": "Search repositories",
-  "createNewRepository": "Create new repository",
-  "repositoryName": "Repository name",
-  "organizationOptional": "Organization (optional)",
-  "privateRepository": "Private repository",
-  "repoPrivate": "Private",
-  "repoPublic": "Public",
-  "noMatchingRepositories": "No matching repositories",
-  "githubDisconnected": "GitHub is not connected. Enter a repository.",
-  "reposLoadError": "Could not load repositories.",
-  "repoCreateError": "Could not create the repository. Try again.",
-  "enterRepository": "Enter owner/repo",
-  "useRepository": "Use this repository"
+  "conversationBusy": "Wait for this conversation to finish working, then try again."
 }

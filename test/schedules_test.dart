@@ -310,7 +310,6 @@ void main() {
     expect(find.text('Atlas · Event · push'), findsOneWidget);
     await tap(t, 'Edit');
     expect(find.text('Daily'), findsWidgets);
-    expect(find.text('Weekly'), findsOneWidget);
     expect(find.text('Time zone (IANA)'), findsNothing);
     await tap(t, 'Save');
     expect(jsonDecode(writes.single.body), {

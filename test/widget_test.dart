@@ -26,7 +26,7 @@ void main() {
     expect(find.byTooltip('Voice model'), findsNothing);
     await tap(t, find.byTooltip('Conversation mode'));
     expect(find.byTooltip('Voice model'), findsNothing);
-    expect(find.text('Speak'), findsOneWidget);
+    expect(find.text('Voice preview'), findsOneWidget);
   });
   testWidgets('pinned groups and bots can be unpinned and pinned', (t) async {
     await preview(t);

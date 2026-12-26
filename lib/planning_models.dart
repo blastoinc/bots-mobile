@@ -1,36 +1,5 @@
 part of 'domain.dart';
 
-class SystemContextEntry {
-  SystemContextEntry.read(Json j)
-    : id = j['id'],
-      category = j['category'],
-      content = j['content'],
-      sourceService = j['source_service'],
-      sourceRef = j['source_ref'],
-      confidence = j['confidence'],
-      pinned = j['pinned'] ?? false,
-      active = j['active'] ?? true,
-      updatedAt = j['updated_at'],
-      version = j['version'];
-  final String id, category, content;
-  final String? sourceService, sourceRef, updatedAt;
-  final num? confidence;
-  final int? version;
-  final bool pinned, active;
-  Json get json => {
-    'id': id,
-    'category': category,
-    'content': content,
-    'source_service': ?sourceService,
-    'source_ref': ?sourceRef,
-    'confidence': ?confidence,
-    'pinned': pinned,
-    'active': active,
-    'updated_at': ?updatedAt,
-    'version': ?version,
-  };
-}
-
 class QuestionOption {
   QuestionOption.read(Json j)
     : value = j['value'],
