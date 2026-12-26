@@ -1,7 +1,13 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <permission
+        android:name="dev.blasto.permission.SHARED_ACCOUNTS"
+        android:protectionLevel="signature" />
+    <uses-permission android:name="dev.blasto.permission.SHARED_ACCOUNTS" />
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <uses-permission android:name="android.permission.CAMERA"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
     <application
         android:label="Blasto Bots"
         android:name="${applicationName}"
@@ -47,6 +53,16 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <activity
+            android:name=".BlastoQrActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen" />
+        <provider
+            android:name=".BlastoAccountsProvider"
+            android:authorities="${applicationId}.blasto_accounts"
+            android:exported="true"
+            android:readPermission="dev.blasto.permission.SHARED_ACCOUNTS"
+            android:writePermission="dev.blasto.permission.SHARED_ACCOUNTS" />
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and
@@ -76,5 +92,19 @@
             <action android:name="android.intent.action.VIEW"/>
             <data android:scheme="blasto-bots"/>
         </intent>
+        <package android:name="dev.blasto.bots_app"/>
+        <package android:name="dev.blasto.vibe_app"/>
+        <package android:name="dev.blasto.pulse_mobile"/>
+        <package android:name="dev.blasto.command.center"/>
+        <package android:name="dev.blasto.bots_mobile"/>
+        <package android:name="dev.blasto.vibe_mobile"/>
+        <package android:name="dev.blasto.command_center_mobile"/>
+        <provider android:authorities="dev.blasto.bots_app.blasto_accounts"/>
+        <provider android:authorities="dev.blasto.vibe_app.blasto_accounts"/>
+        <provider android:authorities="dev.blasto.pulse_mobile.blasto_accounts"/>
+        <provider android:authorities="dev.blasto.command.center.blasto_accounts"/>
+        <provider android:authorities="dev.blasto.bots_mobile.blasto_accounts"/>
+        <provider android:authorities="dev.blasto.vibe_mobile.blasto_accounts"/>
+        <provider android:authorities="dev.blasto.command_center_mobile.blasto_accounts"/>
     </queries>
 </manifest>

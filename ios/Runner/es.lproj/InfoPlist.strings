@@ -1,3 +1,4 @@
 "NSMicrophoneUsageDescription" = "Hable con sus bots por el micrófono.";
 "NSSiriUsageDescription" = "Consulte el estado y las aprobaciones con Siri.";
 "NSSpeechRecognitionUsageDescription" = "Permita que Blasto Bots reconozca comandos y confirmaciones de voz.";
+"NSCameraUsageDescription" = "Escanee un código QR de inicio de sesión de Blasto.";

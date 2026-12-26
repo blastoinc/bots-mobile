@@ -6,6 +6,7 @@
     <key>NSSiriUsageDescription</key><string>Ask Siri to check bot status and approvals.</string>
     <key>NSMicrophoneUsageDescription</key><string>Use the microphone for voice conversations with bots.</string>
     <key>NSPhotoLibraryUsageDescription</key><string>Choose a photo for a bot icon.</string>
+    <key>NSCameraUsageDescription</key><string>Scan a Blasto sign-in QR code.</string>
     <key>UIBackgroundModes</key><array><string>remote-notification</string></array>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>

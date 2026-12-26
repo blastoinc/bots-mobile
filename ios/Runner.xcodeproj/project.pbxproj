@@ -11,6 +11,7 @@
         BD0000000000000000000003 = {isa = PBXBuildFile; fileRef = BE0000000000000000000003; };
         BD0000000000000000000002 = {isa = PBXBuildFile; fileRef = BE0000000000000000000002; };
         BD0000000000000000000001 = {isa = PBXBuildFile; fileRef = BC0000000000000000000001; };
+        BD0000000000000000000005 = {isa = PBXBuildFile; fileRef = BC0000000000000000000005; };
 		1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */ = {isa = PBXBuildFile; fileRef = 1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */; };
 		331C808B294A63AB00263BE5 /* RunnerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 331C807B294A618700263BE5 /* RunnerTests.swift */; };
 		3B3967161E833CAA004F5970 /* AppFrameworkInfo.plist in Resources */ = {isa = PBXBuildFile; fileRef = 3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */; };
@@ -50,6 +51,7 @@
         BC0000000000000000000003 = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = "es.lproj/Localizable.strings"; sourceTree = "<group>"; };
         BC0000000000000000000002 = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = "es.lproj/AppShortcuts.strings"; sourceTree = "<group>"; };
         BC0000000000000000000001 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BlastoAppIntents.swift"; sourceTree = "<group>"; };
+        BC0000000000000000000005 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BlastoQr.swift"; sourceTree = "<group>"; };
 		1498D2321E8E86230040F4C2 /* GeneratedPluginRegistrant.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = GeneratedPluginRegistrant.h; sourceTree = "<group>"; };
 		1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = GeneratedPluginRegistrant.m; sourceTree = "<group>"; };
 		331C807B294A618700263BE5 /* RunnerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunnerTests.swift; sourceTree = "<group>"; };
@@ -131,6 +133,7 @@
 				1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */,
 				74858FAE1ED2DC5600515810 /* AppDelegate.swift */,
                 BC0000000000000000000001,
+                BC0000000000000000000005,
                 BE0000000000000000000002,
                 BE0000000000000000000003,
                 BE0000000000000000000004,
@@ -300,6 +303,7 @@
 				74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */,
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
                 BD0000000000000000000001,
+                BD0000000000000000000005,
                 7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

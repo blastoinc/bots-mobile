@@ -138,11 +138,15 @@ void main() {
 
         testWidgets('sign-in fits a $name in $language $mode', (t) async {
           await start(t, preview: false);
-          expect(find.text(text('connectWorkspace')), findsOneWidget);
+          expect(find.text(text('appTitle')), findsOneWidget);
+          expect(find.text(text('blastoUrl')), findsOneWidget);
+          expect(find.text(text('coreSignIn')), findsOneWidget);
+          expect(find.text(text('scanQrCode')), findsOneWidget);
+          expect(find.text(text('oneSignIn')), findsOneWidget);
+          await tap(t, find.text(text('moreOptions')));
           await t.ensureVisible(find.text(text('guidedSetup')));
           await t.pumpAndSettle();
         });
-
       }
     }
   }

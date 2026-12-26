@@ -28,17 +28,17 @@ For administrators using the Blasto Inc services, confirm which hosts your organ
 
 ## Connect the app
 
-1. Open **Guided setup** for a six-step checklist. Close it, enter `https://bots.blasto.dev` as **Server URL** and choose **Test connection**. The app adds `/api` itself.
-2. Sign in with your username and password. Complete any authenticator challenge. If the server uses Blasto Core, you can choose **Sign in with Blasto Core** instead and finish in the browser. Confirm that the workspace shows the expected conversations. After a successful sign-in the app posts `{"client":"bots-mobile"}` once to `/api/setup/walkthrough/progress`. That acknowledgment lets Core mark **Mobile app pairing** complete. A missing route or network error does not block sign-in.
+1. Enter your **Blasto URL**, such as `blasto.yourdomain.com`, and choose **Sign in with Blasto Core**. The app adds `https://` when you omit it, strips trailing slashes, and remembers the saved URL. It finds Blasto Bots and Blasto Core from that address. You can also choose **Scan QR code** and scan or paste a `blasto://qr-login?v=1` link from your self-hosted Blasto. Guided setup and preview stay under **More options**.
+2. Finish sign-in in the browser. If this Blasto uses a password, open **More options**, choose **Sign in with a password**, and complete any authenticator challenge. Password managers can fill and save those fields for the entered URL. Confirm that the workspace shows the expected conversations. After a successful sign-in the app posts `{"client":"bots-mobile"}` once to `/api/setup/walkthrough/progress`. That acknowledgment lets Core mark **Mobile app pairing** complete. A missing route or network error does not block sign-in. After you are signed in, open the account menu and choose **Scan QR to sign in another device** to approve a second phone or computer.
 3. Open **Settings → Guided setup** and choose **Refresh** after changes. Complete steps are ready, pending steps need attention, and optional steps can be skipped. **Dismiss walkthrough** saves the collapsed state. Return here and choose **Reopen walkthrough** to restore it.
-4. Choose **Verify email**, request a message for your account address, then enter the verification token and select **Confirm email**. Before sign-in, find it under **More options** after testing the server.
+4. Choose **Verify email**, request a message for your account address, then enter the verification token and select **Confirm email**. Before sign-in, find it under **More options** after you open password sign-in.
 5. Open **Email notification preferences**, change the categories offered by the server and select **Save preferences**. Security alerts and password resets stay enabled. Refresh to check the saved values.
 6. Optionally link a Blasto Vibe project to a conversation in Blasto Bots on the web.
 7. Open **Settings** and choose **System**, **Light** or **Dark**. System follows the device. The app stores `theme_preference` locally and syncs it through `GET` and `PUT /api/profile/theme` when that route is available.
 
 ## Shared Blasto Core sign-in
 
-One Blasto Core sign-in works across the Blasto apps. The app offers it when the Bots server reports `sso_enabled: true` with `sso_login_url: "/api/auth/sso/login"` at `/api/auth/status` or `/api/auth/session`. Other servers keep password sign-in.
+One Blasto Core sign-in works across the Blasto apps. Enter your Blasto URL and choose **Sign in with Blasto Core**. The app offers Core sign-in when the Bots server reports `sso_enabled: true` with `sso_login_url: "/api/auth/sso/login"` at `/api/auth/status` or `/api/auth/session`. Other servers keep password sign-in under **More options**.
 
 In Blasto Core, register this public client before you use it. Without it, Core shows an error page in the browser.
 
@@ -60,11 +60,11 @@ Follow [Cloudflare's sending guide](https://developers.cloudflare.com/email-serv
 
 The server decides when to send a welcome message on account creation, issues verification and password-reset tokens, and applies saved categories to notification events. Cloudflare handles delivery. Check the inbox and delivery logs after a test send from the live guide. A successful request alone does not confirm delivery.
 
-To recover an account, test the same server on the connection screen, choose **Forgot password**, and enter the account email. Use the latest token from the message and choose a new password. If you closed the panel, open **More options → Reset password** directly. Sign in again. Keep tokens private.
+To recover an account, enter the same Blasto URL, open **More options → Sign in with a password**, choose **Forgot password**, and enter the account email. Use the latest token from the message and choose a new password. If you closed the panel, open **More options → Reset password** directly. Sign in again. Keep tokens private.
 
 ## Troubleshooting
 
-- **Cannot connect**. Check HTTPS, DNS and the Worker route. Enter the Bots origin without a path. Use **Switch server** to correct it.
+- **Cannot connect**. Check HTTPS, DNS and the Worker route. Enter your Blasto URL without a path. Use **Switch server** to correct it.
 - **Wrong workspace or missing projects**. Check Core pairing, workspace permissions and the Vibe project grant on the server.
 - **Unavailable feature**. Older Workers may lack individual routes. The guide still shows a local checklist. Upgrade the relevant Worker and refresh. A permission message may require signing in or asking an administrator.
 - **Missing email**. Check the recipient, spam folder, sender verification, sending limits and server delivery logs. Allow time for DNS changes. Request a fresh token if an earlier one expired.
