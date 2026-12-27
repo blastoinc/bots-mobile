@@ -51,12 +51,42 @@ String normalize(String raw) {
 }
 
 class ApiException extends FormatException {
-  ApiException(this.statusCode, [this.serverMessage])
+  ApiException(this.statusCode, [this.serverMessage, this.approval])
     : super('Server returned HTTP $statusCode');
   final int statusCode;
 
   /// The localized explanation from the server, when it sent one.
   final String? serverMessage;
+
+  /// The pending approval this request waits for, if it needs one.
+  final Approval? approval;
+}
+
+/// A person decided not to approve an action.
+class ActionCancelled implements Exception {
+  const ActionCancelled();
+}
+
+/// An action that runs only after a person approves it.
+class Approval {
+  const Approval(this.id, this.summary);
+  final String id;
+  final String? summary;
+
+  static Approval? read(int status, Json? body) {
+    final approval = body?['approval'];
+    if (status != 409 ||
+        body?['code'] != 'approval_required' ||
+        approval is! Json ||
+        approval['status'] != 'pending' ||
+        approval['id'] is! String) {
+      return null;
+    }
+    final preview = approval['preview'];
+    final summary = preview is Json ? preview['summary'] : null;
+    final text = summary ?? approval['action'];
+    return Approval(approval['id'], text is String ? text : null);
+  }
 }
 
 class Api {
@@ -78,6 +108,9 @@ class Api {
   VoidCallback? onSuspended;
   VoidCallback? onSessionEnd;
   ValueChanged<int>? onSwitcherRevision;
+
+  /// Asks a person to decide. Returns true once the server recorded a yes.
+  Future<bool> Function(Approval)? onApproval;
   String? _languageEndpoint;
   AttachmentPolicy? _attachmentPolicy;
 
@@ -158,16 +191,33 @@ class Api {
     Json? data,
     bool update = false,
     String? method,
-  }) => _request(
-    path,
-    method ??
+  }) async {
+    final verb =
+        method ??
         (data == null
             ? 'GET'
             : update
             ? 'PUT'
-            : 'POST'),
-    data,
-  );
+            : 'POST');
+    try {
+      return await _request(path, verb, data);
+    } on ApiException catch (e) {
+      final approval = e.approval, ask = onApproval;
+      // Car commands need a spoken confirmation, so they never ask here.
+      if (approval == null ||
+          ask == null ||
+          verb != 'POST' ||
+          data == null ||
+          data['dry_run'] == true ||
+          data.containsKey('approval_id') ||
+          path.startsWith('trust/') ||
+          path.startsWith('car/')) {
+        rethrow;
+      }
+      if (!await ask(approval)) throw const ActionCancelled();
+      return _request(path, verb, {...data, 'approval_id': approval.id});
+    }
+  }
 
   static const _transferTimeout = Duration(minutes: 5);
 
@@ -207,6 +257,7 @@ class Api {
       throw ApiException(
         res.statusCode,
         message is String && message.isNotEmpty ? message : null,
+        Approval.read(res.statusCode, error),
       );
     }
     if (req.url.path.endsWith('/api/state/unread')) {
@@ -303,11 +354,11 @@ Future<Color> dominant(Uint8List bytes) async {
 }
 
 ({Color bg, Color border, Color text}) bubble(Color color, bool dark) {
-  final base = dark ? const Color(0xFF242422) : const Color(0xFFFAF9F5);
+  final base = dark ? const Color(0xFF262624) : const Color(0xFFFAF9F5);
   return (
     bg: Color.lerp(base, color, .17)!,
     border: Color.lerp(base, color, .48)!,
-    text: dark ? const Color(0xFFEEECE4) : const Color(0xFF1F1E1D),
+    text: dark ? const Color(0xFFEFECE6) : const Color(0xFF141413),
   );
 }
 
@@ -398,6 +449,19 @@ class Message {
   final String? parent;
   final StructuredQuestion? question;
   final List<AttachmentRef> attachments;
+
+  /// The bot this message was passed to.
+  String? to;
+  String? scheduleName;
+
+  /// The reply was stopped before it was complete.
+  bool interrupted = false;
+
+  /// A note from Blasto Bots, not from a person or a bot.
+  bool system = false;
+
+  /// Replies the server counted. They load when the thread opens.
+  int replyCount = 0;
   Json get json => {
     'id': id,
     'sender': sender,
@@ -418,6 +482,9 @@ class Message {
                 j.containsKey('input_type')
             ? j['prompt'] ?? j['text']
             : null);
+    String? text(String key) =>
+        j[key] is String && j[key] != '' ? j[key] as String : null;
+    final replies = j['reply_count'];
     return Message(
       j['id'],
       j['sender_type'] == 'user' ? 'You' : j['sender'] ?? 'Blasto Bots',
@@ -429,6 +496,11 @@ class Message {
               raw is Json ? raw : {...j, 'question': raw},
             ),
       AttachmentRef.list(j['attachments']),
-    );
+    )
+      ..to = text('to')
+      ..scheduleName = text('schedule_name')
+      ..interrupted = j['interrupted'] == true
+      ..system = j['sender_type'] == 'system'
+      ..replyCount = replies is int ? replies : 0;
   }
 }

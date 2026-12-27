@@ -313,7 +313,19 @@ void main() {
         expect(find.text(text('archived')), findsNothing);
         await openMenu();
         expect(find.text(text('archived')), findsOneWidget);
+        expect(find.text(text('noArchived')), findsNothing);
+
+        /// Archived chats have their own list in the menu.
+        Future<void> show(String label) async {
+          await openMenu();
+          await t.tap(find.text(text(label)));
+          await t.pumpAndSettle();
+        }
+
+        await show('archived');
         expect(find.text(text('noArchived')), findsOneWidget);
+        await show('activeChats');
+        expect(find.text(text('noArchived')), findsNothing);
 
         Future<void> choose(String label) async {
           await t.tap(find.widgetWithText(PopupMenuItem<VoidCallback>, label));
@@ -322,7 +334,7 @@ void main() {
 
         await openActions('Atlas');
         await choose(text('archiveLabel'));
-        await openMenu();
+        await show('archived');
         expect(find.text('Atlas'), findsWidgets);
         expect(find.text(text('noArchived')), findsNothing);
 
@@ -332,6 +344,7 @@ void main() {
         await choose(text('restore'));
         await openMenu();
         expect(find.text(text('noArchived')), findsOneWidget);
+        await show('activeChats');
 
         await openActions('Nova');
         await choose(text('deleteLabel'));

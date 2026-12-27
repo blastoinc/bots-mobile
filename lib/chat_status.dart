@@ -1,7 +1,20 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import 'domain.dart';
+import 'l10n/app_localizations.dart';
 import 'theme.dart';
+
+/// Says only what the app knows about a reply: a long wait, a handoff to
+/// another bot or files on the message.
+String replyProgress(AppLocalizations l10n, Message? tail, Duration waited) {
+  if (waited > const Duration(seconds: 20)) return l10n.statusStillWorking;
+  if (tail?.to case final name?) return l10n.statusAskingBot(name);
+  if (tail != null && tail.sender == 'You' && tail.attachments.isNotEmpty) {
+    return l10n.statusReadingFiles;
+  }
+  return l10n.statusThinking;
+}
 
 /// One short plain-language status, such as "Thinking...".
 class ChatStatus extends StatefulWidget {

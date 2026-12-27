@@ -138,7 +138,8 @@ class _ChatMarkdownState extends State<ChatMarkdown> {
             child: Text(
               text,
               style: style.copyWith(
-                fontFamily: 'monospace',
+                fontFamily: fontCode,
+                fontFamilyFallback: const ['monospace'],
                 fontSize: (style.fontSize ?? 16) * 0.875,
                 height: 1.55,
               ),
@@ -156,7 +157,8 @@ class _ChatMarkdownState extends State<ChatMarkdown> {
   List<InlineSpan> _inline(String text, TextStyle style) {
     final spans = <InlineSpan>[];
     final codeStyle = style.copyWith(
-      fontFamily: 'monospace',
+      fontFamily: fontCode,
+      fontFamilyFallback: const ['monospace'],
       fontSize: (style.fontSize ?? 16) * 0.875,
       backgroundColor: BlastoPalette.of(context).alt,
     );

@@ -31,6 +31,7 @@ class SharedSpace {
       workspaceId = j['workspace_id'] ?? 'default',
       ownerUserId = j['owner_user_id'] ?? '',
       projectId = j['project_id'],
+      canPost = j['can_post'] != false,
       participants = [
         for (final p in j['participants'] ?? []) SpaceParticipant.fromJson(p),
       ],
@@ -39,6 +40,9 @@ class SharedSpace {
 
   final String id, kind, name, scope, workspaceId, ownerUserId;
   final String? description, projectId;
+
+  /// Older servers leave this out and check each message themselves.
+  final bool canPost;
   final List<SpaceParticipant> participants;
   final DateTime? createdAt, updatedAt;
 }
@@ -95,13 +99,14 @@ class SpacesClient {
     return [for (final s in data['spaces'] ?? []) SharedSpace.fromJson(s)];
   }
 
-  Future<void> createSpace(
+  /// Creates a shared chat. Older servers may not return it.
+  Future<SharedSpace?> createSpace(
     String name, {
     String scope = 'shared',
     String? description,
     String? projectId,
   }) async {
-    await api.call(
+    final data = await api.call(
       'spaces',
       data: {
         'name': name,
@@ -110,17 +115,42 @@ class SpacesClient {
         'project_id': ?projectId,
       },
     );
+    final space = data['space'];
+    return space is Json ? SharedSpace.fromJson(space) : null;
   }
 
-  Future<void> addParticipant(String id, {String? email, String? botId}) async {
+  /// Adds a bot, or a person by the ID or email they sign in with.
+  Future<void> addParticipant(
+    String id, {
+    String? person,
+    String? botId,
+    String? role,
+  }) async {
     await api.call(
       '${_space(id)}/participants',
       data: {
         'kind': botId == null ? 'human' : 'bot',
-        'email': ?email,
+        'user_id': ?person,
+        if (person != null && person.contains('@')) 'email': person,
         'bot_id': ?botId,
+        'role': ?role,
       },
     );
+  }
+
+  /// Puts [bots] and one [person] together in a new shared chat.
+  Future<SharedSpace> shareChat(
+    String name,
+    List<String> bots,
+    String person,
+  ) async {
+    final space = await createSpace(name, scope: 'workspace');
+    if (space == null) throw const FormatException();
+    for (final bot in bots) {
+      await addParticipant(space.id, botId: bot, role: 'collaborator');
+    }
+    await addParticipant(space.id, person: person, role: 'collaborator');
+    return space;
   }
 
   Future<void> removeParticipant(String id, String participantId) async {

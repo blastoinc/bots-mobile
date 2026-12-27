@@ -122,12 +122,13 @@ mixin AttachmentDraft<T extends StatefulWidget> on State<T> {
   /// Uploads the files that are still missing and returns every ID.
   Future<List<String>> uploadFiles(
     Api? api, {
+    List<PendingAttachment>? sent,
     String? threadId,
     String? spaceId,
   }) async {
-    final items = files;
+    final items = sent ?? files;
     if (api == null || items.isEmpty) return const [];
-    setState(() => uploading = true);
+    if (mounted) setState(() => uploading = true);
     try {
       return [
         for (final file in items)

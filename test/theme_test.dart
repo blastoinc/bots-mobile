@@ -25,19 +25,25 @@ void main() {
 
   test('palettes match the locked Warm Light and Focused Dark tokens', () {
     expect(BlastoPalette.light.canvas, const Color(0xFFFAF9F5));
-    expect(BlastoPalette.light.sunken, const Color(0xFFF4F2EA));
+    expect(BlastoPalette.light.sunken, const Color(0xFFF5F4EE));
     expect(BlastoPalette.light.surface, const Color(0xFFFFFFFF));
     expect(BlastoPalette.light.raised, const Color(0xFFFFFFFF));
     expect(BlastoPalette.light.alt, const Color(0xFFEFECE2));
-    expect(BlastoPalette.light.ink, const Color(0xFF1F1E1D));
+    expect(BlastoPalette.light.ink, const Color(0xFF141413));
+    expect(BlastoPalette.light.soft, const Color(0xFF141413));
     expect(BlastoPalette.light.muted, const Color(0xFF69665F));
-    expect(BlastoPalette.light.line, const Color(0xFFE4E3DF));
-    expect(BlastoPalette.light.lineStrong, const Color(0xFFD7D6D2));
+    expect(BlastoPalette.light.line, const Color.fromRGBO(20, 20, 19, .1));
+    expect(
+      BlastoPalette.light.lineStrong,
+      const Color.fromRGBO(20, 20, 19, .16),
+    );
     expect(BlastoPalette.light.accent, const Color(0xFFC6613F));
     expect(BlastoPalette.light.accentPressed, const Color(0xFFB45534));
-    expect(BlastoPalette.light.accentText, const Color(0xFFB45534));
-    expect(BlastoPalette.light.accentSoft, const Color(0xFFF3DACD));
+    expect(BlastoPalette.light.accentText, const Color(0xFF9A4424));
+    expect(BlastoPalette.light.accentSoft, const Color(0xFFF6E9E2));
     expect(BlastoPalette.light.onAccent, const Color(0xFFFFFFFF));
+    expect(BlastoPalette.light.fill, const Color(0xFFB45534));
+    expect(BlastoPalette.light.fillPressed, const Color(0xFF9A4424));
     expect(BlastoPalette.light.success, const Color(0xFF6B8A45));
     expect(BlastoPalette.light.successBg, const Color(0xFFDDE5D0));
     expect(BlastoPalette.light.successText, const Color(0xFF4C6231));
@@ -56,17 +62,27 @@ void main() {
 
     expect(BlastoPalette.night.canvas, const Color(0xFF1A1A19));
     expect(BlastoPalette.night.sunken, const Color(0xFF141413));
-    expect(BlastoPalette.night.surface, const Color(0xFF242422));
-    expect(BlastoPalette.night.raised, const Color(0xFF2B2B28));
-    expect(BlastoPalette.night.alt, const Color(0xFF2F2E2B));
-    expect(BlastoPalette.night.ink, const Color(0xFFEEECE4));
+    expect(BlastoPalette.night.surface, const Color(0xFF262624));
+    expect(BlastoPalette.night.raised, const Color(0xFF262624));
+    expect(BlastoPalette.night.alt, const Color(0xFF30302D));
+    expect(BlastoPalette.night.ink, const Color(0xFFEFECE6));
+    expect(BlastoPalette.night.soft, const Color(0xFFD2CFC5));
     expect(BlastoPalette.night.muted, const Color(0xFFA5A298));
-    expect(BlastoPalette.night.line, const Color(0xFF2D2D2B));
-    expect(BlastoPalette.night.lineStrong, const Color(0xFF3A3A37));
+    expect(
+      BlastoPalette.night.line,
+      const Color.fromRGBO(239, 236, 230, .09),
+    );
+    expect(
+      BlastoPalette.night.lineStrong,
+      const Color.fromRGBO(239, 236, 230, .15),
+    );
     expect(BlastoPalette.night.accent, const Color(0xFFD97757));
     expect(BlastoPalette.night.accentPressed, const Color(0xFFE38A6C));
-    expect(BlastoPalette.night.accentText, const Color(0xFFD97757));
-    expect(BlastoPalette.night.onAccent, const Color(0xFF1A1A19));
+    expect(BlastoPalette.night.accentText, const Color(0xFFE39474));
+    expect(BlastoPalette.night.onAccent, const Color(0xFF141413));
+    expect(BlastoPalette.night.accentSoft, const Color(0xFF3A2A23));
+    expect(BlastoPalette.night.fill, const Color(0xFFD97757));
+    expect(BlastoPalette.night.fillPressed, const Color(0xFFE38A6C));
     expect(BlastoPalette.night.success, const Color(0xFFA9C088));
     expect(BlastoPalette.night.successText, const Color(0xFFA9C088));
     expect(BlastoPalette.night.warning, const Color(0xFFD8B66C));
@@ -97,15 +113,42 @@ void main() {
       (BlastoPalette.night, BlastoPalette.night.canvas),
       (BlastoPalette.night, BlastoPalette.night.raised),
     ]) {
-      for (final color in [palette.ink, palette.muted, palette.accentText]) {
+      for (final color in [
+        palette.ink,
+        palette.soft,
+        palette.muted,
+        palette.accentText,
+      ]) {
         expect(contrast(color, surface), greaterThanOrEqualTo(4.5));
       }
+    }
+    for (final palette in [BlastoPalette.light, BlastoPalette.night]) {
+      expect(
+        contrast(palette.onAccent, palette.fill),
+        greaterThanOrEqualTo(4.5),
+      );
+    }
+    for (final data in [light, dark]) {
+      expect(data.textTheme.bodyMedium?.fontFamily, fontText);
     }
     expect(radiusInput, 10);
     expect(radiusCard, 16);
     expect(radiusSheet, 20);
     expect(radiusPill, 999);
     expect(touchTarget, 44);
+  });
+
+  test('Geist and Geist Mono ship with their licenses', () {
+    final pubspec = File('pubspec.yaml').readAsStringSync();
+    for (final family in [fontText, fontCode]) {
+      expect(pubspec, contains('- family: $family\n'));
+      expect(File('assets/fonts/$family-Regular.ttf').existsSync(), isTrue);
+      expect(
+        File('assets/fonts/$family-LICENSE.txt').readAsStringSync(),
+        contains('SIL Open Font License'),
+      );
+    }
+    expect(pubspec, isNot(contains('Inter')));
   });
 
   test('launch surfaces use the same canvas as the app', () {
@@ -161,6 +204,10 @@ void main() {
       '0xf29a75',
       '0xfffff1e6',
       '0xff2e2521',
+      // Focused Dark and Warm Light before they matched the web app.
+      '0xff242422',
+      '0xffeeece4',
+      '0xff1f1e1d',
     ];
     for (final file in Directory(
       'lib',

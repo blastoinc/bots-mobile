@@ -6,10 +6,25 @@ import 'package:flutter/material.dart';
 import 'package:record/record.dart';
 
 import 'attachment_widgets.dart';
+import 'attachments.dart';
 import 'chat_status.dart';
 import 'domain.dart';
 import 'localization.dart';
 import 'theme.dart';
+
+/// A message that could not be sent while its composer was closed.
+class UnsentMessage {
+  String text = '';
+  List<PendingAttachment> files = const [];
+
+  void keep(String text, List<PendingAttachment> files) {
+    this.text = _join(this.text, text);
+    this.files = [...this.files, ...files];
+  }
+}
+
+String _join(String first, String second) =>
+    [first, second].where((s) => s.isNotEmpty).join('\n');
 
 class Composer extends StatefulWidget {
   const Composer(
@@ -20,6 +35,9 @@ class Composer extends StatefulWidget {
     this.threadId,
     this.pick = pickAttachments,
     this.bot,
+    this.waiting = false,
+    this.unsent,
+    this.onSending,
   });
   final Api? api;
   final Chat chat;
@@ -28,6 +46,13 @@ class Composer extends StatefulWidget {
 
   /// The only bot that answers here, if there is just one.
   final Chat? bot;
+
+  /// A bot is replying, so a new message waits in the queue.
+  final bool waiting;
+  final UnsentMessage? unsent;
+
+  /// Reports a message when it leaves the composer and when it is done.
+  final void Function(Message message, bool sending)? onSending;
   final Future<bool> Function(
     String,
     Model?, {
@@ -45,6 +70,21 @@ class _ComposerState extends State<Composer> with AttachmentDraft<Composer> {
   Timer? limit;
   final audio = <int>[];
 
+  /// Ends when the last message is done, so messages keep their order.
+  Future<void> last = Future.value();
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.unsent case final unsent?) {
+      draft.text = unsent.text;
+      files = unsent.files;
+      unsent
+        ..text = ''
+        ..files = const [];
+    }
+  }
+
   @override
   void dispose() {
     limit?.cancel();
@@ -53,30 +93,68 @@ class _ComposerState extends State<Composer> with AttachmentDraft<Composer> {
     super.dispose();
   }
 
+  /// The message leaves the composer at once and comes back if it fails.
   Future<void> submit() async {
-    final text = draft.text.trim();
-    if ((text.isEmpty && files.isEmpty) || busy || recording) return;
-    setState(() => busy = true);
+    final text = draft.text.trim(), sent = files;
+    if ((text.isEmpty && sent.isEmpty) || busy || recording) return;
+    final voice = conversation ? voices.first : null;
+    final message = Message(
+      'sending-${DateTime.now().microsecondsSinceEpoch}',
+      'You',
+      text,
+      null,
+      null,
+      [
+        for (final (i, file) in sent.indexed)
+          AttachmentRef.fromJson({
+            'id': 'sending-$i',
+            'name': file.name,
+            'content_type': file.contentType,
+            'size_bytes': file.size,
+          }),
+      ],
+    );
+    final previous = last, done = Completer<void>();
+    last = done.future;
+    setState(() {
+      draft.clear();
+      files = const [];
+    });
+    widget.onSending?.call(message, true);
+    await previous;
     var ok = false;
     try {
-      final ids = await uploadFiles(widget.api, threadId: widget.threadId);
-      ok = await widget.send(
-        text,
-        conversation ? voices.first : null,
-        attachmentIds: ids,
+      final ids = await uploadFiles(
+        widget.api,
+        sent: sent,
+        threadId: widget.threadId,
       );
+      ok = await widget.send(text, voice, attachmentIds: ids);
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(context.requestError(e))));
       }
     }
-    if (!mounted) return;
-    if (ok) {
-      draft.clear();
-      files = const [];
+    if (!ok) giveBack(text, sent);
+    widget.onSending?.call(message, false);
+    done.complete();
+  }
+
+  /// Puts an unsent message back above anything typed since.
+  void giveBack(String text, List<PendingAttachment> sent) {
+    if (!mounted) {
+      widget.unsent?.keep(text, sent);
+      return;
     }
-    setState(() => busy = false);
+    final value = _join(text, draft.text);
+    setState(() {
+      draft.value = TextEditingValue(
+        text: value,
+        selection: TextSelection.collapsed(offset: value.length),
+      );
+      files = [...sent, ...files];
+    });
   }
 
   Future<void> mic() async {
@@ -225,7 +303,7 @@ class _ComposerState extends State<Composer> with AttachmentDraft<Composer> {
               ),
               const Spacer(),
               IconButton(
-                tooltip: l10n.send,
+                tooltip: widget.waiting ? l10n.queueMessage : l10n.send,
                 // Looks off until there is something to send. [submit] checks again.
                 onPressed: submit,
                 style: IconButton.styleFrom(

@@ -1,0 +1,416 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:bots_mobile/chat_status.dart';
+import 'package:bots_mobile/conversations.dart';
+import 'package:bots_mobile/domain.dart';
+import 'package:bots_mobile/l10n/app_localizations.dart';
+import 'package:bots_mobile/notifications.dart';
+import 'package:bots_mobile/theme.dart';
+import 'package:bots_mobile/workspace.dart';
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class _NoPush implements PushDevice {
+  @override
+  Future<bool> permission() async => false;
+  @override
+  Future<String?> token() async => null;
+  @override
+  Stream<String> get refresh => const Stream.empty();
+  @override
+  Stream<Json> get incoming => const Stream.empty();
+  @override
+  Stream<Json> get opened => const Stream.empty();
+  @override
+  Future<Json?> initial() async => null;
+}
+
+http.Response reply(Object body, [int status = 200]) => http.Response(
+  jsonEncode(body),
+  status,
+  headers: {'content-type': 'application/json; charset=utf-8'},
+);
+
+const approval = {
+  'code': 'approval_required',
+  'approval': {
+    'id': 'ap1',
+    'status': 'pending',
+    'action': 'chat.send',
+    'preview': {'summary': 'Post the plan to Blasto Vibe'},
+  },
+};
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  const timezone = MethodChannel('dev.blasto.bots_app/timezone');
+  final messenger =
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+  setUp(() => messenger.setMockMethodCallHandler(timezone, (_) async => null));
+  tearDown(() => messenger.setMockMethodCallHandler(timezone, null));
+
+  late List<http.Request> requests;
+  late List<Json> messages, queued, replies, reads;
+  late bool thinking;
+  // Answers a send in place of the server below.
+  Future<http.Response> Function(http.Request)? onSend;
+
+  Future<http.Response> server(http.Request r) async {
+    final path = r.url.path, parent = r.url.queryParameters['parent_id'];
+    if (path == '/api/threads/a/read') {
+      reads.add(jsonDecode(r.body) as Json);
+      return reply({});
+    }
+    if (r.method != 'GET') requests.add(r);
+    if (path == '/api/state') {
+      return reply({
+        'bots': [
+          {'id': 'a', 'name': 'Atlas'},
+          {'id': 'b', 'name': 'Nova'},
+        ],
+        'rooms': [],
+      });
+    }
+    if (path == '/api/threads/a/messages' && r.method == 'GET') {
+      return reply({
+        if (parent != null) 'parent': {'id': parent},
+        'messages': parent == null ? messages : replies,
+        'thinking': parent == null && thinking,
+        'queued': parent == null ? queued : [],
+      });
+    }
+    if (path == '/api/threads/a/messages') {
+      if (onSend case final send?) return send(r);
+      final sent = {
+        'id': 's${requests.length}',
+        'sender_type': 'user',
+        'text': (jsonDecode(r.body) as Json)['text'],
+      };
+      if (thinking) {
+        queued.add(sent);
+        return reply({...sent, 'queued': true});
+      }
+      messages.add(sent);
+      return reply(sent);
+    }
+    if (path.startsWith('/api/threads/a/queue/')) {
+      queued.removeWhere((m) => m['id'] == r.url.pathSegments.last);
+      return reply({'queued': queued});
+    }
+    if (path == '/api/trust/approvals/ap1/approve') {
+      return reply({
+        'approval': {'id': 'ap1', 'status': 'approved'},
+      });
+    }
+    return reply({});
+  }
+
+  setUp(() {
+    requests = [];
+    messages = [
+      {'id': 'm', 'sender': 'Atlas', 'text': 'Topic', 'reply_count': 2},
+    ];
+    queued = [];
+    replies = [];
+    reads = [];
+    thinking = false;
+    onSend = null;
+  });
+
+  Api connect() => Api(
+    'https://bots.example',
+    'Bearer test',
+    MockClient(server),
+  );
+
+  /// Progress animates while a bot replies, so nothing settles.
+  Future<void> frames(WidgetTester t) async {
+    for (var i = 0; i < 10; i++) {
+      await t.pump(const Duration(milliseconds: 50));
+    }
+  }
+
+  Future<void> open(WidgetTester t, String language) async {
+    t.view.devicePixelRatio = 1;
+    t.view.physicalSize = const Size(390, 844);
+    addTearDown(t.view.reset);
+    SharedPreferences.setMockInitialValues({});
+    await t.pumpWidget(
+      MaterialApp(
+        locale: Locale(language),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        theme: theme(language == 'es'),
+        home: Workspace(
+          await SharedPreferences.getInstance(),
+          connect(),
+          (_, _) {},
+          device: _NoPush(),
+        ),
+      ),
+    );
+    await frames(t);
+  }
+
+  Future<void> type(WidgetTester t, String text, String button) async {
+    await t.enterText(find.byType(TextField).last, text);
+    await t.pump();
+    await t.tap(find.byTooltip(button).last);
+  }
+
+  List<String> calls() => [
+    for (final r in requests) '${r.method} ${r.url.path}',
+  ];
+
+  for (final language in ['en', 'es']) {
+    final l10n = lookupAppLocalizations(Locale(language));
+
+    test('progress says only what is known in $language', () {
+      Message sent(Json j) =>
+          Message.read({'id': 'm', 'sender_type': 'user', 'text': 'Hi', ...j});
+      const now = Duration.zero;
+      expect(replyProgress(l10n, null, now), l10n.statusThinking);
+      expect(replyProgress(l10n, sent({}), now), l10n.statusThinking);
+      expect(
+        replyProgress(
+          l10n,
+          sent({
+            'attachments': [
+              {'id': 'f', 'name': 'a.pdf'},
+            ],
+          }),
+          now,
+        ),
+        l10n.statusReadingFiles,
+      );
+      final handoff = Message.read({
+        'id': 'h',
+        'sender': 'Atlas',
+        'text': 'Your turn',
+        'to': 'Nova',
+      });
+      expect(replyProgress(l10n, handoff, now), l10n.statusAskingBot('Nova'));
+      expect(
+        replyProgress(l10n, handoff, const Duration(seconds: 21)),
+        l10n.statusStillWorking,
+      );
+    });
+
+    testWidgets('messages wait in the queue while a bot replies in $language', (
+      t,
+    ) async {
+      thinking = true;
+      await open(t, language);
+      expect(find.byType(ChatStatus), findsOneWidget);
+      expect(find.byTooltip(l10n.send), findsNothing);
+
+      await type(t, 'First', l10n.queueMessage);
+      await frames(t);
+      await type(t, 'Second', l10n.queueMessage);
+      await frames(t);
+      expect(
+        jsonDecode(requests.first.body),
+        containsPair('send_mode', 'queue'),
+      );
+      expect(find.text(l10n.nextUp), findsOneWidget);
+      expect(find.text(l10n.queuedMessage), findsOneWidget);
+      expect(find.text('First'), findsOneWidget);
+      expect(find.text('Second'), findsOneWidget);
+
+      await t.tap(find.byTooltip(l10n.removeQueued).first);
+      await frames(t);
+      expect(requests.last.method, 'DELETE');
+      expect(find.text('First'), findsNothing);
+      expect(find.text(l10n.nextUp), findsOneWidget);
+      expect(find.text(l10n.queuedMessage), findsNothing);
+
+      // The chat follows the reply without anyone refreshing it.
+      thinking = false;
+      messages = [...messages, ...queued];
+      queued = [];
+      await t.pump(const Duration(seconds: 2));
+      await t.pumpAndSettle();
+      expect(find.byType(ChatStatus), findsNothing);
+      expect(find.text(l10n.nextUp), findsNothing);
+      expect(find.text('Second'), findsOneWidget);
+      expect(find.byTooltip(l10n.send), findsOneWidget);
+    });
+
+    testWidgets('a message shows at once and returns if it fails in $language', (
+      t,
+    ) async {
+      await open(t, language);
+      final answer = Completer<http.Response>();
+      onSend = (_) => answer.future;
+      await type(t, 'Hello', l10n.send);
+      await t.pump();
+      final input = find.byType(TextField);
+      expect(t.widget<TextField>(input).controller!.text, isEmpty);
+      expect(find.text('Hello'), findsOneWidget);
+
+      answer.complete(reply({}, 500));
+      await t.pumpAndSettle();
+      expect(t.widget<TextField>(input).controller!.text, 'Hello');
+      expect(find.text(l10n.requestFailed), findsOneWidget);
+
+      onSend = null;
+      await t.tap(find.byTooltip(l10n.send));
+      await t.pumpAndSettle();
+      expect(t.widget<TextField>(input).controller!.text, isEmpty);
+      expect(find.text('Hello'), findsOneWidget);
+      expect(find.text(l10n.requestFailed), findsNothing);
+    });
+
+    testWidgets('a reply thread loads its own messages in $language', (
+      t,
+    ) async {
+      messages.add({
+        'id': 'n',
+        'sender_type': 'system',
+        'sender': 'System',
+        'text': 'Atlas joined',
+      });
+      replies = [
+        {
+          'id': 'r1',
+          'sender': 'Atlas',
+          'text': 'Please check',
+          'to': 'Nova',
+          'schedule_name': 'Weekly digest',
+        },
+        {
+          'id': 'r2',
+          'sender': 'Atlas',
+          'text': 'Partial',
+          'interrupted': true,
+        },
+      ];
+      await open(t, language);
+      expect(find.text('Atlas joined'), findsOneWidget);
+      expect(find.text('Please check'), findsNothing);
+      await t.tap(find.text(l10n.replies(2)));
+      await t.pumpAndSettle();
+      expect(find.text('Please check'), findsOneWidget);
+      expect(find.text('Atlas → Nova'), findsOneWidget);
+      expect(find.text('Weekly digest'), findsOneWidget);
+      expect(find.text(l10n.stoppedReply), findsOneWidget);
+
+      await type(t, 'Thanks', l10n.send);
+      await t.pumpAndSettle();
+      expect(
+        jsonDecode(requests.single.body),
+        containsPair('parent_id', 'm'),
+      );
+      expect(
+        reads,
+        containsAll([
+          <String, dynamic>{},
+          {'parent_id': 'm'},
+        ]),
+      );
+    });
+
+    testWidgets('an action asks for approval in the chat in $language', (
+      t,
+    ) async {
+      await open(t, language);
+      onSend = (r) async =>
+          (jsonDecode(r.body) as Json).containsKey('approval_id')
+          ? reply({'id': 'ok'})
+          : reply(approval, 409);
+      await type(t, 'Post it', l10n.send);
+      await t.pump();
+      await t.pump(const Duration(seconds: 1));
+      expect(find.text(l10n.pendingApprovals), findsOneWidget);
+      expect(find.text('Post the plan to Blasto Vibe'), findsOneWidget);
+      await t.tap(find.text(l10n.approveAndRun));
+      await t.pumpAndSettle();
+      expect(calls(), [
+        'POST /api/threads/a/messages',
+        'POST /api/trust/approvals/ap1/approve',
+        'POST /api/threads/a/messages',
+      ]);
+      expect(jsonDecode(requests.last.body), {
+        ...jsonDecode(requests.first.body) as Json,
+        'approval_id': 'ap1',
+      });
+
+      requests.clear();
+      await type(t, 'Not this', l10n.send);
+      await t.pump();
+      await t.pump(const Duration(seconds: 1));
+      await t.tap(find.text(l10n.deny));
+      await t.pumpAndSettle();
+      expect(calls(), [
+        'POST /api/threads/a/messages',
+        'POST /api/trust/approvals/ap1/deny',
+      ]);
+      expect(find.text(l10n.actionCancelled), findsOneWidget);
+    });
+  }
+
+  test('approvals never skip a spoken confirmation or repeat', () async {
+    var asked = 0;
+    final api = Api(
+      'https://bots.example',
+      'Bearer test',
+      MockClient((r) async {
+        requests.add(r);
+        return reply(approval, 409);
+      }),
+    )..onApproval = (_) async => ++asked > 0;
+    for (final (path, data) in [
+      ('car/voice', <String, dynamic>{'command': 'pause'}),
+      ('trust/approvals/ap1/approve', <String, dynamic>{}),
+      ('threads/a/messages', <String, dynamic>{'approval_id': 'ap1'}),
+      ('threads/a/messages', <String, dynamic>{'dry_run': true}),
+    ]) {
+      await expectLater(
+        api.call(path, data: data),
+        throwsA(isA<ApiException>()),
+        reason: path,
+      );
+    }
+    expect(asked, 0);
+    expect(requests, hasLength(4));
+
+    // One approval allows one more try.
+    await expectLater(
+      api.call('spaces', data: {'name': 'Launch'}),
+      throwsA(isA<ApiException>()),
+    );
+    expect(asked, 1);
+    expect(requests, hasLength(6));
+  });
+
+  test('older servers keep replies in the chat history', () async {
+    SharedPreferences.setMockInitialValues({});
+    final store = Conversations(
+      await SharedPreferences.getInstance(),
+      Api(
+        'https://old.example',
+        'Bearer test',
+        MockClient(
+          (_) async => reply({
+            'messages': [
+              {'id': 'm', 'sender': 'You', 'text': 'Topic'},
+              {'id': 'r', 'sender': 'Atlas', 'text': 'Reply', 'parent_id': 'm'},
+            ],
+            'thinking': true,
+          }),
+        ),
+      ),
+    );
+    await store.refresh('a');
+    await store.refreshThread('a', 'm');
+    expect(store.thread('a', 'm').single.id, 'r');
+    expect(store.replying('a', 'm'), isTrue);
+    expect(store.queued[('a', null)], isEmpty);
+  });
+}

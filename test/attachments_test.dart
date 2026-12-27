@@ -335,6 +335,7 @@ void main() {
         'text': '',
         'attachment_ids': ['f1'],
         'parent_id': 'p',
+        'send_mode': 'queue',
         'model': 'auto',
       });
       expect(store.usage[('a', 'p')]!.utilizationPct, 18);
@@ -352,7 +353,11 @@ void main() {
       expect(requests, hasLength(1));
       expect(store.usage[('b', null)], isNull);
       await store.send(chat, 'Hi', null, null);
-      expect(jsonDecode(requests.last.body), {'text': 'Hi', 'model': 'auto'});
+      expect(jsonDecode(requests.last.body), {
+        'text': 'Hi',
+        'send_mode': 'queue',
+        'model': 'auto',
+      });
     });
   });
 

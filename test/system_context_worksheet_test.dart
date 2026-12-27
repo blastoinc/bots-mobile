@@ -44,7 +44,9 @@ void main() {
     await t.pumpAndSettle();
     await tap(t, find.text('Nova').first);
     await tap(t, find.text('Submit'));
-    expect(find.text('Your answer · concise'), findsOneWidget);
+    // The answer goes into the chat, below the question.
+    expect(find.text('concise'), findsOneWidget);
+    expect(find.text('Submit'), findsNothing);
     await tap(t, find.text('Settings').first);
     expect(find.text('System-Wide Learned Context'), findsNothing);
     expect(find.text('Planning worksheets'), findsNothing);
@@ -86,6 +88,7 @@ void main() {
             expect(jsonDecode(r.body), {
               'text': 'a',
               'parent_id': 'm',
+              'send_mode': 'queue',
               'model': 'auto',
             });
             return http.Response('{"id":"reply"}', 200);

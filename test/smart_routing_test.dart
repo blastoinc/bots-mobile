@@ -38,9 +38,19 @@ void main() {
     await store.send(chat, 'Hi', 'p', null);
     await store.send(chat, 'Hi', null, voices.first);
     expect(bodies, [
-      {'text': 'Hi', 'model': 'auto'},
-      {'text': 'Hi', 'parent_id': 'p', 'model': 'auto'},
-      {'text': 'Hi', 'model': 'auto', 'voice_model': voices.first.id},
+      {'text': 'Hi', 'send_mode': 'queue', 'model': 'auto'},
+      {
+        'text': 'Hi',
+        'parent_id': 'p',
+        'send_mode': 'queue',
+        'model': 'auto',
+      },
+      {
+        'text': 'Hi',
+        'send_mode': 'queue',
+        'model': 'auto',
+        'voice_model': voices.first.id,
+      },
     ]);
   });
 

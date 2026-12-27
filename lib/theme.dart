@@ -20,6 +20,10 @@ const radiusComposer = 24.0;
 const radiusPill = 999.0;
 const touchTarget = 44.0;
 
+/// The text and code faces that Blasto Bots web uses.
+const fontText = 'Geist';
+const fontCode = 'GeistMono';
+
 /// The widest a line of chat, settings or sign-in content gets.
 const readableWidth = 704.0;
 
@@ -37,6 +41,7 @@ class BlastoPalette {
     required this.raised,
     required this.alt,
     required this.ink,
+    required this.soft,
     required this.muted,
     required this.line,
     required this.lineStrong,
@@ -45,6 +50,8 @@ class BlastoPalette {
     required this.accentText,
     required this.accentSoft,
     required this.onAccent,
+    required this.fill,
+    required this.fillPressed,
     required this.success,
     required this.successBg,
     required this.successText,
@@ -69,12 +76,14 @@ class BlastoPalette {
       raised,
       alt,
       ink,
+      soft,
       muted,
       line,
       lineStrong;
 
-  /// [accentText] keeps 4.5:1 contrast as text and under white labels.
+  /// [accentText] keeps 4.5:1 contrast as text, [fill] under [onAccent].
   final Color accent, accentPressed, accentText, accentSoft, onAccent;
+  final Color fill, fillPressed;
   final Color success, successBg, successText;
   final Color warning, warningBg, warningText;
   final Color danger, dangerBg, dangerText;
@@ -84,19 +93,22 @@ class BlastoPalette {
   static const light = BlastoPalette._(
     dark: false,
     canvas: Color(0xFFFAF9F5),
-    sunken: Color(0xFFF4F2EA),
+    sunken: Color(0xFFF5F4EE),
     surface: Color(0xFFFFFFFF),
     raised: Color(0xFFFFFFFF),
     alt: Color(0xFFEFECE2),
-    ink: Color(0xFF1F1E1D),
+    ink: Color(0xFF141413),
+    soft: Color(0xFF141413),
     muted: Color(0xFF69665F),
-    line: Color(0xFFE4E3DF),
-    lineStrong: Color(0xFFD7D6D2),
+    line: Color.fromRGBO(20, 20, 19, 0.1),
+    lineStrong: Color.fromRGBO(20, 20, 19, 0.16),
     accent: Color(0xFFC6613F),
     accentPressed: Color(0xFFB45534),
-    accentText: Color(0xFFB45534),
-    accentSoft: Color(0xFFF3DACD),
+    accentText: Color(0xFF9A4424),
+    accentSoft: Color(0xFFF6E9E2),
     onAccent: Color(0xFFFFFFFF),
+    fill: Color(0xFFB45534),
+    fillPressed: Color(0xFF9A4424),
     success: Color(0xFF6B8A45),
     successBg: Color(0xFFDDE5D0),
     successText: Color(0xFF4C6231),
@@ -118,18 +130,21 @@ class BlastoPalette {
     dark: true,
     canvas: Color(0xFF1A1A19),
     sunken: Color(0xFF141413),
-    surface: Color(0xFF242422),
-    raised: Color(0xFF2B2B28),
-    alt: Color(0xFF2F2E2B),
-    ink: Color(0xFFEEECE4),
+    surface: Color(0xFF262624),
+    raised: Color(0xFF262624),
+    alt: Color(0xFF30302D),
+    ink: Color(0xFFEFECE6),
+    soft: Color(0xFFD2CFC5),
     muted: Color(0xFFA5A298),
-    line: Color(0xFF2D2D2B),
-    lineStrong: Color(0xFF3A3A37),
+    line: Color.fromRGBO(239, 236, 230, 0.09),
+    lineStrong: Color.fromRGBO(239, 236, 230, 0.15),
     accent: Color(0xFFD97757),
     accentPressed: Color(0xFFE38A6C),
-    accentText: Color(0xFFD97757),
-    accentSoft: Color.fromRGBO(217, 119, 87, 0.16),
-    onAccent: Color(0xFF1A1A19),
+    accentText: Color(0xFFE39474),
+    accentSoft: Color(0xFF3A2A23),
+    onAccent: Color(0xFF141413),
+    fill: Color(0xFFD97757),
+    fillPressed: Color(0xFFE38A6C),
     success: Color(0xFFA9C088),
     successBg: Color.fromRGBO(169, 192, 136, 0.15),
     successText: Color(0xFFA9C088),
@@ -254,6 +269,7 @@ ThemeData blastoTheme(bool dark) {
     borderSide: BorderSide(color: p.lineStrong),
   );
   return ThemeData(
+    fontFamily: fontText,
     colorScheme: colors,
     scaffoldBackgroundColor: p.canvas,
     canvasColor: p.canvas,
@@ -335,10 +351,10 @@ ThemeData blastoTheme(bool dark) {
           ).copyWith(
             backgroundColor: WidgetStateProperty.resolveWith((states) {
               if (states.contains(WidgetState.disabled)) {
-                return p.accentText.withValues(alpha: .4);
+                return p.fill.withValues(alpha: .4);
               }
-              if (states.contains(WidgetState.pressed)) return p.accent;
-              return p.accentText;
+              if (states.contains(WidgetState.pressed)) return p.fillPressed;
+              return p.fill;
             }),
           ),
     ),
@@ -408,14 +424,27 @@ SystemUiOverlayStyle systemBars(BuildContext context) {
   );
 }
 
+const _serif = 'Georgia';
+const _serifFallback = ['Noto Serif', 'serif'];
+
+/// Greetings and page headings are serif in both themes.
+TextStyle headingStyle(BuildContext context, double size) => TextStyle(
+  color: BlastoPalette.of(context).ink,
+  fontFamily: _serif,
+  fontFamilyFallback: _serifFallback,
+  fontSize: size,
+  fontWeight: FontWeight.w500,
+  height: 1.25,
+);
+
 /// Bot replies are serif in Warm Light and sans in Focused Dark.
 TextStyle replyStyle(BuildContext context) {
   final palette = BlastoPalette.of(context);
   return TextStyle(
-    color: palette.ink,
-    fontFamily: palette.dark ? null : 'Georgia',
-    fontFamilyFallback: palette.dark ? null : const ['Noto Serif', 'serif'],
-    fontSize: palette.dark ? 16 : 17,
+    color: palette.soft,
+    fontFamily: palette.dark ? null : _serif,
+    fontFamilyFallback: palette.dark ? null : _serifFallback,
+    fontSize: palette.dark ? 16 : 17.5,
     height: 1.6,
   );
 }
