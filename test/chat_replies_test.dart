@@ -223,9 +223,14 @@ void main() {
       expect(find.text('First'), findsOneWidget);
       expect(find.text('Second'), findsOneWidget);
 
-      await t.tap(find.byTooltip(l10n.removeQueued).first);
+      await t.tap(
+        find.descendant(
+          of: find.byKey(const ValueKey('queue:s1')),
+          matching: find.byTooltip(l10n.removeQueued),
+        ),
+      );
       await frames(t);
-      expect(requests.last.method, 'DELETE');
+      expect(calls().last, 'DELETE /api/threads/a/queue/s1');
       expect(find.text('First'), findsNothing);
       expect(find.text(l10n.nextUp), findsOneWidget);
       expect(find.text(l10n.queuedMessage), findsNothing);
