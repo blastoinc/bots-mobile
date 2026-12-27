@@ -59,6 +59,7 @@ void main() {
   late List<http.Request> requests;
   late List<Json> messages, queued, replies, reads;
   late bool thinking;
+  late Json activity;
   // Answers a send in place of the server below.
   Future<http.Response> Function(http.Request)? onSend;
 
@@ -68,6 +69,7 @@ void main() {
       reads.add(jsonDecode(r.body) as Json);
       return reply({});
     }
+    if (path == '/api/state/unread') return reply({'activity': activity});
     if (r.method != 'GET') requests.add(r);
     if (path == '/api/state') {
       return reply({
@@ -122,6 +124,7 @@ void main() {
     replies = [];
     reads = [];
     thinking = false;
+    activity = {};
     onSend = null;
   });
 
@@ -301,6 +304,80 @@ void main() {
       await t.pumpAndSettle();
       expect(t.widget<TextField>(input).controller!.text, 'Hello\nMore');
       expect(find.text(l10n.requestFailed), findsOneWidget);
+    });
+
+    testWidgets('messages keep their order in a reopened chat in $language', (
+      t,
+    ) async {
+      await open(t, language);
+      final answer = Completer<http.Response>();
+      onSend = (_) => answer.future;
+      List<Object?> sent() => [
+        for (final r in requests)
+          if (r.url.path == '/api/threads/a/messages')
+            (jsonDecode(r.body) as Json)['text'],
+      ];
+      await type(t, 'One', l10n.send);
+      await type(t, 'Two', l10n.send);
+      await frames(t);
+      for (final name in ['Nova', 'Atlas']) {
+        await t.tap(find.byTooltip(l10n.menu));
+        await frames(t);
+        await t.tap(
+          find.descendant(of: find.byType(Drawer), matching: find.text(name)),
+        );
+        await frames(t);
+      }
+      await type(t, 'Three', l10n.send);
+      await frames(t);
+      expect(sent(), ['One']);
+      answer.complete(reply({'id': 's', 'sender_type': 'user', 'text': 'One'}));
+      await t.pumpAndSettle();
+      expect(sent(), ['One', 'Two', 'Three']);
+    });
+
+    testWidgets('replies under another page stay unread in $language', (
+      t,
+    ) async {
+      await open(t, language);
+      expect(reads, hasLength(1));
+      await t.tap(find.byTooltip(l10n.menu));
+      await frames(t);
+      await t.tap(find.text(l10n.schedules));
+      await frames(t);
+      messages.add({'id': 'late', 'sender': 'Atlas', 'text': 'Late reply'});
+      await t.pump(const Duration(seconds: 7));
+      await frames(t);
+      expect(reads, hasLength(1));
+      await t.tap(find.byType(BackButton));
+      await frames(t);
+      expect(find.text('Late reply'), findsOneWidget);
+      expect(reads, hasLength(2));
+    });
+
+    testWidgets('the menu shows what each chat is doing in $language', (
+      t,
+    ) async {
+      activity = {'a': 'needs_input', 'b': 'later'};
+      await open(t, language);
+      await t.tap(find.byTooltip(l10n.menu));
+      await frames(t);
+      Finder dot(String label) => find.byWidgetPredicate(
+        (w) => w is Semantics && w.properties.label == label,
+      );
+      expect(dot(l10n.chatNeedsInput), findsOneWidget);
+      activity = {'a': 'working', 'b': 'done'};
+      await t.pump(const Duration(seconds: 6));
+      await frames(t);
+      expect(dot(l10n.chatNeedsInput), findsNothing);
+      expect(dot(l10n.chatWorking), findsOneWidget);
+      expect(dot(l10n.chatDone), findsOneWidget);
+      activity = {};
+      await t.pump(const Duration(seconds: 2));
+      await frames(t);
+      expect(find.text('Atlas'), findsWidgets);
+      expect(dot(l10n.chatWorking), findsNothing);
+      expect(dot(l10n.chatDone), findsNothing);
     });
 
     testWidgets('system notes render Markdown in $language', (t) async {

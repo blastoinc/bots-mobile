@@ -105,6 +105,11 @@
   },
   "invariants": [
     {
+      "id": "chat-status-dot",
+      "rule": "The menu shows the status of each chat that the server reports in activity: a turning blue ring for working, a yellow dot for needs_input and a green dot for done, each with a localized label for screen readers. A chat without a status, an unknown status and older servers show none. Read GET /api/state/unread when the menu opens and while it stays on screen, every 1.5 seconds while a bot works and otherwise every 6 seconds.",
+      "severity": "must"
+    },
+    {
       "id": "chat-first-layout",
       "rule": "The main screen shows only the menu, title, New chat, transcript and composer. The drawer holds New chat, Search chats, Archived, Schedules, Mark all read when something is unread, Bots, Recents, Shared chats and Settings with the account menu. Theme and language are in Settings. Archived chats replace the list until the person returns to Active chats. Conversation rows expose Archive, Restore and Delete from the menu, long-press and swipe, and Share chat from the menu and long-press. Delete asks for confirmation, removes messages and keeps the bot or group. If the open conversation is archived or deleted, the client selects another active conversation or the new chat state. From 1024 px wide it is a sidebar that collapses. Approvals and questions appear in the chat. Hidden operations, browser, source control, secrets, learned context and extra chat chrome are gone.",
       "severity": "must"
@@ -420,7 +425,12 @@
         {"method": "DELETE", "path": "/api/spaces/{id}/participants/{participantId}"},
         {"method": "GET", "path": "/api/app-switcher"},
         {"method": "GET", "path": "/api/entitlements"},
-        {"method": "GET", "path": "/api/state/unread"},
+        {
+          "method": "GET",
+          "path": "/api/state/unread",
+          "response": ["activity"],
+          "notes": "Optional activity maps a bot or group ID to working, needs_input or done. GET /api/state carries it in unread. Read again while the menu is on screen."
+        },
         {"method": "GET", "path": "/api/setup/walkthrough"},
         {
           "method": "POST",

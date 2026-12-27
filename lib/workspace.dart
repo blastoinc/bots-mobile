@@ -91,8 +91,13 @@ class _WorkspaceState extends State<Workspace> {
   final newest = <(String, String?), String>{};
   List<SharedSpace> spaces = const [];
   bool showArchived = false, searching = false, hidden = false;
+
+  /// Another page is over the chat.
+  bool covered = false;
+  bool menuOpen = false;
   final search = TextEditingController();
   Timer? timer;
+  Timer? menuTimer;
   Timer? revisionTimer;
   late final switcher = SwitcherController(widget.api);
   BlastoAccounts accounts = const BlastoAccounts();
@@ -140,6 +145,7 @@ class _WorkspaceState extends State<Workspace> {
         unawaited(switcher.refresh(resumed: true));
         unawaited(loadAccounts());
         unawaited(loadSpaces());
+        unawaited(watchMenu());
         await widget.prefs.reload();
         if (!mounted) return;
         unread.restore();
@@ -154,6 +160,8 @@ class _WorkspaceState extends State<Workspace> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     voice.useAppLanguage(context.l10n.localeName);
+    // A wider window keeps the menu on screen.
+    if (!loading) unawaited(watchMenu());
   }
 
   void update() {
@@ -163,6 +171,7 @@ class _WorkspaceState extends State<Workspace> {
   @override
   void dispose() {
     timer?.cancel();
+    menuTimer?.cancel();
     lifecycle?.dispose();
     revisionTimer?.cancel();
     widget.api?.onApproval = null;
@@ -196,6 +205,7 @@ class _WorkspaceState extends State<Workspace> {
       // The chat is ready. Notifications can finish setting up behind it.
       setState(() => loading = false);
       unawaited(loadSpaces());
+      unawaited(watchMenu());
       final device = widget.device ?? await FirebaseDevice.load();
       if (!mounted) return;
       push = PushNotificationService(
@@ -239,7 +249,7 @@ class _WorkspaceState extends State<Workspace> {
         if (thread != null) store.refreshThread(id, thread),
       ]);
       if (!mounted) return;
-      if (id == current && !settings) {
+      if (id == current && !settings && !covered) {
         seen(id, null);
         if (parent != null) seen(id, parent);
       }
@@ -259,11 +269,33 @@ class _WorkspaceState extends State<Workspace> {
     timer?.cancel();
     final id = current;
     if (!mounted || widget.api == null || id == null) return;
-    if (settings || hidden || leaving) return;
+    if (settings || hidden || covered || leaving) return;
     final busy = store.replying(id, null) || store.replying(id, parent);
     timer = Timer(
       busy ? const Duration(milliseconds: 1500) : const Duration(seconds: 6),
       () => sending.isEmpty && !leaving ? refresh(id, quiet: true) : watch(),
+    );
+  }
+
+  /// Keeps the status of the chats current while the menu is on screen.
+  Future<void> watchMenu() async {
+    bool shown() =>
+        mounted &&
+        !hidden &&
+        !covered &&
+        !leaving &&
+        (docked ? sidebarOpen : menuOpen);
+    menuTimer?.cancel();
+    if (widget.api == null || !shown()) return;
+    await store.loadActivity();
+    if (!shown()) return;
+    update();
+    menuTimer?.cancel();
+    menuTimer = Timer(
+      store.activity.containsValue('working')
+          ? const Duration(milliseconds: 1500)
+          : const Duration(seconds: 6),
+      watchMenu,
     );
   }
 
@@ -482,11 +514,18 @@ class _WorkspaceState extends State<Workspace> {
   Widget count(int n, Widget child) =>
       Badge.count(count: n, isLabelVisible: n > 0, child: child);
 
-  /// Closes the drawer and opens a full page.
-  Future<void> showPage(Widget page) {
+  /// Closes the drawer and opens a full page. New replies in the chat below
+  /// stay unread until it closes.
+  Future<void> showPage(Widget page) async {
     scaffold.currentState?.closeDrawer();
-    return Navigator.of(context)
+    covered = true;
+    await Navigator.of(context)
         .push(MaterialPageRoute<void>(builder: (_) => page));
+    covered = false;
+    if (current case final id? when mounted && !settings) {
+      unawaited(refresh(id, quiet: true));
+    }
+    unawaited(watchMenu());
   }
 
   /// Opens a shared chat page. Names and members can change there.
@@ -695,6 +734,16 @@ class _WorkspaceState extends State<Workspace> {
   Widget chatRow(Chat chat, {bool threads = true, String section = 'chat'}) {
     final selected = current == chat.id && !settings;
     final unreadCount = unread.conversation(chat.id);
+    final name = Row(
+      children: [
+        StatusDot(
+          selected && store.replying(chat.id, null)
+              ? 'working'
+              : store.activity[chat.id],
+        ),
+        Expanded(child: line(chat.name)),
+      ],
+    );
     final archivedAt = chat.archived
         ? formatTimestamp(chat.archivedAt, context.l10n.localeName)
         : null;
@@ -703,11 +752,11 @@ class _WorkspaceState extends State<Workspace> {
         Builder(
           builder: (context) => row(
             archivedAt == null
-                ? line(chat.name)
+                ? name
                 : Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      line(chat.name),
+                      name,
                       Text(
                         archivedAt,
                         maxLines: 1,
@@ -1812,6 +1861,8 @@ class _WorkspaceState extends State<Workspace> {
       child: Scaffold(
         key: scaffold,
         onDrawerChanged: (open) {
+          menuOpen = open;
+          unawaited(watchMenu());
           if (open) unawaited(loadSpaces());
         },
         drawer: docked
@@ -1898,9 +1949,11 @@ class _WorkspaceState extends State<Workspace> {
             IconButton(
               tooltip: l10n.menu,
               icon: count(unread.total, const Icon(Icons.menu)),
-              onPressed: () => docked
-                  ? setState(() => sidebarOpen = true)
-                  : scaffold.currentState!.openDrawer(),
+              onPressed: () {
+                if (!docked) return scaffold.currentState!.openDrawer();
+                setState(() => sidebarOpen = true);
+                unawaited(watchMenu());
+              },
             ),
           Expanded(
             child: Padding(

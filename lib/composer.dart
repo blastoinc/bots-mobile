@@ -12,9 +12,12 @@ import 'domain.dart';
 import 'localization.dart';
 import 'theme.dart';
 
-/// A message that could not be sent after its composer closed. It goes to the
-/// composer that is open for the chat now, or to the next one.
+/// What a chat still has to send. It outlives the composer, which closes with
+/// the chat. A message that fails goes to the composer that is open for the
+/// chat now, or to the next one.
 class UnsentMessage extends ChangeNotifier {
+  /// Ends when the last message is done, so messages keep their order.
+  Future<void> last = Future.value();
   String _text = '';
   List<PendingAttachment> _files = const [];
 
@@ -78,29 +81,25 @@ class _ComposerState extends State<Composer> with AttachmentDraft<Composer> {
   AudioRecorder? recorder;
   Timer? limit;
   final audio = <int>[];
-
-  /// Ends when the last message is done, so messages keep their order.
-  Future<void> last = Future.value();
+  late final unsent = widget.unsent ?? UnsentMessage();
 
   @override
   void initState() {
     super.initState();
-    if (widget.unsent case final unsent?) {
-      final (text, kept) = unsent.take();
-      draft.text = text;
-      files = kept;
-      unsent.addListener(restore);
-    }
+    final (text, kept) = unsent.take();
+    draft.text = text;
+    files = kept;
+    unsent.addListener(restore);
   }
 
   void restore() {
-    final (text, kept) = widget.unsent!.take();
+    final (text, kept) = unsent.take();
     giveBack(text, kept);
   }
 
   @override
   void dispose() {
-    widget.unsent?.removeListener(restore);
+    unsent.removeListener(restore);
     limit?.cancel();
     recorder?.dispose();
     draft.dispose();
@@ -128,8 +127,8 @@ class _ComposerState extends State<Composer> with AttachmentDraft<Composer> {
           }),
       ],
     );
-    final previous = last, done = Completer<void>();
-    last = done.future;
+    final previous = unsent.last, done = Completer<void>();
+    unsent.last = done.future;
     setState(() {
       draft.clear();
       files = const [];
@@ -158,7 +157,7 @@ class _ComposerState extends State<Composer> with AttachmentDraft<Composer> {
   /// Puts an unsent message back above anything typed since.
   void giveBack(String text, List<PendingAttachment> sent) {
     if (!mounted) {
-      widget.unsent?.keep(text, sent);
+      unsent.keep(text, sent);
       return;
     }
     final value = _join(text, draft.text);

@@ -28,6 +28,10 @@ class Conversations {
   /// Where a bot is replying, by conversation and reply thread.
   final thinking = <(String, String?)>{};
 
+  /// What each chat is doing, by ID: working, needs_input or done. Chats
+  /// without a status are missing, and older servers send none.
+  Map<String, String> activity = const {};
+
   /// Messages that wait for a reply to end, oldest first.
   final queued = <(String, String?), List<Message>>{};
 
@@ -128,6 +132,7 @@ class Conversations {
           state['current_user_id'] ??
           (user is Json ? user['id'] : null);
       managesGlobalKeys = state['can_manage_global_ai_keys'] == true;
+      _readActivity(state['unread']);
       chats = [
         for (final j in [...state['bots'], ...state['rooms']])
           Chat.read({
@@ -385,6 +390,24 @@ class Conversations {
       method: 'DELETE',
     );
     _queue((chat, parent), body['queued']);
+  }
+
+  /// Reads the status of every chat. The last one stays after an error.
+  Future<void> loadActivity() async {
+    try {
+      _readActivity(await api?.call('state/unread'));
+    } catch (_) {
+      // The next read tries again.
+    }
+  }
+
+  void _readActivity(Object? unread) {
+    final found = unread is Json ? unread['activity'] : null;
+    activity = {
+      if (found is Json)
+        for (final MapEntry(:key, :value) in found.entries)
+          if (value is String) key: value,
+    };
   }
 
   /// Tells the server that this person has seen a chat or reply thread.
