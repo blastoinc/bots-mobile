@@ -349,7 +349,7 @@ void main() {
       await t.pump(const Duration(seconds: 7));
       await frames(t);
       expect(reads, hasLength(1));
-      await t.tap(find.byType(BackButton));
+      await t.tap(find.byType(CloseButton));
       await frames(t);
       expect(find.text('Late reply'), findsOneWidget);
       expect(reads, hasLength(2));
