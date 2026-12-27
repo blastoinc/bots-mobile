@@ -184,6 +184,15 @@ void main() {
       expect(find.text(l10n.messageSpace), findsOneWidget);
     });
 
+    test('every role in a shared chat has a name in $language', () {
+      expect(
+        ['owner', 'admin', 'collaborator', 'viewer'].map(l10n.label),
+        language == 'es'
+            ? ['propietario', 'administrador', 'colaborador', 'lector']
+            : ['owner', 'admin', 'collaborator', 'viewer'],
+      );
+    });
+
     testWidgets('a shared chat follows new messages in $language', (t) async {
       final client = SpacesClient(connect());
       await show(

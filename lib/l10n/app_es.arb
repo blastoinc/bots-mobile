@@ -318,6 +318,8 @@
   "viewerRole": "lector",
   "editorRole": "editor",
   "memberRole": "miembro",
+  "adminRole": "administrador",
+  "collaboratorRole": "colaborador",
   "submittedStatus": "enviado",
   "connectBots": "Conectar Blasto Bots",
   "testBots": "Pruebe su dirección HTTPS de Blasto Bots.",

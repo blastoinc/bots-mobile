@@ -62,6 +62,8 @@ void main() {
   late Json activity;
   // Answers a send in place of the server below.
   Future<http.Response> Function(http.Request)? onSend;
+  // Holds back the answer to a read of the chat.
+  Future<void>? slow;
 
   Future<http.Response> server(http.Request r) async {
     final path = r.url.path, parent = r.url.queryParameters['parent_id'];
@@ -82,6 +84,7 @@ void main() {
     }
     if (path == '/api/threads/b/messages') return reply({'messages': others});
     if (path == '/api/threads/a/messages' && r.method == 'GET') {
+      await slow;
       return reply({
         if (parent != null) 'parent': {'id': parent},
         'messages': parent == null ? messages : replies,
@@ -124,6 +127,7 @@ void main() {
     queued = [];
     replies = [];
     reads = [];
+    slow = null;
     thinking = false;
     activity = {};
     onSend = null;
@@ -390,6 +394,35 @@ void main() {
       await frames(t);
       expect(reads, hasLength(1));
       await t.tap(find.byType(CloseButton));
+      await frames(t);
+      expect(find.text('Late reply'), findsOneWidget);
+      expect(reads, hasLength(2));
+    });
+
+    testWidgets('replies read in the background stay unread in $language', (
+      t,
+    ) async {
+      Future<void> go(List<AppLifecycleState> states) async {
+        for (final state in states) {
+          await messenger.handlePlatformMessage(
+            'flutter/lifecycle',
+            const StringCodec().encodeMessage('$state'),
+            (_) {},
+          );
+        }
+      }
+
+      await open(t, language);
+      expect(reads, hasLength(1));
+      final hold = Completer<void>();
+      slow = hold.future;
+      messages.add({'id': 'late', 'sender': 'Atlas', 'text': 'Late reply'});
+      await t.pump(const Duration(seconds: 7));
+      await go([AppLifecycleState.inactive, AppLifecycleState.hidden]);
+      hold.complete();
+      await frames(t);
+      expect(reads, hasLength(1));
+      await go([AppLifecycleState.inactive, AppLifecycleState.resumed]);
       await frames(t);
       expect(find.text('Late reply'), findsOneWidget);
       expect(reads, hasLength(2));

@@ -249,7 +249,7 @@ class _WorkspaceState extends State<Workspace> {
         if (thread != null) store.refreshThread(id, thread),
       ]);
       if (!mounted) return;
-      if (id == current && !settings && !covered) {
+      if (id == current && !settings && !covered && !hidden) {
         seen(id, null);
         if (parent != null) seen(id, parent);
       }

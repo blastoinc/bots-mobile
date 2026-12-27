@@ -76,6 +76,8 @@ extension LocalizedLabels on AppLocalizations {
     'viewer' => viewerRole,
     'editor' => editorRole,
     'member' => memberRole,
+    'admin' => adminRole,
+    'collaborator' => collaboratorRole,
     'submitted' => submittedStatus,
     _ => value,
   };
