@@ -57,7 +57,7 @@ void main() {
   tearDown(() => messenger.setMockMethodCallHandler(timezone, null));
 
   late List<http.Request> requests;
-  late List<Json> messages, queued, replies, reads;
+  late List<Json> messages, others, queued, replies, reads;
   late bool thinking;
   late Json activity;
   // Answers a send in place of the server below.
@@ -80,7 +80,7 @@ void main() {
         'rooms': [],
       });
     }
-    if (path == '/api/threads/b/messages') return reply({'messages': []});
+    if (path == '/api/threads/b/messages') return reply({'messages': others});
     if (path == '/api/threads/a/messages' && r.method == 'GET') {
       return reply({
         if (parent != null) 'parent': {'id': parent},
@@ -120,6 +120,7 @@ void main() {
     messages = [
       {'id': 'm', 'sender': 'Atlas', 'text': 'Topic', 'reply_count': 2},
     ];
+    others = [];
     queued = [];
     replies = [];
     reads = [];
@@ -304,6 +305,45 @@ void main() {
       await t.pumpAndSettle();
       expect(t.widget<TextField>(input).controller!.text, 'Hello\nMore');
       expect(find.text(l10n.requestFailed), findsOneWidget);
+    });
+
+    testWidgets('failed messages return in their order in $language', (
+      t,
+    ) async {
+      await open(t, language);
+      final answer = Completer<http.Response>();
+      onSend = (_) => answer.future;
+      await type(t, 'One', l10n.send);
+      await type(t, 'Two', l10n.send);
+      final input = find.byType(TextField);
+      await t.enterText(input, 'Three');
+      answer.complete(reply({}, 500));
+      await t.pumpAndSettle();
+      expect(t.widget<TextField>(input).controller!.text, 'One\nTwo\nThree');
+    });
+
+    testWidgets('a slow message does not hold back other chats in $language', (
+      t,
+    ) async {
+      await open(t, language);
+      final answer = Completer<http.Response>();
+      onSend = (_) => answer.future;
+      await type(t, 'Hello', l10n.send);
+      await frames(t);
+      await t.tap(find.byTooltip(l10n.menu));
+      await frames(t);
+      await t.tap(
+        find.descendant(of: find.byType(Drawer), matching: find.text('Nova')),
+      );
+      await frames(t);
+      others = [
+        {'id': 'n', 'sender': 'Nova', 'text': 'Late reply'},
+      ];
+      await t.pump(const Duration(seconds: 7));
+      await frames(t);
+      expect(find.text('Late reply'), findsOneWidget);
+      answer.complete(reply({'id': 's', 'sender_type': 'user', 'text': 'Hello'}));
+      await t.pumpAndSettle();
     });
 
     testWidgets('messages keep their order in a reopened chat in $language', (

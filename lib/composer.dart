@@ -83,12 +83,16 @@ class _ComposerState extends State<Composer> with AttachmentDraft<Composer> {
   final audio = <int>[];
   late final unsent = widget.unsent ?? UnsentMessage();
 
+  /// What failed messages put back. The next one goes below it.
+  String returned = '';
+  List<PendingAttachment> returnedFiles = const [];
+
   @override
   void initState() {
     super.initState();
     final (text, kept) = unsent.take();
-    draft.text = text;
-    files = kept;
+    draft.text = returned = text;
+    files = returnedFiles = kept;
     unsent.addListener(restore);
   }
 
@@ -133,6 +137,8 @@ class _ComposerState extends State<Composer> with AttachmentDraft<Composer> {
       draft.clear();
       files = const [];
     });
+    returned = '';
+    returnedFiles = const [];
     widget.onSending?.call(message, true);
     await previous;
     var ok = false;
@@ -154,19 +160,27 @@ class _ComposerState extends State<Composer> with AttachmentDraft<Composer> {
     done.complete();
   }
 
-  /// Puts an unsent message back above anything typed since.
+  /// Puts an unsent message back above anything typed since, and below the
+  /// messages that failed before it.
   void giveBack(String text, List<PendingAttachment> sent) {
     if (!mounted) {
       unsent.keep(text, sent);
       return;
     }
-    final value = _join(text, draft.text);
+    final typed = draft.text;
+    final first = typed.startsWith(returned) ? returned : '';
+    var since = typed.substring(first.length);
+    if (first.isNotEmpty && since.startsWith('\n')) since = since.substring(1);
+    returned = _join(first, text);
+    final value = _join(returned, since);
+    final earlier = files.takeWhile(returnedFiles.contains).length;
+    returnedFiles = [...returnedFiles, ...sent];
     setState(() {
       draft.value = TextEditingValue(
         text: value,
         selection: TextSelection.collapsed(offset: value.length),
       );
-      files = [...sent, ...files];
+      files = [...files.take(earlier), ...sent, ...files.skip(earlier)];
     });
   }
 

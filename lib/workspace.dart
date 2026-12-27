@@ -273,9 +273,13 @@ class _WorkspaceState extends State<Workspace> {
     final busy = store.replying(id, null) || store.replying(id, parent);
     timer = Timer(
       busy ? const Duration(milliseconds: 1500) : const Duration(seconds: 6),
-      () => sending.isEmpty && !leaving ? refresh(id, quiet: true) : watch(),
+      () => leaving || busySending(id) ? watch() : refresh(id, quiet: true),
     );
   }
+
+  /// This chat has a message on its way. Reading it now could miss that one.
+  bool busySending(String id) =>
+      sending.any((spot) => spot.$1 == (drafts[id] ?? id));
 
   /// Keeps the status of the chats current while the menu is on screen.
   Future<void> watchMenu() async {
