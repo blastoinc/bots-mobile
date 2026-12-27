@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:bots_mobile/domain.dart';
 import 'package:bots_mobile/l10n/app_localizations.dart';
+import 'package:bots_mobile/localization.dart';
 import 'package:bots_mobile/notifications.dart';
 import 'package:bots_mobile/shared_panel.dart';
 import 'package:bots_mobile/shared_spaces.dart';
