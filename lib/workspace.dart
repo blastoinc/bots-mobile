@@ -1284,7 +1284,7 @@ class _WorkspaceState extends State<Workspace> {
       return Padding(
         key: ValueKey(m.id),
         padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Text(
+        child: ChatMarkdown(
           context.messageText(m, false),
           style: TextStyle(color: palette.muted, fontSize: 13),
         ),

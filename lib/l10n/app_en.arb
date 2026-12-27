@@ -719,6 +719,7 @@
   "moreInCore": "More in Blasto Core",
   "yourAccount": "Your account",
   "licenseTitle": "License and trial",
+  "licenseActive": "Active",
   "licenseSelfHosted": "This installation uses its own license.",
   "licenseUnavailable": "License verification is temporarily unavailable. Please try again shortly.",
   "aiKeys": "AI provider keys",

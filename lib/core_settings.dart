@@ -37,7 +37,11 @@ class _CoreSettingsState extends State<CoreSettings> {
       return context.l10n.licenseUnavailable;
     }
     if (status['mode'] == 'self_hosted') return context.l10n.licenseSelfHosted;
-    return [status['plan'], status['status']].whereType<String>().join(' · ');
+    // A valid license is always active.
+    return [
+      status['plan'],
+      context.l10n.licenseActive,
+    ].whereType<String>().join(' · ');
   }
 
   Future<void> open(Uri url) async {

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:bots_mobile/chat_markdown.dart';
 import 'package:bots_mobile/chat_status.dart';
 import 'package:bots_mobile/conversations.dart';
 import 'package:bots_mobile/domain.dart';
@@ -77,6 +78,7 @@ void main() {
         'rooms': [],
       });
     }
+    if (path == '/api/threads/b/messages') return reply({'messages': []});
     if (path == '/api/threads/a/messages' && r.method == 'GET') {
       return reply({
         if (parent != null) 'parent': {'id': parent},
@@ -270,6 +272,52 @@ void main() {
       expect(t.widget<TextField>(input).controller!.text, isEmpty);
       expect(find.text('Hello'), findsOneWidget);
       expect(find.text(l10n.requestFailed), findsNothing);
+    });
+
+    testWidgets('a failed message returns to a reopened chat in $language', (
+      t,
+    ) async {
+      await open(t, language);
+      final answer = Completer<http.Response>();
+      onSend = (_) => answer.future;
+      await type(t, 'Hello', l10n.send);
+      await frames(t);
+      for (final name in ['Nova', 'Atlas']) {
+        await t.tap(find.byTooltip(l10n.menu));
+        await frames(t);
+        await t.tap(
+          find.descendant(of: find.byType(Drawer), matching: find.text(name)),
+        );
+        await frames(t);
+        expect(
+          find.text('Hello'),
+          name == 'Atlas' ? findsOneWidget : findsNothing,
+        );
+      }
+      final input = find.byType(TextField);
+      await t.enterText(input, 'More');
+
+      answer.complete(reply({}, 500));
+      await t.pumpAndSettle();
+      expect(t.widget<TextField>(input).controller!.text, 'Hello\nMore');
+      expect(find.text(l10n.requestFailed), findsOneWidget);
+    });
+
+    testWidgets('system notes render Markdown in $language', (t) async {
+      messages.add({
+        'id': 'n',
+        'sender_type': 'system',
+        'sender': 'System',
+        'text': '**Atlas** joined',
+      });
+      await open(t, language);
+      expect(
+        find.descendant(
+          of: find.byType(ChatMarkdown),
+          matching: find.text('Atlas joined'),
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('a reply thread loads its own messages in $language', (

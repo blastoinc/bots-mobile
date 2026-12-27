@@ -121,7 +121,7 @@ void main() {
       );
       await show(t, language, page());
       expect(find.text('user-1'), findsOneWidget);
-      expect(find.text('Team · active'), findsOneWidget);
+      expect(find.text('Team · ${l10n.licenseActive}'), findsOneWidget);
       await t.tap(find.text(l10n.machines));
       await t.pumpAndSettle();
       await t.tap(find.text(l10n.moreInCore));

@@ -12,14 +12,23 @@ import 'domain.dart';
 import 'localization.dart';
 import 'theme.dart';
 
-/// A message that could not be sent while its composer was closed.
-class UnsentMessage {
-  String text = '';
-  List<PendingAttachment> files = const [];
+/// A message that could not be sent after its composer closed. It goes to the
+/// composer that is open for the chat now, or to the next one.
+class UnsentMessage extends ChangeNotifier {
+  String _text = '';
+  List<PendingAttachment> _files = const [];
 
   void keep(String text, List<PendingAttachment> files) {
-    this.text = _join(this.text, text);
-    this.files = [...this.files, ...files];
+    _text = _join(_text, text);
+    _files = [..._files, ...files];
+    notifyListeners();
+  }
+
+  (String, List<PendingAttachment>) take() {
+    final kept = (_text, _files);
+    _text = '';
+    _files = const [];
+    return kept;
   }
 }
 
@@ -77,16 +86,21 @@ class _ComposerState extends State<Composer> with AttachmentDraft<Composer> {
   void initState() {
     super.initState();
     if (widget.unsent case final unsent?) {
-      draft.text = unsent.text;
-      files = unsent.files;
-      unsent
-        ..text = ''
-        ..files = const [];
+      final (text, kept) = unsent.take();
+      draft.text = text;
+      files = kept;
+      unsent.addListener(restore);
     }
+  }
+
+  void restore() {
+    final (text, kept) = widget.unsent!.take();
+    giveBack(text, kept);
   }
 
   @override
   void dispose() {
+    widget.unsent?.removeListener(restore);
     limit?.cancel();
     recorder?.dispose();
     draft.dispose();

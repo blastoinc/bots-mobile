@@ -719,6 +719,7 @@
   "moreInCore": "Más en Blasto Core",
   "yourAccount": "Su cuenta",
   "licenseTitle": "Licencia y prueba",
+  "licenseActive": "Activa",
   "licenseSelfHosted": "Esta instalación usa su propia licencia.",
   "licenseUnavailable": "La verificación de la licencia no está disponible temporalmente. Vuelva a intentarlo en breve.",
   "aiKeys": "Claves de proveedores de IA",
