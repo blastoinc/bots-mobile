@@ -146,11 +146,15 @@ void main() {
     }
   }
 
-  Future<void> open(WidgetTester t, String language) async {
+  Future<void> open(
+    WidgetTester t,
+    String language, {
+    Map<String, Object> saved = const {},
+  }) async {
     t.view.devicePixelRatio = 1;
     t.view.physicalSize = const Size(390, 844);
     addTearDown(t.view.reset);
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues(saved);
     await t.pumpWidget(
       MaterialApp(
         locale: Locale(language),
@@ -468,6 +472,29 @@ void main() {
         ),
         findsOneWidget,
       );
+    });
+
+    testWidgets('a reply thread stays unread until it loads in $language', (
+      t,
+    ) async {
+      const key = 'unread:https://bots.example';
+      final badge = [
+        jsonEncode(['a', 'm', 1]),
+      ];
+      await open(t, language, saved: {key: badge});
+      final prefs = await SharedPreferences.getInstance();
+      final chat = Completer<void>(), thread = Completer<void>();
+      slow = chat.future;
+      await t.pump(const Duration(seconds: 7));
+      slow = thread.future;
+      await t.tap(find.text(l10n.replies(2)));
+      await frames(t);
+      chat.complete();
+      await frames(t);
+      expect(prefs.getStringList(key), badge);
+      thread.complete();
+      await frames(t);
+      expect(prefs.getStringList(key), isEmpty);
     });
 
     testWidgets('a reply thread loads its own messages in $language', (

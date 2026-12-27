@@ -251,7 +251,8 @@ class _WorkspaceState extends State<Workspace> {
       if (!mounted) return;
       if (id == current && !settings && !covered && !hidden) {
         seen(id, null);
-        if (parent != null) seen(id, parent);
+        // A thread opened during this read has not loaded yet.
+        if (thread != null && thread == parent) seen(id, thread);
       }
     } catch (e) {
       if (!quiet) fail(e);
