@@ -26,6 +26,33 @@ class _Changes<T> {
   }
 }
 
+/// What the app knows about the messages of a chat or reply thread, besides
+/// the messages.
+class _Place {
+  /// Marks the newest read, so the next one brings only what changed. Older
+  /// servers send none, and then every read brings everything.
+  String? cursor;
+
+  /// The message a reply thread belongs to.
+  Message? original;
+
+  /// The words so far of a reply that is not done.
+  Message? writing;
+
+  /// Whether there are messages before the first one here, the read that is
+  /// bringing them, and whether the last one failed.
+  bool older = false, failed = false;
+  Object? page;
+
+  /// Sent messages that are here before a read brought them.
+  final sent = <String>{};
+
+  /// Changed messages that are not here yet, or null for a deleted one. A page
+  /// on its way may still hold the old version, and no later read brings the
+  /// change again.
+  final skipped = <String, Message?>{};
+}
+
 class Conversations {
   Conversations(this.prefs, this.api);
   final SharedPreferences prefs;
@@ -45,6 +72,7 @@ class Conversations {
 
   /// Replies loaded for an open thread, by conversation and parent message.
   final replies = <(String, String), List<Message>>{};
+  final _places = <(String, String?), _Place>{};
 
   /// Where a bot is replying, by conversation and reply thread.
   final thinking = <(String, String?)>{};
@@ -86,7 +114,24 @@ class Conversations {
   /// The newest message a person or bot wrote in a chat or reply thread.
   Message? tail(String chat, String? parent) =>
       thread(chat, parent).where((m) => !m.system).lastOrNull ??
-      history(chat).where((m) => m.id == parent).firstOrNull;
+      original(chat, parent);
+
+  /// The message a reply thread belongs to. It may be older than the messages
+  /// that are here.
+  Message? original(String chat, String? id) =>
+      history(chat).where((m) => m.id == id).firstOrNull ??
+      _places[(chat, id)]?.original;
+
+  /// Marks the newest read of a chat or reply thread. Null for older servers.
+  String? cursor(String chat, String? parent) =>
+      _places[(chat, parent)]?.cursor;
+
+  /// The words so far of a reply that a bot is writing.
+  Message? writing(String chat, String? parent) =>
+      _places[(chat, parent)]?.writing;
+
+  /// Whether the server has messages before the first one here.
+  bool hasOlder(String chat) => _places[(chat, null)]?.older ?? false;
 
   /// Whether a bot is replying in a chat or reply thread. Older servers only
   /// report it for the whole chat.
@@ -231,6 +276,7 @@ class Conversations {
     activity = const {};
     messages.clear();
     replies.clear();
+    _places.clear();
     parents.clear();
     queued.clear();
     thinking.clear();
@@ -355,8 +401,13 @@ class Conversations {
         throw const FormatException();
       }
     }
+    // Reads that started before this may still bring what is gone.
+    _requests.updateAll(
+      (key, version) => key.$1 == chat.id ? version + 1 : version,
+    );
     messages[chat.id] = [];
     replies.removeWhere((key, _) => key.$1 == chat.id);
+    _places.removeWhere((key, _) => key.$1 == chat.id);
     thinking.removeWhere((key) => key.$1 == chat.id);
     queued.removeWhere((key, _) => key.$1 == chat.id);
     usage.removeWhere((key, _) => key.$1 == chat.id);
@@ -438,12 +489,43 @@ class Conversations {
   int _next((String, String?) key) =>
       _requests[key] = (_requests[key] ?? 0) + 1;
 
-  Future<void> refresh(String chat) async {
+  /// How many messages of a chat are read at once.
+  static const _page = 50;
+
+  /// Reads the newest page of a chat or all replies of a thread. Later reads
+  /// bring only what changed since the [after] cursor. With [wait], the server
+  /// answers when something changes, or after six seconds.
+  Future<Json> _read((String, String?) key, String? after, bool wait) {
+    final (chat, parent) = key;
+    final query = Uri(
+      queryParameters: {
+        'parent_id': ?parent,
+        'after': ?after,
+        if (after != null && wait) 'wait': '6',
+        if (after == null && parent == null) 'limit': '$_page',
+      },
+    ).query;
+    return api!.call('${path(chat)}?$query');
+  }
+
+  Future<void> refresh(String chat, {bool wait = false}) async {
     if (api == null) return;
     final key = (chat, null);
-    final version = _next(key);
-    final body = await api!.call(path(chat));
+    final version = _next(key), after = cursor(chat, null);
+    final body = await _read(key, after, wait);
     if (version != _requests[key]) return;
+    final before = history(chat);
+    final list = _received(key, after, body, before, _rows(chat, body));
+    messages[chat] = list;
+    if (!identical(list, before) || !saved.isNewest(chat)) {
+      saved.keepMessages(chat, list);
+    }
+    _report(chat, null, body);
+    _progress(chat, null, body);
+  }
+
+  /// The messages in an answer about a chat.
+  List<Message> _rows(String chat, Json body) {
     String? parent;
     bool changed = false;
     // Older servers return replies here too. Their flat histories associate
@@ -461,32 +543,136 @@ class Conversations {
       }
       rows.add(Message.read({...j, 'parent_id': p}));
     }
-    final before = history(chat), list = _update(before, rows);
-    messages[chat] = list;
-    if (!identical(list, before) || !saved.isNewest(chat)) {
-      saved.keepMessages(chat, list);
-    }
-    _report(chat, null, body);
-    _progress(chat, null, body);
     if (changed) save();
+    return rows;
   }
 
   /// Loads the replies to one message. The chat itself only counts them.
-  Future<void> refreshThread(String chat, String parent) async {
+  Future<void> refreshThread(
+    String chat,
+    String parent, {
+    bool wait = false,
+  }) async {
     if (api == null) return;
     final key = (chat, parent);
-    final version = _next(key);
-    final body = await api!.call(
-      '${path(chat)}?parent_id=${Uri.encodeQueryComponent(parent)}',
-    );
+    final version = _next(key), after = cursor(chat, parent);
+    final body = await _read(key, after, wait);
+    final original = body['parent'];
     // Older servers ignore parent_id and send every message with the chat.
-    if (version != _requests[key] || body['parent'] is! Json) return;
-    replies[key] = _update(replies[key], [
+    if (version != _requests[key] || original is! Json) return;
+    final place = _places.putIfAbsent(key, _Place.new);
+    if (after != null && body['reset'] == true) {
+      // This is only the newest page, and replies always show in full.
+      place.cursor = null;
+      return refreshThread(chat, parent);
+    }
+    place.original = _update(
+      [?place.original],
+      [Message.read(original)],
+    ).single;
+    replies[key] = _received(key, after, body, replies[key], [
       for (final Json j in body['messages'])
         Message.read({...j, 'parent_id': parent}),
     ]);
     _report(chat, parent, body);
     _progress(chat, parent, body);
+  }
+
+  /// The messages of a chat or reply thread after a read brought [rows]. They
+  /// are the changes since [after], or everything if the server does not know
+  /// that cursor or sends none.
+  List<Message> _received(
+    (String, String?) key,
+    String? after,
+    Json body,
+    List<Message>? before,
+    List<Message> rows,
+  ) {
+    final place = _places.putIfAbsent(key, _Place.new);
+    final cursor = body['cursor'];
+    place.cursor = cursor is String ? cursor : null;
+    if (place.failed) {
+      // Older messages can be asked for again.
+      place.failed = false;
+      changes++;
+    }
+    if (before == null ||
+        after == null ||
+        place.cursor == null ||
+        body['reset'] == true) {
+      final older = key.$2 == null && body['has_more'] == true;
+      if (older != place.older) changes++;
+      place
+        ..older = older
+        ..page = null
+        ..sent.clear()
+        ..skipped.clear();
+      return _update(before, rows);
+    }
+    final removed = {
+      if (body['removed'] case final List ids) ...ids.whereType<String>(),
+    };
+    if (rows.isEmpty && removed.isEmpty) return before;
+    // A sent message moves behind those that the server got before it.
+    final arrived = {
+      for (final m in rows)
+        if (place.sent.remove(m.id)) m.id,
+    };
+    final list = [
+      for (final m in before)
+        if (!removed.contains(m.id) && !arrived.contains(m.id)) m,
+    ];
+    final newest = list
+        .where((m) => m.parent == key.$2 && !place.sent.contains(m.id))
+        .lastOrNull
+        ?.createdAt;
+    if (place.older) {
+      for (final id in removed) {
+        place.skipped[id] = null;
+      }
+    }
+    for (final m in rows) {
+      final index = list.indexWhere((v) => v.id == m.id);
+      if (index >= 0) {
+        list[index] = m;
+      } else if (place.older &&
+          newest != null &&
+          (m.createdAt?.compareTo(newest) ?? 0) < 0) {
+        place.skipped[m.id] = m;
+      } else {
+        list.add(m);
+      }
+    }
+    return _update(before, list);
+  }
+
+  /// Reads the messages before the first one here. After an error, this waits
+  /// until the chat can be read again.
+  Future<void> loadOlder(String chat) async {
+    final place = _places[(chat, null)], first = history(chat).firstOrNull;
+    if (place == null || first == null) return;
+    if (!place.older || place.failed || place.page != null) return;
+    final page = place.page = Object();
+    try {
+      final query = Uri(
+        queryParameters: {'before': first.id, 'limit': '$_page'},
+      ).query;
+      final body = await api!.call('${path(chat)}?$query');
+      // The list started over, so this page may not belong before it.
+      if (_places[(chat, null)]?.page != page) return;
+      final rows = _rows(chat, body), skipped = place.skipped;
+      messages[chat] = [
+        for (final m in rows)
+          if (skipped.containsKey(m.id)) ?skipped.remove(m.id) else m,
+        ...history(chat),
+      ];
+      place.older = rows.isNotEmpty && body['has_more'] == true;
+      changes++;
+    } catch (_) {
+      if (place.page == page) place.failed = true;
+    } finally {
+      if (place.page == page) place.page = null;
+    }
   }
 
   /// The messages after a read. One that did not change stays the same object,
@@ -514,6 +700,20 @@ class Conversations {
       if (thinking.remove(key)) changes++;
       _waiting.remove(key);
     }
+    final place = _places.putIfAbsent(key, _Place.new);
+    final words = body['thinking'] == true ? body['writing'] : null;
+    place.writing = _update(
+      [?place.writing],
+      [
+        if (words case {'text': final String text} when text.isNotEmpty)
+          Message.read({
+            'id': 'writing',
+            'sender': words['sender'],
+            'text': text,
+            'parent_id': parent,
+          }),
+      ],
+    ).firstOrNull;
     _queue(key, body['queued']);
   }
 
@@ -624,7 +824,10 @@ class Conversations {
         final list = result['queued'] == true
             ? queued.putIfAbsent(key, () => [])
             : replies[key] ?? history(chat.id);
-        if (!list.any((m) => m.id == sent.id)) list.add(sent);
+        if (!list.any((m) => m.id == sent.id)) {
+          list.add(sent);
+          if (result['queued'] != true) _places[key]?.sent.add(sent.id);
+        }
         // The next read brings nothing new, so it would not save this message.
         if (identical(list, messages[chat.id])) {
           saved.keepMessages(chat.id, list);

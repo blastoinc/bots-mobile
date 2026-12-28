@@ -705,6 +705,7 @@
     }
   },
   "statusReadingFiles": "Reading files...",
+  "statusWriting": "Writing...",
   "pendingApprovals": "Pending approvals",
   "approvalRequired": "This action needs approval.",
   "deny": "Deny",
