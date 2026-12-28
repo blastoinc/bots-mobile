@@ -20,6 +20,7 @@ import 'domain.dart';
 import 'editor.dart';
 import 'help_screen.dart';
 import 'localization.dart';
+import 'message_list.dart';
 import 'notifications.dart';
 import 'ops_panel.dart';
 import 'qr_login.dart';
@@ -97,8 +98,18 @@ class _WorkspaceState extends State<Workspace> {
   final outgoing = <(String, String?), List<Message>>{};
   final sending = <(String, String?)>[];
 
-  /// Messages that failed after their composer closed, by [place].
+  /// What a closed composer still had to send, by [place].
   final unsent = <(String, String?), UnsentMessage>{};
+
+  /// How far up each chat and reply thread is scrolled, by [place].
+  final scrolls = <(String, String?), ChatScroll>{};
+
+  /// The rows built for messages, and what they show besides the message. The
+  /// same row again costs nothing.
+  final rows = Expando<(Object, Widget)>(), roots = Expando<(Object, Widget)>();
+
+  /// [Conversations.changes] when the screen was drawn last.
+  int drawn = 0;
 
   /// Why the last message in a [place] was not sent. Shown above its composer.
   final problems = <(String, String?), String>{};
@@ -197,6 +208,9 @@ class _WorkspaceState extends State<Workspace> {
     switcher.removeListener(update);
     switcher.dispose();
     search.dispose();
+    for (final scroll in scrolls.values) {
+      scroll.dispose();
+    }
     voice.dispose();
     unread.dispose();
     push?.dispose();
@@ -253,7 +267,7 @@ class _WorkspaceState extends State<Workspace> {
       unawaited(pushStart ??= startPush());
       if (tapped case final target?) {
         tapped = null;
-        open(target.chat, target.parent);
+        openTapped(target);
       }
     } catch (e) {
       loadFailed = true;
@@ -331,7 +345,8 @@ class _WorkspaceState extends State<Workspace> {
       again =
           e is! ApiException || (e.statusCode != 403 && e.statusCode != 404);
     }
-    update();
+    // The status of a reply also changes with the time.
+    if (store.changes != drawn || replying(id)) update();
     if (id == current && again) watch();
     return done;
   }
@@ -343,9 +358,10 @@ class _WorkspaceState extends State<Workspace> {
     final id = current;
     if (!mounted || widget.api == null || id == null) return;
     if (settings || hidden || covered || leaving) return;
-    final busy = store.replying(id, null) || store.replying(id, parent);
     timer = Timer(
-      busy ? const Duration(milliseconds: 1500) : const Duration(seconds: 6),
+      replying(id)
+          ? const Duration(milliseconds: 1500)
+          : const Duration(seconds: 6),
       () {
         if (leaving || busySending(id)) {
           watch();
@@ -357,6 +373,9 @@ class _WorkspaceState extends State<Workspace> {
       },
     );
   }
+
+  bool replying(String id) =>
+      store.replying(id, null) || store.replying(id, parent);
 
   /// This chat has a message on its way. Reading it now could miss that one.
   bool busySending(String id) =>
@@ -374,7 +393,7 @@ class _WorkspaceState extends State<Workspace> {
     if (widget.api == null || !shown()) return;
     await store.loadActivity();
     if (!shown()) return;
-    update();
+    if (store.changes != drawn) update();
     menuTimer?.cancel();
     menuTimer = Timer(
       store.activity.containsValue('working')
@@ -434,12 +453,18 @@ class _WorkspaceState extends State<Workspace> {
       if (opening && store.find(t.chat) == null) {
         tapped = t;
       } else {
-        open(t.chat, t.parent);
+        openTapped(t);
       }
     } else {
       unread.receive(t);
       if (current == t.chat && !settings) refresh(t.chat);
     }
+  }
+
+  /// Shows the message a notification is about, which is the newest one.
+  void openTapped(Target t) {
+    scrolls[(drafts[t.chat] ?? t.chat, t.parent)]?.toNewest();
+    open(t.chat, t.parent);
   }
 
   void open(String id, [String? thread]) {
@@ -1458,6 +1483,26 @@ class _WorkspaceState extends State<Workspace> {
     // The server keeps one level of replies. Older ones allow more.
     final leaf =
         m.parent != null && store.replies.containsKey((chat.id, m.parent));
+    final rule = ruled && !mine && palette.dark;
+    final label = Theme.of(context).textTheme.labelLarge;
+    final built = root ? roots : rows;
+    final facts = (
+      chat,
+      bot,
+      replies,
+      response,
+      answered,
+      n,
+      named,
+      leaf,
+      rule,
+      context.l10n,
+      palette,
+      label,
+    );
+    if (built[m] case (final before, final same) when before == facts) {
+      return same;
+    }
     final style = mine
         ? TextStyle(color: palette.ink, fontSize: 16, height: 1.5)
         : replyStyle(context);
@@ -1513,7 +1558,7 @@ class _WorkspaceState extends State<Workspace> {
               if (response != null)
                 Text(
                   context.l10n.yourAnswer(response.text),
-                  style: Theme.of(context).textTheme.labelLarge,
+                  style: label,
                 ),
             ] else if (question != null)
               QuestionCard(
@@ -1574,8 +1619,7 @@ class _WorkspaceState extends State<Workspace> {
         ),
       ),
     );
-    final rule = ruled && !mine && palette.dark;
-    return DecoratedBox(
+    final next = DecoratedBox(
       key: ValueKey(m.id),
       decoration: BoxDecoration(
         border: rule ? Border(bottom: BorderSide(color: palette.line)) : null,
@@ -1584,6 +1628,8 @@ class _WorkspaceState extends State<Workspace> {
           ? Padding(padding: const EdgeInsets.only(bottom: 16), child: row)
           : row,
     );
+    built[m] = (facts, next);
+    return next;
   }
 
   void back() {
@@ -1669,6 +1715,48 @@ class _WorkspaceState extends State<Workspace> {
         ? context.l10n.statusWorking
         : null;
     final problem = problems[spot];
+    // The list is reversed, so the newest is first.
+    final below = <Widget>[
+      if (problem != null)
+        Semantics(
+          key: const ValueKey('problem'),
+          liveRegion: true,
+          child: Text(
+            problem,
+            style: TextStyle(color: BlastoPalette.of(context).dangerText),
+          ),
+        ),
+      ...[
+        for (final (i, m) in queued.indexed)
+          waitingRow(chat, thread, m, i, sent: true),
+        if (replying)
+          for (final (i, m) in outbox.indexed)
+            waitingRow(chat, thread, m, queued.length + i),
+      ].reversed,
+      if (status != null)
+        Align(
+          key: const ValueKey('status'),
+          alignment: AlignmentDirectional.centerStart,
+          child: Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: ChatStatus(status),
+          ),
+        ),
+      if (!replying)
+        for (final m in outbox.reversed)
+          Opacity(
+            key: ValueKey(m.id),
+            opacity: .6,
+            child: IgnorePointer(child: message(chat, m, root: true)),
+          ),
+    ];
+    Widget top() => root == null
+        ? Text(
+            key: const ValueKey('original'),
+            context.l10n.originalUnavailable,
+          )
+        : message(chat, root, root: true, ruled: items.isNotEmpty);
+
     return Column(
       children: [
         if (thread != null)
@@ -1701,66 +1789,27 @@ class _WorkspaceState extends State<Workspace> {
                             status == null &&
                             problem == null
                         ? greeting(chat)
-                        : ListView(
+                        : MessageList(
                             key: ValueKey((chat.id, thread)),
-                            reverse: true,
+                            scroll: scrolls.putIfAbsent(spot, ChatScroll.new),
                             padding: EdgeInsets.symmetric(
                               horizontal: inset,
                               vertical: 12,
                             ),
-                            children: [
-                              if (problem != null)
-                                Semantics(
-                                  liveRegion: true,
-                                  child: Text(
-                                    problem,
-                                    style: TextStyle(
-                                      color: BlastoPalette.of(context)
-                                          .dangerText,
-                                    ),
-                                  ),
-                                ),
-                              // The list is reversed, so the newest is first.
-                              ...[
-                                for (final (i, m) in queued.indexed)
-                                  waitingRow(chat, thread, m, i, sent: true),
-                                if (replying)
-                                  for (final (i, m) in outbox.indexed)
-                                    waitingRow(
-                                      chat,
-                                      thread,
-                                      m,
-                                      queued.length + i,
-                                    ),
-                              ].reversed,
-                              if (status != null)
-                                Align(
-                                  alignment: AlignmentDirectional.centerStart,
-                                  child: Padding(
-                                    padding: const EdgeInsets.only(top: 8),
-                                    child: ChatStatus(status),
-                                  ),
-                                ),
-                              if (!replying)
-                                for (final m in outbox.reversed)
-                                  Opacity(
-                                    opacity: .6,
-                                    child: IgnorePointer(
-                                      child: message(chat, m, root: true),
-                                    ),
-                                  ),
-                              for (final (i, m) in items.indexed)
-                                message(chat, m, ruled: i > 0),
-                              if (root != null)
-                                message(
-                                  chat,
-                                  root,
-                                  root: true,
-                                  ruled: items.isNotEmpty,
-                                )
-                              else if (thread != null)
-                                Text(context.l10n.originalUnavailable),
+                            ids: [
+                              for (final row in below)
+                                (row.key! as ValueKey<String>).value,
+                              for (final m in items) m.id,
+                              if (thread != null) root?.id ?? 'original',
                             ],
+                            row: (_, index) {
+                              final i = index - below.length;
+                              return i < 0
+                                  ? below[index]
+                                  : i < items.length
+                                  ? message(chat, items[i], ruled: i > 0)
+                                  : top();
+                            },
                           ),
                   ),
                   // Scrolls when a keyboard or large text leaves little room.
@@ -1792,6 +1841,7 @@ class _WorkspaceState extends State<Workspace> {
                               if (sending) {
                                 problems.remove(spot);
                                 list.add(message);
+                                scrolls[spot]?.toNewest();
                               } else {
                                 list.remove(message);
                               }
@@ -1944,6 +1994,7 @@ class _WorkspaceState extends State<Workspace> {
         ),
       );
     }
+    drawn = store.changes;
     final chat = active;
     final split = wide && parent != null && !settings && chat != null;
     final showSidebar = docked && sidebarOpen;
@@ -1963,7 +2014,8 @@ class _WorkspaceState extends State<Workspace> {
             ? null
             : Drawer(
                 width: min(304, MediaQuery.sizeOf(context).width * .84),
-                child: sidebar(),
+                // Built only while it is open.
+                child: Builder(builder: (_) => sidebar()),
               ),
         body: Row(
           children: [

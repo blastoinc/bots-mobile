@@ -183,6 +183,15 @@ void main() {
       expect(file.readAsStringSync(), contains('New reply'));
     });
 
+    test('keeps a sent message without another change', () async {
+      final prefs = await keepCopy();
+      final store = Conversations(prefs, connect())..restore();
+      await store.send(store.find('a')!, 'Hello', null, null);
+      await store.refresh('a');
+      final next = Conversations(prefs, connect())..restore();
+      expect(next.history('a').map((m) => m.text), ['Saved reply', 'Hello']);
+    });
+
     test('keeps the newest messages of the chats read last', () async {
       final prefs = await SharedPreferences.getInstance();
       final saved = SavedChats(prefs, connect());

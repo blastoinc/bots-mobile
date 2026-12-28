@@ -21,6 +21,10 @@ class UnsentMessage extends ChangeNotifier {
   String _text = '';
   List<PendingAttachment> _files = const [];
 
+  /// What a person was still writing when the composer closed.
+  String _typed = '';
+  List<PendingAttachment> _picked = const [];
+
   void keep(String text, List<PendingAttachment> files) {
     _text = _join(_text, text);
     _files = [..._files, ...files];
@@ -31,6 +35,32 @@ class UnsentMessage extends ChangeNotifier {
     final kept = (_text, _files);
     _text = '';
     _files = const [];
+    return kept;
+  }
+
+  /// Keeps what a closing composer holds: the messages that came back, and what
+  /// was written below them.
+  void close(
+    (String, List<PendingAttachment>) failed,
+    (String, List<PendingAttachment>) draft,
+  ) {
+    if (hasListeners) {
+      // The chat moved to another composer, as when the phone is turned.
+      scheduleMicrotask(
+        () => keep(_join(failed.$1, draft.$1), [...failed.$2, ...draft.$2]),
+      );
+      return;
+    }
+    _text = failed.$1;
+    _files = failed.$2;
+    _typed = draft.$1;
+    _picked = draft.$2;
+  }
+
+  (String, List<PendingAttachment>) takeDraft() {
+    final kept = (_typed, _picked);
+    _typed = '';
+    _picked = const [];
     return kept;
   }
 }
@@ -91,8 +121,11 @@ class _ComposerState extends State<Composer> with AttachmentDraft<Composer> {
   void initState() {
     super.initState();
     final (text, kept) = unsent.take();
-    draft.text = returned = text;
-    files = returnedFiles = kept;
+    final (typed, picked) = unsent.takeDraft();
+    draft.text = _join(text, typed);
+    returned = text;
+    files = [...kept, ...picked];
+    returnedFiles = kept;
     unsent.addListener(restore);
   }
 
@@ -101,9 +134,25 @@ class _ComposerState extends State<Composer> with AttachmentDraft<Composer> {
     giveBack(text, kept);
   }
 
+  /// The text that failed messages put back, and what was typed below it.
+  (String, String) get parts {
+    final typed = draft.text;
+    if (returned.isEmpty || !typed.startsWith(returned)) return ('', typed);
+    final since = typed.substring(returned.length);
+    return (returned, since.startsWith('\n') ? since.substring(1) : since);
+  }
+
+  /// How many files failed messages put back.
+  int get earlier => files.takeWhile(returnedFiles.contains).length;
+
   @override
   void dispose() {
     unsent.removeListener(restore);
+    final (first, since) = parts;
+    unsent.close(
+      (first, files.take(earlier).toList()),
+      (since, files.skip(earlier).toList()),
+    );
     limit?.cancel();
     recorder?.dispose();
     draft.dispose();
@@ -167,13 +216,10 @@ class _ComposerState extends State<Composer> with AttachmentDraft<Composer> {
       unsent.keep(text, sent);
       return;
     }
-    final typed = draft.text;
-    final first = typed.startsWith(returned) ? returned : '';
-    var since = typed.substring(first.length);
-    if (first.isNotEmpty && since.startsWith('\n')) since = since.substring(1);
+    final (first, since) = parts;
     returned = _join(first, text);
     final value = _join(returned, since);
-    final earlier = files.takeWhile(returnedFiles.contains).length;
+    final earlier = this.earlier;
     returnedFiles = [...returnedFiles, ...sent];
     setState(() {
       draft.value = TextEditingValue(

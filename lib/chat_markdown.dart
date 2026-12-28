@@ -17,6 +17,13 @@ class ChatMarkdown extends StatefulWidget {
 
 class _ChatMarkdownState extends State<ChatMarkdown> {
   final _taps = <TapGestureRecognizer>[];
+  late List<MdBlock> _blocks = parseMarkdown(widget.text);
+
+  @override
+  void didUpdateWidget(ChatMarkdown old) {
+    super.didUpdateWidget(old);
+    if (old.text != widget.text) _blocks = parseMarkdown(widget.text);
+  }
 
   @override
   void dispose() {
@@ -34,12 +41,11 @@ class _ChatMarkdownState extends State<ChatMarkdown> {
     _taps.clear();
     final style = widget.style ?? DefaultTextStyle.of(context).style;
     final palette = BlastoPalette.of(context);
-    final blocks = parseMarkdown(widget.text);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       spacing: 8,
-      children: [for (final block in blocks) _block(block, style, palette)],
+      children: [for (final block in _blocks) _block(block, style, palette)],
     );
   }
 
