@@ -147,9 +147,14 @@ class _QuestionCardState extends State<QuestionCard> {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       QuestionField(widget.question, value, (v) => setState(() => value = v)),
-      FilledButton(
-        onPressed: sent || !answered(value) ? null : submit,
-        child: Text(sent ? context.l10n.submitted : context.l10n.submit),
+      // A second tap must not reach the message behind, which opens its replies.
+      GestureDetector(
+        onTap: () {},
+        excludeFromSemantics: true,
+        child: FilledButton(
+          onPressed: sent || !answered(value) ? null : submit,
+          child: Text(sent ? context.l10n.submitted : context.l10n.submit),
+        ),
       ),
     ],
   );

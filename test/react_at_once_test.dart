@@ -294,8 +294,10 @@ void main() {
       await t.pump();
       expect(find.text('blue'), findsOneWidget);
       expect(find.text(l10n.submitted), findsOneWidget);
+      // A second tap sends nothing and does not open the replies.
       await t.tap(find.text(l10n.submitted), warnIfMissed: false);
       await frames(t);
+      expect(find.text('Which color?'), findsOneWidget);
 
       answer(call, {}, 500);
       await frames(t);
