@@ -51,8 +51,10 @@ class UnsentMessage extends ChangeNotifier {
       );
       return;
     }
-    (_text, _files) = failed;
-    (_typed, _picked) = draft;
+    _text = failed.$1;
+    _files = failed.$2;
+    _typed = draft.$1;
+    _picked = draft.$2;
   }
 
   (String, List<PendingAttachment>) takeDraft() {
