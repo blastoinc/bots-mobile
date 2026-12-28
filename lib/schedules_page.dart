@@ -1,6 +1,7 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import 'chat_status.dart';
 import 'core/i18n/date_time_format.dart';
 import 'core/i18n/device_timezone.dart';
 import 'domain.dart';
@@ -51,6 +52,7 @@ class _SchedulesPageState extends State<SchedulesPage> {
   ScheduleClient get client => widget.client;
   List<Schedule>? items;
   bool loading = true, unavailable = false, busy = false;
+  bool get locked => busy || loading;
 
   @override
   void initState() {
@@ -77,7 +79,7 @@ class _SchedulesPageState extends State<SchedulesPage> {
   }
 
   Future<void> change(Future<void> Function() action) async {
-    if (busy || loading) return;
+    if (locked) return;
     setState(() => busy = true);
     try {
       await action();
@@ -160,7 +162,7 @@ class _SchedulesPageState extends State<SchedulesPage> {
                 if (snapshot.hasError) return Text(strings.requestFailed);
                 final rows = snapshot.data;
                 if (rows == null) {
-                  return const Center(child: CircularProgressIndicator());
+                  return LoadingRows(label: strings.statusConnecting);
                 }
                 if (rows.isEmpty) return Text(strings.noRuns);
                 return ListView.builder(
@@ -206,7 +208,7 @@ class _SchedulesPageState extends State<SchedulesPage> {
     final title = schedule.name.isEmpty ? schedule.prompt : schedule.name;
     final botName = bot?.name ?? schedule.botId;
     final active = schedule.status == 'active';
-    final disabled = busy || schedule.id.isEmpty || schedule.botId.isEmpty;
+    final disabled = locked || schedule.id.isEmpty || schedule.botId.isEmpty;
     final knownStatus = schedule.paused || active;
     return Card(
       child: Padding(
@@ -296,19 +298,23 @@ class _SchedulesPageState extends State<SchedulesPage> {
     final strings = context.l10n;
     final schedules = items;
     final hasBots = widget.chats.any((chat) => !chat.group);
-    return OpsPanel(strings.schedules, busy || loading ? null : load, [
-      if (loading)
-        const Center(child: CircularProgressIndicator())
+    return OpsPanel(strings.schedules, locked ? null : load, [
+      // What was read before stays until the next answer.
+      if (loading && schedules == null)
+        LoadingRows(
+          label: strings.statusConnecting,
+          padding: EdgeInsets.zero,
+        )
       else if (unavailable)
         Text(strings.featureUnavailable)
       else if (schedules == null)
         TextButton(onPressed: load, child: Text(strings.loadFailed))
       else ...[
         // Keep actions locked while a dialog is open, without animating behind it.
-        if (busy && ModalRoute.isCurrentOf(context) == true)
+        if (locked && ModalRoute.isCurrentOf(context) == true)
           const LinearProgressIndicator(),
         FilledButton.icon(
-          onPressed: busy || !hasBots ? null : () => change(edit),
+          onPressed: locked || !hasBots ? null : () => change(edit),
           icon: const Icon(Icons.add),
           label: Text(strings.newSchedule),
         ),

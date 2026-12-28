@@ -262,31 +262,39 @@ class Conversations {
         : null;
   }
 
+  /// Counts the changes of each chat, so an old answer never undoes a new one.
+  final _archiving = <String, int>{};
+
+  /// Changes the chat here at once, and back when the server refuses it.
   Future<void> setArchived(Chat chat, bool archived) async {
-    if (api != null) {
-      final body = await api!.call(
-        conversationPath(chat.id, archived ? 'archive' : 'unarchive'),
+    final id = chat.id;
+    final version = _archiving[id] = (_archiving[id] ?? 0) + 1;
+    final before = {
+      'id': id,
+      'archived': chat.archived,
+      'archived_at': chat.archivedAt,
+    };
+    var after = {
+      'id': id,
+      'archived': archived,
+      'archived_at': archived ? DateTime.now().toUtc().toIso8601String() : null,
+    };
+    applyConversation(after);
+    try {
+      final body = await api?.call(
+        conversationPath(id, archived ? 'archive' : 'unarchive'),
         data: {},
       );
-      final conversation = body['conversation'];
-      applyConversation(
-        conversation is Json
-            ? conversation
-            : {
-                'id': chat.id,
-                'archived': archived,
-                'archived_at': archived
-                    ? DateTime.now().toUtc().toIso8601String()
-                    : null,
-              },
-      );
-    } else {
-      chat.archived = archived;
-      chat.archivedAt = archived
-          ? DateTime.now().toUtc().toIso8601String()
-          : null;
+      if (body?['conversation'] case final Json conversation) {
+        after = conversation;
+      }
+    } catch (_) {
+      after = before;
+      rethrow;
+    } finally {
+      if (version == _archiving[id]) applyConversation(after);
+      save();
     }
-    save();
   }
 
   /// Deletes messages and dependent rows. The bot or group stays.
@@ -332,32 +340,40 @@ class Conversations {
             : null
       : chat;
 
-  /// Creates or updates [chat] and returns the saved version.
+  /// Creates or updates [chat] and returns the saved version. A change shows
+  /// here at once, and goes back when the server refuses it.
   Future<Chat> edit(Chat chat, bool create) async {
+    final before = create ? null : find(chat.id);
+    if (before != null) _put(chat);
     if (api != null) {
       final collection = chat.group ? 'rooms' : 'bots';
-      final result = await api!.call(
-        create ? collection : '$collection/${chat.id}',
-        update: !create,
-        data: chat.editData,
-      );
-      chat = Chat.read({...chat.json, ...result});
-    }
-    if (!create) {
-      final previous = find(chat.id);
-      if (previous != null) {
-        chat.archived = previous.archived;
-        chat.archivedAt = previous.archivedAt;
+      try {
+        final result = await api!.call(
+          create ? collection : '$collection/${chat.id}',
+          update: !create,
+          data: chat.editData,
+        );
+        chat = Chat.read({...chat.json, ...result});
+      } catch (_) {
+        if (before != null && identical(find(chat.id), chat)) _put(before);
+        rethrow;
       }
     }
+    _put(chat);
+    save();
+    return chat;
+  }
+
+  /// Puts [chat] in the place of the one with its ID. Edits never archive.
+  void _put(Chat chat) {
     final index = chats.indexWhere((c) => c.id == chat.id);
     if (index < 0) {
       chats.add(chat);
-    } else {
-      chats[index] = chat;
+      return;
     }
-    save();
-    return chat;
+    chat.archived = chats[index].archived;
+    chat.archivedAt = chats[index].archivedAt;
+    chats[index] = chat;
   }
 
   final _requests = <(String, String?), int>{};

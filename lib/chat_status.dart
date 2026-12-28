@@ -1,3 +1,5 @@
+import 'dart:async';
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
@@ -165,6 +167,70 @@ class _ChatStatusState extends State<ChatStatus>
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Grey shapes in the place of content that is on its way. The [label] only
+/// comes when it takes longer than a moment, so a fast answer never flickers.
+class LoadingRows extends StatefulWidget {
+  const LoadingRows({
+    super.key,
+    this.label,
+    this.padding = const EdgeInsets.all(16),
+  });
+  final String? label;
+  final EdgeInsets padding;
+
+  @override
+  State<LoadingRows> createState() => _LoadingRowsState();
+}
+
+class _LoadingRowsState extends State<LoadingRows> {
+  bool slow = false;
+  late final Timer timer;
+
+  @override
+  void initState() {
+    super.initState();
+    timer = Timer(
+      const Duration(milliseconds: 200),
+      () => setState(() => slow = true),
+    );
+  }
+
+  @override
+  void dispose() {
+    timer.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final color = BlastoPalette.of(context).alt;
+    // Cut off where there is little room.
+    return SingleChildScrollView(
+      primary: false,
+      physics: const NeverScrollableScrollPhysics(),
+      padding: widget.padding,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 12,
+        children: [
+          for (final width in const [.55, .9, .7, .4])
+            FractionallySizedBox(
+              widthFactor: width,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: color,
+                  borderRadius: BorderRadius.circular(radiusInput),
+                ),
+                child: const SizedBox(height: 28),
+              ),
+            ),
+          if (widget.label case final label? when slow) ChatStatus(label),
+        ],
       ),
     );
   }

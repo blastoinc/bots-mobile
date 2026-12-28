@@ -125,6 +125,11 @@
       "severity": "must"
     },
     {
+      "id": "react-at-once",
+      "rule": "Archive, restore, edit and answers to questions show at once. When the server refuses one, it goes back and the usual error shows. Creating and deleting a chat wait for the server. An approval closes at once and is sent only once. Grey shapes stand in for content that is not here yet, and Connecting... joins them after 200 ms. Content stays on screen while it is read again. A notification while the app is open refreshes the open chat and the menu, and the whole list when the chat is new. Coming back to the app refreshes the open chat and the list without reporting an error.",
+      "severity": "must"
+    },
+    {
       "id": "fresh-new-chat",
       "rule": "New chat never reuses a conversation, its history or its Vibe link. It stays on the device until the first message, then POST /api/rooms creates it with one bot. A retry after a failed send uses that same empty chat.",
       "severity": "must"

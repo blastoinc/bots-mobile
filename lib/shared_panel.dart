@@ -192,8 +192,10 @@ class _FeedPageState<T> extends State<FeedPage<T>> {
               child: FutureBuilder<List<T>>(
                 future: items,
                 builder: (context, snapshot) {
-                  if (snapshot.connectionState != ConnectionState.done) {
-                    return const Center(child: CircularProgressIndicator());
+                  // What was read before stays until the next answer.
+                  if (snapshot.connectionState != ConnectionState.done &&
+                      !snapshot.hasData) {
+                    return LoadingRows(label: context.l10n.statusConnecting);
                   }
                   if (snapshot.hasError) {
                     return Center(
