@@ -59,6 +59,7 @@ void main() {
   late List<http.Request> requests;
   late List<Json> messages, others, queued, replies, reads;
   late bool thinking;
+  late int readStatus;
   late Json activity;
   // Answers a send in place of the server below.
   Future<http.Response> Function(http.Request)? onSend;
@@ -69,7 +70,7 @@ void main() {
     final path = r.url.path, parent = r.url.queryParameters['parent_id'];
     if (path == '/api/threads/a/read') {
       reads.add(jsonDecode(r.body) as Json);
-      return reply({});
+      return reply({}, readStatus);
     }
     if (path == '/api/state/unread') return reply({'activity': activity});
     if (r.method != 'GET') requests.add(r);
@@ -127,6 +128,7 @@ void main() {
     queued = [];
     replies = [];
     reads = [];
+    readStatus = 200;
     slow = null;
     thinking = false;
     activity = {};
@@ -429,6 +431,24 @@ void main() {
       await go([AppLifecycleState.inactive, AppLifecycleState.resumed]);
       await frames(t);
       expect(find.text('Late reply'), findsOneWidget);
+      expect(reads, hasLength(2));
+    });
+
+    testWidgets('a chat the server did not mark as read is marked on opening '
+        'in $language', (t) async {
+      readStatus = 503;
+      await open(t, language);
+      expect(reads, hasLength(1));
+      readStatus = 200;
+      await t.pump(const Duration(seconds: 7));
+      await frames(t);
+      expect(reads, hasLength(1));
+      await t.tap(find.byTooltip(l10n.menu));
+      await frames(t);
+      await t.tap(
+        find.descendant(of: find.byType(Drawer), matching: find.text('Atlas')),
+      );
+      await frames(t);
       expect(reads, hasLength(2));
     });
 
