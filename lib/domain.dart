@@ -101,6 +101,14 @@ class Api {
   final String url;
   String session;
 
+  /// Whose session this is. The phone saves chats only for a known account.
+  String? account;
+
+  /// False for a session reopened from the phone until the server accepts it.
+  /// Only reads go out before that.
+  bool confirmed = true;
+  Future<Json>? _state;
+
   /// Set for shared Blasto Core sign-in only.
   CoreSession? core;
   String Function()? language;
@@ -120,6 +128,21 @@ class Api {
     final endpoint = _languageEndpoint;
     if (endpoint != null) {
       await call(endpoint, data: data, update: endpoint == 'settings');
+    }
+  }
+
+  /// Reads the workspace. Callers at the same time share one answer.
+  Future<Json> state() =>
+      _state ??= _readState().whenComplete(() => _state = null);
+
+  Future<Json> _readState() async {
+    final token = core?.accessToken;
+    try {
+      return await call('state');
+    } on ApiException catch (e) {
+      // Core may have renewed a token that the server no longer accepts.
+      if (e.statusCode != 401 || core?.accessToken == token) rethrow;
+      return call('state');
     }
   }
 
@@ -225,6 +248,11 @@ class Api {
     http.BaseRequest req, [
     Duration timeout = const Duration(seconds: 20),
   ]) async {
+    if (!confirmed &&
+        req.method != 'GET' &&
+        !req.url.path.endsWith('/api/logout')) {
+      await state();
+    }
     final core = this.core;
     if (core != null) session = await core.authorization();
     req
@@ -294,6 +322,7 @@ class Api {
     final body = decoded is List
         ? <String, dynamic>{req.url.pathSegments.last: decoded}
         : decoded as Json;
+    if (path == 'state') confirmed = true;
     if (path == 'state' && session.isNotEmpty) {
       bool supportsLanguage(Object? source) =>
           source is Json &&
@@ -470,6 +499,11 @@ class Message {
     'question': ?question?.json,
     if (attachments.isNotEmpty)
       'attachments': [for (final a in attachments) a.json],
+    'to': ?to,
+    'schedule_name': ?scheduleName,
+    if (interrupted) 'interrupted': true,
+    if (system) 'sender_type': 'system',
+    if (replyCount > 0) 'reply_count': replyCount,
   };
   factory Message.read(Json j) {
     final human = j['human_question'];

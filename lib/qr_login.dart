@@ -160,7 +160,8 @@ Future<Api> redeemQrLogin(QrLoginLink link, {http.Client? client}) async {
   final session = account.accessToken.startsWith('Bearer ')
       ? account.accessToken
       : 'Bearer ${account.accessToken}';
-  final fallback = Api(stack.botsUrl, session, client);
+  final fallback = Api(stack.botsUrl, session, client)
+    ..account = account.owner;
   await fallback.call('state');
   await storage.write(key: fallback.url, value: fallback.session);
   return fallback;

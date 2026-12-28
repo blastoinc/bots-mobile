@@ -5,11 +5,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'attachments.dart';
 import 'core/i18n/device_timezone.dart';
 import 'domain.dart';
+import 'saved_chats.dart';
 
 class Conversations {
   Conversations(this.prefs, this.api);
   final SharedPreferences prefs;
   final Api? api;
+  late final saved = SavedChats(prefs, api);
   String get scope => api?.url ?? 'demo';
   String? userId;
 
@@ -40,7 +42,7 @@ class Conversations {
 
   /// Archive, restore and delete are available in Preview and when the server
   /// advertises conversation_archive.
-  bool conversationArchive = true;
+  late bool conversationArchive = api == null;
 
   /// Context usage reported by the server, by conversation and reply thread.
   final usage = <(String, String?), ContextUsage?>{};
@@ -51,7 +53,8 @@ class Conversations {
   Chat? find(String? id) => chats.where((c) => c.id == id).firstOrNull;
   String conversationPath(String id, [String action = '']) =>
       'conversations/${Uri.encodeComponent(id)}${action.isEmpty ? '' : '/$action'}';
-  List<Message> history(String id) => messages.putIfAbsent(id, () => []);
+  List<Message> history(String id) =>
+      messages.putIfAbsent(id, () => saved.messages(id));
 
   /// The messages of a chat, or of one of its reply threads.
   List<Message> thread(String chat, String? parent) =>
@@ -78,10 +81,36 @@ class Conversations {
         null => Duration.zero,
       };
   String path(String id) => 'threads/${Uri.encodeComponent(id)}/messages';
+
+  /// What this phone knows on top of the server, such as pins and pictures.
+  (Json, List<Chat>) _local() {
+    final data = jsonDecode(prefs.getString('data:$scope') ?? '{}') as Json;
+    return (data, [for (final j in data['chats'] ?? []) Chat.read(j)]);
+  }
+
+  List<Chat> _merge(Iterable<dynamic> rows, List<Chat> local) => [
+    for (final j in rows)
+      Chat.read({
+        ...?local.where((c) => c.id == j['id']).firstOrNull?.editData,
+        ...j,
+      }),
+  ];
+
+  /// Shows the chats this account had here last time, until [load] is done.
+  void restore() {
+    final list = saved.read();
+    if (list.isEmpty || chats.isNotEmpty) return;
+    final (data, local) = _local();
+    parents.addAll(Map<String, String>.from(data['parents'] ?? {}));
+    chats = _merge(list['chats'] ?? [], local);
+    conversationArchive = list['archive'] == true;
+  }
+
   Future<void> load() async {
-    final saved = jsonDecode(prefs.getString('data:$scope') ?? '{}') as Json;
-    final local = [for (final j in saved['chats'] ?? []) Chat.read(j)];
-    conversationArchive = api == null;
+    // Restored chats already have their local settings.
+    final (data, local) = api == null || chats.isEmpty
+        ? _local()
+        : (<String, dynamic>{}, const <Chat>[]);
     if (api == null) {
       chats = local.isEmpty
           ? [
@@ -98,7 +127,7 @@ class Conversations {
           : local;
       for (final c in chats) {
         messages[c.id] = [
-          for (final j in saved['messages']?[c.id] ?? []) Message.read(j),
+          for (final j in data['messages']?[c.id] ?? []) Message.read(j),
         ];
       }
       if (local.isEmpty) {
@@ -124,8 +153,11 @@ class Conversations {
         );
       }
     } else {
-      parents.addAll(Map<String, String>.from(saved['parents'] ?? {}));
-      final state = await api!.call('state');
+      parents.addAll(Map<String, String>.from(data['parents'] ?? {}));
+      final known = {for (final c in chats) c.id};
+      // These do not need each other's answers.
+      final archive = _loadArchive();
+      final state = await api!.state();
       final user = state['user'] ?? state['current_user'];
       userId =
           state['user_id'] ??
@@ -133,37 +165,49 @@ class Conversations {
           (user is Json ? user['id'] : null);
       managesGlobalKeys = state['can_manage_global_ai_keys'] == true;
       _readActivity(state['unread']);
+      final rows = [...state['bots'], ...state['rooms']];
+      // Chats may have changed here while the server answered.
       chats = [
-        for (final j in [...state['bots'], ...state['rooms']])
-          Chat.read({
-            ...?local.where((c) => c.id == j['id']).firstOrNull?.editData,
-            ...j,
-          }),
+        ..._merge(rows, chats.isEmpty ? local : chats),
+        for (final c in chats)
+          if (!known.contains(c.id) && !rows.any((j) => j['id'] == c.id)) c,
       ];
-      await loadArchiveSupport();
+      final (supported, archived) = await archive;
+      conversationArchive = supported ?? chats.any((c) => c.archived);
+      if (conversationArchive) archived.forEach(applyConversation);
+      _keep();
     }
   }
 
-  Future<void> loadArchiveSupport() async {
-    if (api == null) {
-      conversationArchive = true;
-      return;
-    }
+  /// Whether the server archives chats, if it says so, and their status.
+  Future<(bool?, List<Json>)> _loadArchive() async {
+    // GET /api/state already carries archived and archived_at, so chats work
+    // without this list.
+    final rows = listConversations(archived: 'all')
+        .onError<Object>((_, _) => const <Json>[]);
     try {
       final flags = (await api!.call('capabilities'))['capabilities'];
-      conversationArchive =
-          flags is Json && flags['conversation_archive'] == true;
+      return flags is Json && flags['conversation_archive'] == true
+          ? (true, await rows)
+          : (false, const <Json>[]);
     } catch (_) {
-      conversationArchive = chats.any((c) => c.archived);
+      return (null, await rows);
     }
-    if (!conversationArchive) return;
-    try {
-      for (final row in await listConversations(archived: 'all')) {
-        applyConversation(row);
-      }
-    } catch (_) {
-      // GET /api/state already carries archived and archived_at.
-    }
+  }
+
+  /// Takes a refused account off the screen and off the phone.
+  Future<void> forget() {
+    _requests.updateAll((_, version) => version + 1);
+    chats = [];
+    activity = const {};
+    messages.clear();
+    replies.clear();
+    parents.clear();
+    queued.clear();
+    thinking.clear();
+    _waiting.clear();
+    usage.clear();
+    return saved.clear();
   }
 
   Future<List<Json>> listConversations({String archived = 'false'}) async {
@@ -256,20 +300,26 @@ class Conversations {
     usage.removeWhere((key, _) => key.$1 == chat.id);
     chat.archived = false;
     chat.archivedAt = null;
+    saved.keepMessages(chat.id, const []);
     save();
   }
 
-  void save() => prefs.setString(
-    'data:$scope',
-    jsonEncode({
-      'chats': [for (final c in chats) c.json],
-      if (api == null)
-        'messages': messages.map(
-          (k, v) => MapEntry(k, v.map((m) => m.json).toList()),
-        ),
-      'parents': parents,
-    }),
-  );
+  void save() {
+    prefs.setString(
+      'data:$scope',
+      jsonEncode({
+        'chats': [for (final c in chats) c.json],
+        if (api == null)
+          'messages': messages.map(
+            (k, v) => MapEntry(k, v.map((m) => m.json).toList()),
+          ),
+        'parents': parents,
+      }),
+    );
+    _keep();
+  }
+
+  void _keep() => saved.keep(chats, archive: conversationArchive);
 
   /// The bot in a chat with exactly one bot.
   Chat? partner(Chat chat) => chat.group
@@ -336,6 +386,7 @@ class Conversations {
       history.add(Message.read({...j, 'parent_id': p}));
     }
     messages[chat] = history;
+    saved.keepMessages(chat, history);
     _report(chat, null, body);
     _progress(chat, null, body);
     if (changed) save();
