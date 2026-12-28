@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:bots_mobile/conversations.dart';
 import 'package:bots_mobile/domain.dart';
@@ -54,6 +55,7 @@ void main() {
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
 
+  late Directory folder;
   late List<String> calls;
   late List<Json> messages;
   late int stateStatus;
@@ -104,6 +106,8 @@ void main() {
     ];
     stateStatus = 200;
     stateHeld = chatHeld = null;
+    folder = Directory.systemTemp.createTempSync('saved_chats_test');
+    SavedChats.folder = folder.path;
     SharedPreferences.setMockInitialValues({});
     FlutterSecureStorage.setMockInitialValues({});
     await SharedAccounts.instance.save(const BlastoAccounts());
@@ -112,6 +116,7 @@ void main() {
   tearDown(() async {
     messenger.setMockMethodCallHandler(timezone, null);
     await SharedAccounts.instance.save(const BlastoAccounts());
+    folder.deleteSync(recursive: true);
   });
 
   /// Leaves a copy of Ana's chats on the phone.
@@ -128,6 +133,9 @@ void main() {
 
   Iterable<String> savedKeys(SharedPreferences prefs) =>
       prefs.getKeys().where((key) => key.startsWith('saved:'));
+
+  List<File> savedFiles() =>
+      folder.listSync(recursive: true).whereType<File>().toList();
 
   group('the copy on the phone', () {
     test('comes back for the account that saved it only', () async {
@@ -147,6 +155,27 @@ void main() {
       expect(calls, isEmpty);
     });
 
+    test('keeps messages in files, outside the preferences', () async {
+      final prefs = await keepCopy();
+      for (final key in prefs.getKeys()) {
+        expect('${prefs.get(key)}', isNot(contains('Saved reply')));
+      }
+      final file = savedFiles().single;
+      expect(file.readAsStringSync(), contains('Saved reply'));
+      // The name does not say whose chat it is.
+      final name = file.path.substring(folder.path.length);
+      expect(name, isNot(anyOf(contains('ana'), contains('example'))));
+
+      // The same messages again do not write the file again.
+      file.setLastModifiedSync(DateTime(2020));
+      final store = Conversations(prefs, connect())..restore();
+      await store.refresh('a');
+      expect(file.lastModifiedSync(), DateTime(2020));
+      messages.add({'id': 'n', 'sender': 'Atlas', 'text': 'New reply'});
+      await store.refresh('a');
+      expect(file.readAsStringSync(), contains('New reply'));
+    });
+
     test('keeps the newest messages of the chats read last', () async {
       final prefs = await SharedPreferences.getInstance();
       final saved = SavedChats(prefs, connect());
@@ -162,7 +191,7 @@ void main() {
       expect(saved.messages('2').map((m) => m.id), [
         for (var i = 10; i < 60; i++) '$i',
       ]);
-      expect(savedKeys(prefs), hasLength(1 + SavedChats.maxChats));
+      expect(savedFiles(), hasLength(SavedChats.maxChats));
 
       // Long answers count by their length.
       saved.keepMessages('2', [
@@ -174,7 +203,10 @@ void main() {
       saved.keep(chats.take(4).toList(), archive: false);
       expect(saved.messages('11'), isEmpty);
       expect(saved.messages('3'), isNotEmpty);
-      expect(savedKeys(prefs), hasLength(3));
+      expect(savedFiles(), hasLength(2));
+      saved.keepMessages('3', const []);
+      expect(saved.messages('3'), isEmpty);
+      expect(savedFiles(), hasLength(1));
     });
 
     test('keeps what a message shows', () {
@@ -202,29 +234,42 @@ void main() {
 
     test('ignores a damaged copy', () async {
       final prefs = await keepCopy();
-      for (final key in savedKeys(prefs).toList()) {
-        await prefs.setString(key, '{');
-      }
-      final store = Conversations(prefs, connect())..restore();
-      expect(store.chats, isEmpty);
-      expect(store.history('a'), isEmpty);
+      final file = savedFiles().single..writeAsStringSync('[{');
+      Conversations store() => Conversations(prefs, connect())..restore();
+      expect(store().chats, hasLength(2));
+      expect(store().history('a'), isEmpty);
+      // The system may clear the folder.
+      file.parent.deleteSync(recursive: true);
+      expect(store().history('a'), isEmpty);
+      await store().refresh('a');
+      expect(store().history('a').single.text, 'Saved reply');
+
+      await prefs.setString(savedKeys(prefs).single, '{');
+      expect(store().chats, isEmpty);
+      expect(store().history('a'), isEmpty);
     });
 
     test('goes away with the account', () async {
       final prefs = await keepCopy();
       final other = SavedChats(prefs, connect(ben))
-        ..keep([Chat('b', 'Nova', '')], archive: false);
+        ..keep([Chat('b', 'Nova', '')], archive: false)
+        ..keepMessages('b', [Message('m', 'Nova', 'Hello Ben')]);
+      expect(savedFiles(), hasLength(2));
       final api = connect(), open = Conversations(prefs, api);
       await SavedChats(prefs, api).clear();
-      expect(savedKeys(prefs), ['saved:"$ben"']);
+      expect(savedKeys(prefs), ['saved:$ben']);
+      expect(savedFiles().single.readAsStringSync(), contains('Hello Ben'));
       // An answer that was on its way saves nothing.
       await open.refresh('a');
-      expect(savedKeys(prefs), ['saved:"$ben"']);
+      expect(savedKeys(prefs), ['saved:$ben']);
+      expect(savedFiles(), hasLength(1));
 
       await SavedChats.retain(prefs, [ben]);
       expect(other.read(), isNotEmpty);
+      expect(other.messages('b'), isNotEmpty);
       await SavedChats.retain(prefs, []);
       expect(savedKeys(prefs), isEmpty);
+      expect(savedFiles(), isEmpty);
     });
   });
 
@@ -246,6 +291,7 @@ void main() {
       expect(account?.id, ben);
       // Ana left this phone, so nothing of Ana's stays.
       expect(savedKeys(prefs), isEmpty);
+      expect(savedFiles(), isEmpty);
       expect(calls, isEmpty);
     });
 
@@ -379,6 +425,7 @@ void main() {
       expect(find.text('Atlas'), findsNothing);
       expect(find.text(l10n.workspaceError), findsOneWidget);
       expect(savedKeys(prefs), isEmpty);
+      expect(savedFiles(), isEmpty);
     });
 
     testWidgets('signing out deletes the saved chats in $language', (t) async {
@@ -395,6 +442,7 @@ void main() {
       await frames(t);
       expect(calls, contains('POST /api/logout'));
       expect(savedKeys(prefs), isEmpty);
+      expect(savedFiles(), isEmpty);
     });
 
     testWidgets('an account without a copy connects first in $language', (
