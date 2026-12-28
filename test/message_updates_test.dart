@@ -494,7 +494,7 @@ void main() {
         expect(writing, findsOneWidget);
         expect(
           t.getSemantics(find.text(text)),
-          isNot(containsSemantics(isLiveRegion: true)),
+          isNot(isSemantics(isLiveRegion: true)),
         );
         expect(t.hasRunningAnimations, isFalse);
       }
