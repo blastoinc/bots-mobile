@@ -18,6 +18,7 @@ import 'l10n/app_localizations.dart';
 import 'localization.dart';
 import 'qr_login.dart';
 import 'qr_scan.dart';
+import 'saved_chats.dart';
 import 'setup_email.dart';
 import 'setup_email_panel.dart';
 import 'shared_accounts.dart';
@@ -31,38 +32,54 @@ Future<void> main() async {
   await initializeDateFormats();
   onCoreSessionSaved = persistCoreSession;
   final prefs = await SharedPreferences.getInstance();
-  Api? api;
-  if (prefs.getBool('preview') != true) {
-    try {
-      final shared = await SharedAccounts.instance.load();
-      final active = shared.active;
-      if (active != null) api = await restoreSharedAccount(active);
-      if (api != null) {
-        await prefs.setString('url', api.url);
-        if (active != null) {
-          await prefs.setString('blasto_url', active.blastoUrl);
-        }
-      }
-    } on Exception {
-      api = null;
+  final (api, account) = await openAtLaunch(prefs);
+  runApp(Bots(prefs, initial: api, account: account));
+}
+
+/// What the app opens without waiting for the network. An account without
+/// saved chats comes back alone, because its server has to be found first.
+Future<(Api?, BlastoAccount?)> openAtLaunch(
+  SharedPreferences prefs, [
+  http.Client? client,
+]) async {
+  if (prefs.getBool('preview') == true) return (null, null);
+  try {
+    final shared = await SharedAccounts.instance.load();
+    await SavedChats.retain(prefs, [for (final a in shared.accounts) a.id]);
+    if (shared.active case final active?) {
+      final api = await openSavedAccount(active, prefs, client);
+      if (api != null) await remember(prefs, api, active);
+      return (api, api == null ? active : null);
     }
-    if (api == null) {
-      final url = prefs.getString('url');
-      if (url != null) {
-        try {
-          final session = await storage.read(key: url);
-          if (session != null) api = Api.restore(url, session);
-        } on PlatformException catch (_) {}
-      }
-    }
+  } on Exception {
+    // The last session below does not need the shared accounts.
   }
-  runApp(Bots(prefs, initial: api));
+  return (await openSavedSession(prefs, client), null);
+}
+
+/// Notifications in the background belong to the account that was open last.
+/// Another Blasto app may have changed it.
+Future<void> remember(
+  SharedPreferences prefs,
+  Api api,
+  BlastoAccount account,
+) async {
+  for (final (key, value) in [
+    ('url', api.url),
+    ('blasto_url', account.blastoUrl),
+  ]) {
+    if (prefs.getString(key) != value) await prefs.setString(key, value);
+  }
 }
 
 class Bots extends StatefulWidget {
-  const Bots(this.prefs, {this.initial, super.key});
+  const Bots(this.prefs, {this.initial, this.account, this.client, super.key});
   final SharedPreferences prefs;
   final Api? initial;
+
+  /// A signed-in account whose server still has to be found.
+  final BlastoAccount? account;
+  final http.Client? client;
   @override
   State<Bots> createState() => _BotsState();
 }
@@ -71,6 +88,7 @@ class _BotsState extends State<Bots> {
   SharedPreferences get prefs => widget.prefs;
   late bool preview = prefs.getBool('preview') ?? false;
   late Api? api = widget.initial;
+  late bool connecting = widget.account != null;
   bool addingAccount = false;
   late final locales = LocaleController(prefs, api);
   late final themes = ThemeController(prefs);
@@ -84,16 +102,39 @@ class _BotsState extends State<Bots> {
     watch(api);
     themes.connect(api);
     if (api != null) unawaited(api!.acknowledgeMobilePairing());
+    if (widget.account case final account?) unawaited(find(account));
+  }
+
+  /// Finds the server of an account without saved chats.
+  Future<void> find(BlastoAccount account) async {
+    final next = await restoreSharedAccount(account, widget.client);
+    if (next != null) await remember(prefs, next, account);
+    final last = next ?? await openSavedSession(prefs, widget.client);
+    if (mounted) connect(last, false);
+  }
+
+  /// Saves the tokens of a reopened session once the server accepts it.
+  Future<void> confirm(Api next) async {
+    try {
+      await next.state();
+      if (mounted && api == next && next.account != null) {
+        await next.core?.save();
+      }
+    } catch (_) {
+      // The workspace says why it could not connect.
+    }
   }
 
   /// Returns to sign-in when the Core session ends in another Blasto app.
   void watch(Api? next) {
     next?.core?.onEnded = () {
+      unawaited(SavedChats(prefs, next).clear());
       if (!mounted || api != next) return;
       navigator.currentState?.popUntil((route) => route.isFirst);
       connect(null, false);
       setState(() => coreEnded = true);
     };
+    if (next != null && !next.confirmed) unawaited(confirm(next));
   }
 
   @override
@@ -114,7 +155,7 @@ class _BotsState extends State<Bots> {
     setState(() {
       preview = demo;
       api = next;
-      addingAccount = false;
+      addingAccount = connecting = false;
       coreEnded = false;
     });
   }
@@ -126,16 +167,40 @@ class _BotsState extends State<Bots> {
     });
   }
 
-  Future<bool> switchAccount(String id) async {
+  Future<bool> switchAccount(String id, {bool search = false}) async {
     final store = await SharedAccounts.instance.activate(id);
     final account = store.active;
     if (account == null) return false;
-    final next = await restoreSharedAccount(account);
+    final next =
+        (search
+            ? null
+            : await openSavedAccount(account, prefs, widget.client)) ??
+        await restoreSharedAccount(account, widget.client);
     if (next == null) return false;
-    await prefs.setString('url', next.url);
-    await prefs.setString('blasto_url', account.blastoUrl);
+    await remember(prefs, next, account);
     connect(next, false);
     return true;
+  }
+
+  /// Looks for the server again when the saved address does not answer. It may
+  /// have moved while the app was closed.
+  Future<void> relocate() async {
+    final old = api;
+    final account = SharedAccounts.instance.cache.accounts
+        .where((a) => a.id == old?.account)
+        .firstOrNull;
+    if (old == null || account == null) return;
+    try {
+      final stack = await resolveBlastoStack(account.blastoUrl, widget.client);
+      final core = old.core?.provider.issuer;
+      if (stack.botsUrl == old.url &&
+          (core == null || stack.coreUrl == null || stack.coreUrl == core)) {
+        return;
+      }
+    } on Exception {
+      return;
+    }
+    if (mounted && api == old) await switchAccount(account.id, search: true);
   }
 
   @override
@@ -157,7 +222,9 @@ class _BotsState extends State<Bots> {
         themeMode: themes.mode,
         builder: (context, child) =>
             AnnotatedRegion(value: systemBars(context), child: child!),
-        home: !addingAccount && (preview || api != null)
+        home: connecting && !addingAccount
+            ? const _Connecting()
+            : !addingAccount && (preview || api != null)
             ? Workspace(
                 prefs,
                 api,
@@ -166,6 +233,7 @@ class _BotsState extends State<Bots> {
                 key: ValueKey(api),
                 addAccount: addAccount,
                 switchAccount: switchAccount,
+                relocate: relocate,
                 serverSettings: ServerSettings(api, locales: locales),
               )
             : Setup(
@@ -180,6 +248,15 @@ class _BotsState extends State<Bots> {
               ),
       ),
     ),
+  );
+}
+
+class _Connecting extends StatelessWidget {
+  const _Connecting();
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: Center(child: ChatStatus(context.l10n.statusConnecting)),
   );
 }
 
@@ -340,9 +417,9 @@ class _SetupState extends State<Setup> {
       } on FormatException {
         await widget.prefs.setString('blasto_url', a.url);
       }
-      await SharedAccounts.instance.remember(
-        accountFromCore(blastoUrl: blastoUrl, session: session),
-      );
+      final account = accountFromCore(blastoUrl: blastoUrl, session: session);
+      await SharedAccounts.instance.remember(account);
+      a.account = account.owner;
       if (mounted) widget.connect(a, false);
     });
   }
@@ -372,13 +449,13 @@ class _SetupState extends State<Setup> {
     await widget.prefs.setString('url', a.url);
     final blastoUrl = normalize(url.text);
     await widget.prefs.setString('blasto_url', blastoUrl);
-    await SharedAccounts.instance.remember(
-      accountFromPassword(
-        blastoUrl: blastoUrl,
-        username: user.text.trim(),
-        session: a.session,
-      ),
+    final account = accountFromPassword(
+      blastoUrl: blastoUrl,
+      username: user.text.trim(),
+      session: a.session,
     );
+    await SharedAccounts.instance.remember(account);
+    a.account = account.owner;
     if (!finishKey) TextInput.finishAutofillContext(shouldSave: true);
     if (mounted) widget.connect(a, false);
   }

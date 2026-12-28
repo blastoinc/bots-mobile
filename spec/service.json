@@ -68,7 +68,7 @@
       ],
       "worker_local_rules": [
         "Thin-client storage delegation: never connect directly to D1, Hyperdrive, R2, S3, Azure Blob, or GCS",
-        "Only local preferences and preview caches live on device"
+        "Only local preferences, preview caches and the saved chats of each signed-in account live on device. Saved messages stay in the app's temporary folder, outside the preferences and backups (see saved-chats)"
       ]
     },
     "auth": {
@@ -112,6 +112,11 @@
     {
       "id": "chat-first-layout",
       "rule": "The main screen shows only the menu, title, New chat, transcript and composer. The drawer holds New chat, Search chats, Archived, Schedules, Mark all read when something is unread, Bots, Recents, Shared chats and Settings with the account menu. Theme and language are in Settings. Archived chats replace the list until the person returns to Active chats. Conversation rows expose Archive, Restore and Delete from the menu, long-press and swipe, and Share chat from the menu and long-press. Delete asks for confirmation, removes messages and keeps the bot or group. If the open conversation is archived or deleted, the client selects another active conversation or the new chat state. From 1024 px wide it is a sidebar that collapses. Approvals and questions appear in the chat. Hidden operations, browser, source control, secrets, learned context and extra chat chrome are gone.",
+      "severity": "must"
+    },
+    {
+      "id": "saved-chats",
+      "rule": "The app opens from a copy of the account's chats on this phone and refreshes it behind the screen. For each signed-in account it keeps the server address, the chat list, and the newest 50 messages, about 60,000 characters at most, of the last 10 chats read. The address and the list live with the app's other preferences under the account's ID. Messages never go there: they live in files, one per chat, in a folder per account under the app's temporary folder, which other apps cannot read and backups leave out. The file names are hashed, and a missing or broken file means that nothing is saved. The copy never holds tokens, file contents or who owns a chat, which stay in secure storage or on the server. Show it only for the account that saved it. Until GET /api/state accepts the session, send only reads. Delete the copy when the account signs out, leaves the phone or is refused, and mark nothing as read from it. A chat that the app opened by itself gives way to an active one when the server says it is archived. While the server does not answer, the app tries again by itself and looks for its address again about once a minute. The url and blasto_url preferences always name the account that is open, so background notifications belong to it.",
       "severity": "must"
     },
     {

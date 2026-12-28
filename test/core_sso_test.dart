@@ -5,6 +5,8 @@ import 'package:bots_mobile/core_sso.dart';
 import 'package:bots_mobile/domain.dart';
 import 'package:bots_mobile/l10n/app_localizations.dart';
 import 'package:bots_mobile/main.dart';
+import 'package:bots_mobile/saved_chats.dart';
+import 'package:bots_mobile/shared_accounts.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -581,5 +583,70 @@ void main() {
       findsOneWidget,
     );
     expect(vault, isNot(contains(bots)));
+  });
+
+  group('a saved account', () {
+    /// Signs in and leaves a copy of the chats on the phone.
+    Future<(BlastoAccount, SharedPreferences)> keepCopy() async {
+      final session = await stack.signIn();
+      await session.save();
+      session.expires = DateTime.now();
+      final account = accountFromCore(blastoUrl: bots, session: session);
+      final prefs = await SharedPreferences.getInstance();
+      SavedChats(prefs, Api(bots, '')..account = account.id)
+          .keep([Chat('a', 'Atlas', '')], archive: false);
+      stack.requests.clear();
+      return (account, prefs);
+    }
+
+    test('reopens with the newest tokens of the Blasto apps', () async {
+      final (account, prefs) = await keepCopy();
+      final renewed = BlastoAccount.read({
+        ...account.toJson(),
+        'accessToken': 'access-9',
+        'expiresAt': DateTime.now()
+            .add(const Duration(minutes: 5))
+            .toUtc()
+            .toIso8601String(),
+      })!;
+      final api = (await openSavedAccount(renewed, prefs, stack.client))!;
+      expect(stack.requests, isEmpty);
+      await expectLater(
+        api.call('bots', data: {'name': 'Nova'}),
+        throwsA(isA<ApiException>()),
+      );
+      // The server checks the account before anything is sent.
+      expect(
+        [for (final r in stack.requests) '${r.method} ${r.url.path}'],
+        ['GET /api/state', 'POST /api/bots'],
+      );
+      for (final request in stack.requests) {
+        expect(request.headers['Authorization'], 'Bearer access-9');
+      }
+    });
+
+    test('is found again with one question to each server', () async {
+      final (account, _) = await keepCopy();
+      final api = await restoreSharedAccount(account, stack.client);
+      expect((api?.url, api?.account), (bots, account.id));
+      expect(stack.to('$bots/api/auth/sso/login'), hasLength(1));
+      expect(
+        stack.to('$issuer/.well-known/openid-configuration'),
+        hasLength(1),
+      );
+    });
+
+    testWidgets('leaves with its chats when another app signed out', (t) async {
+      final (account, prefs) = await keepCopy();
+      stack.tokenError = 'invalid_grant';
+      final api = await openSavedAccount(account, prefs, stack.client);
+      await t.pumpWidget(Bots(prefs, initial: api));
+      await t.pumpAndSettle();
+      expect(
+        find.text('Your Blasto Core session ended. Sign in again.'),
+        findsOneWidget,
+      );
+      expect(prefs.getKeys().where((k) => k.startsWith('saved:')), isEmpty);
+    });
   });
 }

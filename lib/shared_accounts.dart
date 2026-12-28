@@ -3,10 +3,12 @@ import 'dart:io' show Platform;
 
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'blasto_url.dart';
 import 'core_sso.dart';
 import 'domain.dart';
+import 'saved_chats.dart';
 
 const sharedAccountsKey = 'blasto_accounts_v1';
 const sharedAccountsChannel = 'dev.blasto.shared.accounts';
@@ -35,6 +37,12 @@ class BlastoAccount {
     if (email.trim().isNotEmpty) return email.trim();
     return Uri.tryParse(blastoUrl)?.host ?? blastoUrl;
   }
+
+  /// Whose chats this phone may save. Null when no server said who signed in.
+  String? get owner => id.endsWith('|') || id.endsWith('|qr') ? null : id;
+
+  /// Signed in with Blasto Core, which renews the tokens.
+  bool get core => idToken.isNotEmpty || refreshToken.isNotEmpty;
 
   Json toJson() => {
     'id': id,
@@ -244,6 +252,69 @@ class SharedAccounts {
   }
 }
 
+CoreSession _coreSession(
+  BlastoAccount account,
+  String server,
+  CoreProvider provider,
+  http.Client? client,
+) {
+  final claims = idTokenClaims(account.idToken);
+  return CoreSession.shared(
+    server,
+    provider,
+    accessToken: account.accessToken,
+    idToken: account.idToken,
+    refreshToken: account.refreshToken.isEmpty ? null : account.refreshToken,
+    expires: DateTime.tryParse(account.expiresAt)?.toLocal() ?? DateTime.now(),
+    subject: claims['sub'] is String ? claims['sub'] as String : '',
+    client: client,
+  );
+}
+
+/// Reopens the workspace this phone saved chats of, without the network. The
+/// shared account has the newest tokens, because every Blasto app renews them.
+Future<Api?> openSavedAccount(
+  BlastoAccount account,
+  SharedPreferences prefs, [
+  http.Client? client,
+]) async {
+  final owner = account.owner;
+  final url = owner == null ? null : SavedChats.server(prefs, owner);
+  if (url == null) return null;
+  final api = Api(url, account.core ? '' : account.accessToken, client);
+  if (account.core) {
+    String? saved;
+    try {
+      saved = await storage.read(key: url);
+    } on PlatformException {
+      return null;
+    }
+    final provider = saved == null ? null : CoreSession.read(saved)?.provider;
+    if (provider == null) return null;
+    api.core = _coreSession(account, url, provider, client);
+  } else if (api.session.isEmpty) {
+    return null;
+  }
+  return api
+    ..account = owner
+    ..confirmed = false;
+}
+
+/// The session this app saved last, for a phone without shared accounts.
+Future<Api?> openSavedSession(
+  SharedPreferences prefs, [
+  http.Client? client,
+]) async {
+  final url = prefs.getString('url');
+  if (url == null) return null;
+  try {
+    final session = await storage.read(key: url);
+    return session == null ? null : Api.restore(url, session, client);
+  } on PlatformException {
+    return null;
+  }
+}
+
 /// Rebuilds a Bots session from a shared account.
 Future<Api?> restoreSharedAccount(
   BlastoAccount account, [
@@ -251,30 +322,20 @@ Future<Api?> restoreSharedAccount(
 ]) async {
   try {
     final stack = await resolveBlastoStack(account.blastoUrl, client);
-    if (account.idToken.isNotEmpty || account.refreshToken.isNotEmpty) {
-      final provider = await discoverCore(stack.botsUrl, client);
-      final claims = idTokenClaims(account.idToken);
-      final expires =
-          DateTime.tryParse(account.expiresAt)?.toLocal() ?? DateTime.now();
-      final session = CoreSession.shared(
-        stack.botsUrl,
-        provider,
-        accessToken: account.accessToken,
-        idToken: account.idToken,
-        refreshToken: account.refreshToken.isEmpty
-            ? null
-            : account.refreshToken,
-        expires: expires,
-        subject: claims['sub'] is String ? claims['sub'] as String : '',
-        client: client,
-      );
-      final api = Api(stack.botsUrl, '', client)..core = session;
+    if (account.core) {
+      final provider =
+          stack.provider ?? await discoverCore(stack.botsUrl, client);
+      final session = _coreSession(account, stack.botsUrl, provider, client);
+      final api = Api(stack.botsUrl, '', client)
+        ..account = account.owner
+        ..core = session;
       await api.call('state');
       await session.save();
       return api;
     }
     if (account.accessToken.isEmpty) return null;
-    final api = Api(stack.botsUrl, account.accessToken, client);
+    final api = Api(stack.botsUrl, account.accessToken, client)
+      ..account = account.owner;
     await api.call('state');
     await storage.write(key: api.url, value: api.session);
     return api;

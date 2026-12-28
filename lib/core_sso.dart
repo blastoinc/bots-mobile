@@ -427,6 +427,7 @@ class CoreSession {
   }
 
   Future<void> save() async {
+    if (_closed) return;
     await onCoreSessionSaved?.call(this);
     if (_closed) return;
     await storage.write(

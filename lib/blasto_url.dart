@@ -11,9 +11,13 @@ class BlastoStack {
     required this.blastoUrl,
     required this.botsUrl,
     this.coreUrl,
+    this.provider,
   });
   final String blastoUrl, botsUrl;
   final String? coreUrl;
+
+  /// Set when the Bots server itself named this Core.
+  final CoreProvider? provider;
 }
 
 /// Finds Bots and Core from the customer's Blasto URL.
@@ -27,27 +31,35 @@ Future<BlastoStack> resolveBlastoStack(
   final entered = normalize(raw);
   final origin = Uri.parse(entered).origin;
 
+  // Neither answer depends on the other.
+  final botsHere = _isBots(entered, client);
   final coreHere = await _coreIssuer(origin, client);
   if (coreHere != null) {
-    final bots = await _firstBots(_botsCandidates(entered), client);
+    final bots = await botsHere
+        ? entered
+        : await _firstBots(_botsCandidates(entered).skip(1), client);
     if (bots == null) throw const FormatException('Blasto Bots was not found');
     return BlastoStack(blastoUrl: entered, botsUrl: bots, coreUrl: coreHere);
   }
 
-  if (await _isBots(entered, client)) {
+  if (await botsHere) {
+    final provider = await _coreFromBots(entered, client);
     return BlastoStack(
       blastoUrl: entered,
       botsUrl: entered,
-      coreUrl: await _coreFromBots(entered, client),
+      coreUrl: provider?.issuer,
+      provider: provider,
     );
   }
 
   for (final candidate in _botsCandidates(entered).skip(1)) {
     if (await _isBots(candidate, client)) {
+      final provider = await _coreFromBots(candidate, client);
       return BlastoStack(
         blastoUrl: entered,
         botsUrl: candidate,
-        coreUrl: await _coreFromBots(candidate, client),
+        coreUrl: provider?.issuer,
+        provider: provider,
       );
     }
   }
@@ -111,17 +123,20 @@ List<String> _coreCandidates(String entered) {
 String _withHost(Uri uri, String host) =>
     uri.replace(host: host).toString().replaceFirst(RegExp(r'/+$'), '');
 
-Future<String?> _firstBots(List<String> candidates, http.Client? client) async {
+Future<String?> _firstBots(
+  Iterable<String> candidates,
+  http.Client? client,
+) async {
   for (final candidate in candidates) {
     if (await _isBots(candidate, client)) return candidate;
   }
   return null;
 }
 
-Future<String?> _coreFromBots(String bots, http.Client? client) async {
+Future<CoreProvider?> _coreFromBots(String bots, http.Client? client) async {
   if (!await coreEnabled(bots, client)) return null;
   try {
-    return (await discoverCore(bots, client)).issuer;
+    return await discoverCore(bots, client);
   } on Exception {
     return null;
   }

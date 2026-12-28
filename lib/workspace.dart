@@ -44,6 +44,7 @@ class Workspace extends StatefulWidget {
     this.themes,
     this.addAccount,
     this.switchAccount,
+    this.relocate,
     this.scanQr,
   });
   final SharedPreferences prefs;
@@ -54,6 +55,9 @@ class Workspace extends StatefulWidget {
   final PushDevice? device;
   final Future<void> Function()? addAccount;
   final Future<bool> Function(String id)? switchAccount;
+
+  /// Looks for the server again when it does not answer.
+  final Future<void> Function()? relocate;
   final Future<String?> Function(BuildContext context)? scanQr;
   @override
   State<Workspace> createState() => _WorkspaceState();
@@ -64,7 +68,15 @@ class _WorkspaceState extends State<Workspace> {
   late final store = Conversations(widget.prefs, widget.api);
   late final unread = Unread(widget.prefs, 'unread:${store.scope}');
   PushNotificationService? push;
+  Future<void>? pushStart;
+
+  /// A tapped notification for a chat that the workspace has not loaded yet.
+  Target? tapped;
   String? current, parent;
+
+  /// The chat the app opened by itself, until the server answers or the person
+  /// uses it.
+  String? picked;
 
   /// A new chat. The server creates it with the first message, so it never
   /// starts with old messages or links.
@@ -73,7 +85,11 @@ class _WorkspaceState extends State<Workspace> {
   /// The draft each new chat came from, so its composer keeps unsent text.
   final drafts = <String, String>{};
   bool sidebarOpen = true;
-  bool loadFailed = false;
+  bool loadFailed = false, opening = false;
+
+  /// How often the workspace did not load since it last did, or since the
+  /// person tried again.
+  int failures = 0;
   bool settings = false, loading = true, leaving = false;
   final scaffold = GlobalKey<ScaffoldState>();
 
@@ -113,6 +129,9 @@ class _WorkspaceState extends State<Workspace> {
 
   AppLifecycleListener? lifecycle;
   Chat? get active => draft ?? store.find(current);
+
+  /// The workspace did not load and this phone has no saved chats to show.
+  bool get failed => loadFailed && store.chats.isEmpty;
 
   /// A chat or one of its reply threads. A new chat keeps its place after the
   /// server creates it.
@@ -191,39 +210,90 @@ class _WorkspaceState extends State<Workspace> {
     );
   }
 
-  Future<void> load() async {
-    setState(() {
-      loading = true;
+  /// Reads the workspace. Chats saved on this phone show at once and stay
+  /// while the server answers. A [quiet] try keeps the last error on screen.
+  Future<void> load({bool quiet = false}) async {
+    if (!quiet) {
       loadFailed = false;
-    });
+      failures = 0;
+    }
+    if (opening) {
+      update();
+      return;
+    }
+    opening = true;
+    store.restore();
+    final saved = current ??= picked = nextActive()?.id;
+    setState(() => loading = store.chats.isEmpty);
+    final reading = saved == null ? null : refresh(saved, quiet: true);
+    // A tapped notification opens its chat without waiting for the server.
+    if (!loading) unawaited(pushStart ??= startPush());
     try {
       await store.load();
       if (!mounted) return;
-      current = store.active.firstOrNull?.id ?? store.chats.firstOrNull?.id;
-      if (current != null) await refresh(current!);
+      loadFailed = false;
+      failures = 0;
+      final shown = store.find(current);
+      // It may have been archived on another device since it was saved here.
+      final stale =
+          picked == current && shown?.archived == true && nextActive() != null;
+      picked = null;
+      if (draft == null && (shown == null || stale)) {
+        current = nextActive()?.id ?? store.chats.firstOrNull?.id;
+        parent = null;
+        if (current != null) await refresh(current!);
+      } else if (reading != null && !await reading && current == saved) {
+        await refresh(saved!);
+      }
       if (!mounted || widget.api == null) return;
       // The chat is ready. Notifications can finish setting up behind it.
       setState(() => loading = false);
       unawaited(loadSpaces());
       unawaited(watchMenu());
-      final device = widget.device ?? await FirebaseDevice.load();
-      if (!mounted) return;
-      push = PushNotificationService(
-        widget.api!,
-        device,
-        widget.prefs,
-        notification,
-      )..addListener(update);
-      try {
-        await push!.start();
-      } catch (_) {
-        push?.error = "Notifications unavailable";
+      unawaited(pushStart ??= startPush());
+      if (tapped case final target?) {
+        tapped = null;
+        open(target.chat, target.parent);
       }
     } catch (e) {
       loadFailed = true;
+      // The server may have moved. The app tries again every few seconds, but
+      // looks for another address only about once a minute.
+      if (mounted && failures++ % 10 == 0) unawaited(widget.relocate?.call());
+      if (e is ApiException && const {302, 401, 403}.contains(e.statusCode)) {
+        refused();
+      }
     } finally {
+      opening = false;
       if (mounted) setState(() => loading = false);
     }
+  }
+
+  Future<void> startPush() async {
+    final device = widget.device ?? await FirebaseDevice.load();
+    if (!mounted) return;
+    push = PushNotificationService(
+      widget.api!,
+      device,
+      widget.prefs,
+      notification,
+    )..addListener(update);
+    try {
+      await push!.start();
+    } catch (_) {
+      push?.error = "Notifications unavailable";
+    }
+  }
+
+  /// The server no longer accepts this account, so its chats leave the screen
+  /// and the phone.
+  void refused() {
+    unawaited(store.forget());
+    if (!mounted) return;
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    timer?.cancel();
+    current = parent = draft = null;
+    spaces = const [];
   }
 
   /// Shared chats for the navigation. Servers without them show none.
@@ -239,16 +309,17 @@ class _WorkspaceState extends State<Workspace> {
   }
 
   /// Reads a chat and its open reply thread. A [quiet] read runs by itself, so
-  /// it never reports an error.
-  Future<void> refresh(String id, {bool quiet = false}) async {
+  /// it never reports an error. True once the server answered.
+  Future<bool> refresh(String id, {bool quiet = false}) async {
     final thread = id == current ? parent : null;
-    var again = true;
+    var again = true, done = false;
     try {
       await Future.wait([
         store.refresh(id),
         if (thread != null) store.refreshThread(id, thread),
       ]);
-      if (!mounted) return;
+      done = true;
+      if (!mounted) return done;
       if (id == current && !settings && !covered && !hidden) {
         seen(id, null);
         // A thread opened during this read has not loaded yet.
@@ -262,6 +333,7 @@ class _WorkspaceState extends State<Workspace> {
     }
     update();
     if (id == current && again) watch();
+    return done;
   }
 
   /// Late replies, scheduled messages and queued messages arrive on their own,
@@ -274,7 +346,15 @@ class _WorkspaceState extends State<Workspace> {
     final busy = store.replying(id, null) || store.replying(id, parent);
     timer = Timer(
       busy ? const Duration(milliseconds: 1500) : const Duration(seconds: 6),
-      () => leaving || busySending(id) ? watch() : refresh(id, quiet: true),
+      () {
+        if (leaving || busySending(id)) {
+          watch();
+        } else if (loadFailed && !opening) {
+          load(quiet: true);
+        } else {
+          refresh(id, quiet: true);
+        }
+      },
     );
   }
 
@@ -351,7 +431,11 @@ class _WorkspaceState extends State<Workspace> {
   void notification(Target t, bool opened) {
     if (opened) {
       Navigator.of(context).popUntil((r) => r.isFirst);
-      open(t.chat, t.parent);
+      if (opening && store.find(t.chat) == null) {
+        tapped = t;
+      } else {
+        open(t.chat, t.parent);
+      }
     } else {
       unread.receive(t);
       if (current == t.chat && !settings) refresh(t.chat);
@@ -368,7 +452,7 @@ class _WorkspaceState extends State<Workspace> {
     setState(() {
       current = id;
       parent = thread;
-      draft = null;
+      draft = picked = null;
       settings = false;
     });
     // Tells the server again, in case it missed the last time.
@@ -378,7 +462,7 @@ class _WorkspaceState extends State<Workspace> {
 
   /// Starts a chat with [bot], or with the bot of the open chat.
   void newChat({Chat? bot, bool keepDraft = false}) {
-    if (loading || loadFailed) return;
+    if (loading || failed) return;
     scaffold.currentState?.closeDrawer();
     final open = active;
     bot ??=
@@ -496,6 +580,7 @@ class _WorkspaceState extends State<Workspace> {
           if (core != null && !await core.signOut()) await finishSignOut(core);
         }
         core?.close();
+        await store.saved.clear();
         await storage.delete(key: widget.api!.url);
       }
       if (!mounted) return;
@@ -900,7 +985,7 @@ class _WorkspaceState extends State<Workspace> {
 
   Widget sidebar() {
     final l10n = context.l10n;
-    final ready = !loading && !loadFailed && !leaving;
+    final ready = !loading && !failed && !leaving;
     final query = search.text.trim().toLowerCase();
     bool matches(String text) => text.toLowerCase().contains(query);
     List<Chat> shown(Iterable<Chat> chats) {
@@ -1786,6 +1871,7 @@ class _WorkspaceState extends State<Workspace> {
           ?.key;
       chat = store.find(id) ?? chat;
     }
+    picked = null;
     sending.add(spot);
     problems.remove(spot);
     update();
@@ -1892,6 +1978,11 @@ class _WorkspaceState extends State<Workspace> {
                       child: Column(
                         children: [
                           topBar(chat, menu: !showSidebar),
+                          if (loadFailed && !failed && !settings)
+                            TextButton(
+                              onPressed: load,
+                              child: Text(context.l10n.workspaceError),
+                            ),
                           Expanded(
                             child: settings
                                 ? preferences()
@@ -1901,7 +1992,7 @@ class _WorkspaceState extends State<Workspace> {
                                       context.l10n.statusConnecting,
                                     ),
                                   )
-                                : loadFailed
+                                : failed
                                 ? Center(
                                     child: TextButton(
                                       onPressed: load,
@@ -1981,7 +2072,7 @@ class _WorkspaceState extends State<Workspace> {
             IconButton(
               tooltip: l10n.newChat,
               icon: const Icon(Icons.edit_square),
-              onPressed: loading || loadFailed ? null : newChat,
+              onPressed: loading || failed ? null : newChat,
             ),
           ],
           const SizedBox(width: 4),
