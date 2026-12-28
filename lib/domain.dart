@@ -518,11 +518,15 @@ class Message {
 
   /// Replies the server counted. They load when the thread opens.
   int replyCount = 0;
+
+  /// When the server got this message, as it sent it.
+  String? createdAt;
   Json get json => {
     'id': id,
     'sender': sender,
     'text': text,
     'parent_id': parent,
+    'created_at': ?createdAt,
     'question': ?question?.json,
     if (attachments.isNotEmpty)
       'attachments': [for (final a in attachments) a.json],
@@ -534,7 +538,8 @@ class Message {
   };
 
   /// Whether [other] shows the same.
-  bool same(Message other) => _sameJson(json, other.json);
+  bool same(Message other) =>
+      identical(this, other) || _sameJson(json, other.json);
 
   factory Message.read(Json j) {
     final human = j['human_question'];
@@ -566,6 +571,7 @@ class Message {
       ..scheduleName = text('schedule_name')
       ..interrupted = j['interrupted'] == true
       ..system = j['sender_type'] == 'system'
-      ..replyCount = replies is int ? replies : 0;
+      ..replyCount = replies is int ? replies : 0
+      ..createdAt = text('created_at');
   }
 }

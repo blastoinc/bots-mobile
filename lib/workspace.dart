@@ -126,7 +126,12 @@ class _WorkspaceState extends State<Workspace> {
   bool covered = false;
   bool menuOpen = false;
   final search = TextEditingController();
-  Timer? timer;
+
+  /// The next reads of the open chat and its open reply thread, by thread.
+  final timers = <String?, Timer>{};
+
+  /// The newest read of each chat and reply thread.
+  final reads = <(String, String?), Object>{};
   Timer? menuTimer;
   Timer? revisionTimer;
   late final switcher = SwitcherController(widget.api);
@@ -170,7 +175,7 @@ class _WorkspaceState extends State<Workspace> {
       onInactive: () => revisionTimer?.cancel(),
       onHide: () {
         hidden = true;
-        timer?.cancel();
+        pause();
       },
       onResume: () async {
         final away = hidden;
@@ -206,7 +211,7 @@ class _WorkspaceState extends State<Workspace> {
 
   @override
   void dispose() {
-    timer?.cancel();
+    pause();
     menuTimer?.cancel();
     lifecycle?.dispose();
     revisionTimer?.cancel();
@@ -316,7 +321,7 @@ class _WorkspaceState extends State<Workspace> {
     unawaited(store.forget());
     if (!mounted) return;
     Navigator.of(context).popUntil((route) => route.isFirst);
-    timer?.cancel();
+    pause();
     current = parent = draft = null;
     spaces = const [];
   }
@@ -336,59 +341,105 @@ class _WorkspaceState extends State<Workspace> {
   /// Reads a chat and its open reply thread. A [quiet] read runs by itself, so
   /// it never reports an error. True once the server answered.
   Future<bool> refresh(String id, {bool quiet = false}) async {
-    final thread = id == current ? parent : null;
-    var again = true, done = false;
-    try {
-      await Future.wait([
-        store.refresh(id),
-        if (thread != null) store.refreshThread(id, thread),
-      ]);
-      done = true;
-      if (!mounted) return done;
-      if (id == current && !settings && !covered && !hidden) {
-        seen(id, null);
-        // A thread opened during this read has not loaded yet.
-        if (thread != null && thread == parent) seen(id, thread);
-      }
-    } catch (e) {
-      if (!quiet) fail(e);
-      // The chat was deleted or is no longer shared with this person.
-      again =
-          e is! ApiException || (e.statusCode != 403 && e.statusCode != 404);
-    }
-    final first =
-        tried.add((id, null)) | (thread != null && tried.add((id, thread)));
-    // The status of a reply also changes with the time.
-    if (first || store.changes != drawn || replying(id)) update();
-    if (id == current && again) watch();
-    return done;
+    final errors = await Future.wait([
+      read(id, null),
+      if (id == current && parent != null) read(id, parent),
+    ]);
+    final error = errors.nonNulls.firstOrNull;
+    if (error != null && !quiet) fail(error);
+    return error == null;
   }
 
+  /// Reads a chat or reply thread, plans the next read and returns the error,
+  /// if any. With [wait], the server answers when something changes.
+  Future<Object?> read(String id, String? thread, {bool wait = false}) async {
+    final place = (id, thread), turn = reads[place] = Object();
+    final cursor = store.cursor(id, thread), clock = Stopwatch()..start();
+    Object? error;
+    try {
+      await (thread == null
+          ? store.refresh(id, wait: wait)
+          : store.refreshThread(id, thread, wait: wait));
+    } catch (e) {
+      error = e;
+    }
+    // A newer read of the same messages goes on from here.
+    if (!mounted || reads[place] != turn) return error;
+    final shown = id == current && (thread == null || thread == parent);
+    if (error == null && shown && !settings && !covered && !hidden) {
+      seen(id, thread);
+    }
+    final first = tried.add(place);
+    // The status of a reply also changes with the time.
+    if (first || store.changes != drawn || store.replying(id, thread)) update();
+    // The chat was deleted or is no longer shared with this person.
+    final gone =
+        error is ApiException &&
+        (error.statusCode == 403 || error.statusCode == 404);
+    if (!shown || gone) return error;
+    if (error != null || !live(id, thread)) {
+      follow(thread);
+      return error;
+    }
+    // The server holds the next answer back until there is news. If it did not,
+    // it has no room for that, and the usual pace applies.
+    final pace = wait && cursor == store.cursor(id, thread) ? 1500 : 500;
+    follow(
+      thread,
+      Duration(milliseconds: max(0, pace - clock.elapsedMilliseconds)),
+    );
+    return error;
+  }
+
+  /// Whether a bot is replying and the server can wait for its next words.
+  bool live(String id, String? thread) =>
+      failures == 0 &&
+      store.cursor(id, thread) != null &&
+      store.replying(id, thread);
+
   /// Late replies, scheduled messages and queued messages arrive on their own,
-  /// so the open chat checks for them.
+  /// so the open chat and its open reply thread check for them.
   void watch() {
-    timer?.cancel();
+    follow(null);
+    if (parent != null) follow(parent);
+  }
+
+  /// Plans the next read of the open chat or its reply [thread].
+  void follow(String? thread, [Duration? next]) {
+    timers.remove(thread)?.cancel();
     final id = current;
     if (!mounted || widget.api == null || id == null) return;
     if (settings || hidden || covered || leaving) return;
-    timer = Timer(
-      failures == 0 && replying(id)
-          ? const Duration(milliseconds: 1500)
-          : const Duration(seconds: 6),
-      () {
-        if (leaving || busySending(id)) {
-          watch();
-        } else if (failures > 0 && !opening) {
-          load(quiet: true);
-        } else {
-          refresh(id, quiet: true);
-        }
-      },
-    );
+    final active = store.replying(id, null) || store.replying(id, parent);
+    final pace = failures == 0 && active
+        ? const Duration(milliseconds: 1500)
+        : const Duration(seconds: 6);
+    timers[thread] = Timer(next ?? pace, () {
+      if (leaving || busySending(id)) {
+        follow(thread);
+      } else if (failures == 0 || opening) {
+        read(id, thread, wait: live(id, thread));
+      } else if (thread == null) {
+        load(quiet: true);
+      } else {
+        // The chat's turn reads everything again.
+        follow(thread);
+      }
+    });
   }
 
-  bool replying(String id) =>
-      store.replying(id, null) || store.replying(id, parent);
+  void pause() {
+    for (final timer in timers.values) {
+      timer.cancel();
+    }
+    timers.clear();
+  }
+
+  /// Reads older messages when the person gets near the first ones here.
+  void loadOlder(String id) => scheduleMicrotask(() async {
+    await store.loadOlder(id);
+    if (mounted && store.changes != drawn) update();
+  });
 
   /// This chat has a message on its way. Reading it now could miss that one.
   bool busySending(String id) =>
@@ -488,7 +539,7 @@ class _WorkspaceState extends State<Workspace> {
   }
 
   void open(String id, [String? thread]) {
-    timer?.cancel();
+    pause();
     scaffold.currentState?.closeDrawer();
     if (store.find(id) == null) {
       fail(context.l10n.conversationUnavailable);
@@ -518,7 +569,7 @@ class _WorkspaceState extends State<Workspace> {
       unawaited(edit(false));
       return;
     }
-    timer?.cancel();
+    pause();
     setState(() {
       draft = Chat(
         keepDraft ? (draft?.id ?? store.id()) : store.id(),
@@ -950,10 +1001,7 @@ class _WorkspaceState extends State<Workspace> {
         if (threads)
           for (final t in unread.threads(chat.id))
             row(
-              line(switch (store
-                  .history(chat.id)
-                  .where((m) => m.id == t.parent)
-                  .firstOrNull) {
+              line(switch (store.original(chat.id, t.parent)) {
                 null => context.l10n.thread,
                 final message => context.messageText(
                   message,
@@ -1208,7 +1256,7 @@ class _WorkspaceState extends State<Workspace> {
     leading: const Icon(Icons.settings_outlined, size: 20),
     selected: settings,
     onTap: () {
-      timer?.cancel();
+      pause();
       scaffold.currentState?.closeDrawer();
       setState(() {
         settings = true;
@@ -1672,12 +1720,7 @@ class _WorkspaceState extends State<Workspace> {
       if (current != null) refresh(current!);
       return;
     }
-    final previous = store
-        .history(current!)
-        .where((m) => m.id == parent)
-        .firstOrNull
-        ?.parent;
-    open(current!, previous);
+    open(current!, store.original(current!, parent)?.parent);
   }
 
   /// A short greeting for a chat without messages.
@@ -1730,15 +1773,13 @@ class _WorkspaceState extends State<Workspace> {
   }
 
   Widget pane(Chat chat, String? thread) {
-    final root = store
-        .history(chat.id)
-        .where((m) => m.id == thread)
-        .firstOrNull;
+    final root = thread == null ? null : store.original(chat.id, thread);
     final items = store.thread(chat.id, thread).reversed.toList();
     final spot = place(chat, thread);
     final outbox = outgoing[spot] ?? const <Message>[];
     final queued = store.queued[(chat.id, thread)] ?? const <Message>[];
     final replying = store.replying(chat.id, thread);
+    final writing = replying ? store.writing(chat.id, thread) : null;
     final status = replying
         ? replyProgress(
             context.l10n,
@@ -1755,7 +1796,7 @@ class _WorkspaceState extends State<Workspace> {
         items.isEmpty &&
         !identical(chat, draft) &&
         !tried.contains((chat.id, thread)) &&
-        (thread == null || (root?.replyCount ?? 0) > 0);
+        (thread == null || root == null || root.replyCount > 0);
     // The list is reversed, so the newest is first.
     final below = <Widget>[
       if (problem != null)
@@ -1774,7 +1815,18 @@ class _WorkspaceState extends State<Workspace> {
           for (final (i, m) in outbox.indexed)
             waitingRow(chat, thread, m, queued.length + i),
       ].reversed,
-      if (status != null)
+      if (writing != null)
+        // The label stays the same, so a screen reader says it once and is not
+        // interrupted by every word.
+        Semantics(
+          key: const ValueKey('writing'),
+          container: true,
+          explicitChildNodes: true,
+          liveRegion: true,
+          label: context.l10n.statusWriting,
+          child: IgnorePointer(child: message(chat, writing, root: true)),
+        )
+      else if (status != null)
         Align(
           key: const ValueKey('status'),
           alignment: AlignmentDirectional.centerStart,
@@ -1797,12 +1849,23 @@ class _WorkspaceState extends State<Workspace> {
           padding: const EdgeInsets.symmetric(vertical: 12),
         ),
     ];
-    Widget top() => root == null
+    Widget top() => thread == null
+        ? LoadingRows(
+            key: const ValueKey('older'),
+            label: context.l10n.statusConnecting,
+            padding: const EdgeInsets.symmetric(vertical: 12),
+          )
+        : root == null
         ? Text(
             key: const ValueKey('original'),
             context.l10n.originalUnavailable,
           )
-        : message(chat, root, root: true, ruled: items.isNotEmpty);
+        : message(
+            chat,
+            root,
+            root: true,
+            ruled: items.isNotEmpty || writing != null,
+          );
 
     return Column(
       children: [
@@ -1855,14 +1918,29 @@ class _WorkspaceState extends State<Workspace> {
                               for (final row in below)
                                 (row.key! as ValueKey<String>).value,
                               for (final m in items) m.id,
-                              if (thread != null) root?.id ?? 'original',
+                              if (thread == null) ...[
+                                if (store.hasOlder(chat.id)) 'older',
+                              ] else if (root != null || !waiting)
+                                root?.id ?? 'original',
                             ],
                             row: (_, index) {
                               final i = index - below.length;
+                              // The loading row itself does not count. It moves
+                              // to the new end when a page arrives.
+                              if (thread == null &&
+                                  i > items.length - 10 &&
+                                  i < items.length &&
+                                  store.hasOlder(chat.id)) {
+                                loadOlder(chat.id);
+                              }
                               return i < 0
                                   ? below[index]
                                   : i < items.length
-                                  ? message(chat, items[i], ruled: i > 0)
+                                  ? message(
+                                      chat,
+                                      items[i],
+                                      ruled: i > 0 || writing != null,
+                                    )
                                   : top();
                             },
                           ),

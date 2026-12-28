@@ -121,7 +121,7 @@
     },
     {
       "id": "message-list",
-      "rule": "A chat builds only the message rows near the screen, and a message that did not change is not built again. What a person reads stays in place when messages arrive, change or leave. Within 48 px of the newest message, the chat follows new ones. Each chat and reply thread keeps its unsent text and its place while the workspace is open. The place is the lowest message on screen, so it also holds after messages arrived below it. Sending a message or tapping a notification shows the newest message. Answers above 50 KB are decoded in an isolate.",
+      "rule": "A chat builds only the message rows near the screen, and a message that did not change is not built again. What a person reads stays in place when messages arrive, change or leave. Within 48 px of the newest message, the chat follows new ones. Each chat and reply thread keeps its unsent text and its place while the workspace is open. The place is the lowest message on screen, so it also holds after messages arrived below it, or the end of the message above when that one is gone. Sending a message or tapping a notification shows the newest message. Answers above 50 KB are decoded in an isolate.",
       "severity": "must"
     },
     {
@@ -136,12 +136,17 @@
     },
     {
       "id": "plain-chat-status",
-      "rule": "Chat progress is one short phrase such as Thinking..., Working... or Connecting.... It says only what the app knows: a file on the message, a handoff to another bot or a wait over 20 seconds. Stopped replies, handoffs, system notes and schedule names are labeled as on the web. Chat errors never show HTTP codes, tokens or context details.",
+      "rule": "Chat progress is one short phrase such as Thinking..., Working... or Connecting.... It says only what the app knows: a file on the message, a handoff to another bot or a wait over 20 seconds. Stopped replies, handoffs, system notes and schedule names are labeled as on the web. When the server sends the words of a reply that is not done, they take the place of the phrase, without animation. A screen reader hears Writing... once and is not interrupted by each word. The finished message takes their place, and they are never saved. Chat errors never show HTTP codes, tokens or context details.",
       "severity": "must"
     },
     {
       "id": "queued-messages",
-      "rule": "Send every message with send_mode queue, so it waits its turn while a bot replies. Show it at once, put it back in the composer when the send fails, and let the person remove it while it waits. Queues, progress and unsent text belong to one chat or reply thread. The app reads the open chat every 1.5 seconds during a reply and every 6 seconds otherwise, never in the background, and never queues a message on the device while offline.",
+      "rule": "Send every message with send_mode queue, so it waits its turn while a bot replies. Show it at once, put it back in the composer when the send fails, and let the person remove it while it waits. Queues, progress and unsent text belong to one chat or reply thread. The app reads the open chat and its open reply thread, each on its own, every 1.5 seconds during a reply and every 6 seconds otherwise, or as message-updates says, never in the background, and never queues a message on the device while offline.",
+      "severity": "must"
+    },
+    {
+      "id": "message-updates",
+      "rule": "Follow message-updates and live-replies in blastoinc/bots. A chat opens with its newest 50 messages, and older ones load 50 at a time when a person gets near the first one here. A reply thread always loads in full. When an answer has a cursor, the next read of the same messages sends it as after and brings only what changed. Never keep the cursor of a page of older messages. A message with a known ID replaces the old one, and a new one goes to the end. One that is older than the newest message here is not loaded yet: keep its latest version, or that it was removed, use it in place of the same ID when an older page arrives, and then forget it. After reset the list starts over. While a bot replies, a read also sends wait, so the server answers when something changes or after 6 seconds. These reads start at least half a second apart, or 1.5 seconds when the server did not wait. An older page that fails is asked for again after the next read that works. An answer without a cursor comes from an older server and holds everything, and the app keeps its usual pace.",
       "severity": "must"
     },
     {
@@ -353,7 +358,7 @@
         }
       ],
       "optional_endpoints": [
-        {"method": "GET", "path": "/api/threads/{id}/messages", "query": ["parent_id"], "response": ["parent", "messages", "thinking", "queued"]},
+        {"method": "GET", "path": "/api/threads/{id}/messages", "query": ["parent_id", "limit", "before", "after", "wait"], "response": ["parent", "messages", "thinking", "queued", "cursor", "has_more", "reset", "removed", "writing"]},
         {"method": "POST", "path": "/api/threads/{id}/messages", "request": ["send_mode", "approval_id"], "response": ["queued"]},
         {"method": "DELETE", "path": "/api/threads/{id}/queue/{messageId}", "query": ["parent_id"], "response": ["queued"]},
         {"method": "POST", "path": "/api/threads/{id}/read", "request": ["parent_id"]},

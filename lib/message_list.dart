@@ -8,10 +8,10 @@ class ChatScroll extends ScrollController {
   ChatScroll() : super(keepScrollOffset: false);
   double _left = 0;
 
-  /// The lowest row on screen and where it starts, unless the chat follows new
-  /// ones. The heights of the rows below it may be unknown, so the scroll
-  /// position alone does not lead back to it.
-  ({String id, double start})? _row;
+  /// The lowest row on screen, its place and the row above it, unless the chat
+  /// follows new ones. The heights of the rows below it may be unknown, so the
+  /// scroll position alone does not lead back to it.
+  ({String id, double start, double end, String? above})? _row;
 
   @override
   double get initialScrollOffset => _left;
@@ -115,18 +115,31 @@ class _RenderRows extends RenderSliverList {
   @override
   void performLayout() {
     final offset = constraints.scrollOffset;
-    if (scroll._row case final row?
-        when firstChild == null && _shown.isEmpty && offset > _follow) {
-      // The chat opens again where it was left, laid out from the same row.
-      final index = ids.indexOf(row.id);
-      if (index >= 0) addInitialChild(index: index, layoutOffset: row.start);
-    }
     // The lowest of them that is still there stays in its place.
     final kept = offset <= _follow
         ? null
         : _shown
               .where((v) => v.row.parent == this && !_data(v.row).keptAlive)
               .firstOrNull;
+    if (scroll._row case final row?
+        when kept == null &&
+            offset > _follow &&
+            (firstChild == null || _shown.isNotEmpty)) {
+      // The chat opens again where it was left, or a reply that filled the
+      // screen just became a message. The row above still has its place then.
+      final same = ids.indexOf(row.id);
+      final index = same < 0 && row.above != null
+          ? ids.indexOf(row.above!)
+          : same;
+      if (index >= 0) {
+        _shown = [];
+        collectGarbage(childCount, 0);
+        addInitialChild(
+          index: index,
+          layoutOffset: same < 0 ? row.end : row.start,
+        );
+      }
+    }
     if (kept != null && indexOf(kept.row) != kept.index) {
       // Rows came or went below. Their heights are not known yet, so the list
       // is laid out from this row.
@@ -173,6 +186,11 @@ class _RenderRows extends RenderSliverList {
     final lowest = _shown.firstOrNull;
     scroll._row = lowest == null || offset <= _follow
         ? null
-        : (id: ids[lowest.index], start: lowest.start);
+        : (
+            id: ids[lowest.index],
+            start: lowest.start,
+            end: lowest.end,
+            above: ids.elementAtOrNull(lowest.index + 1),
+          );
   }
 }
