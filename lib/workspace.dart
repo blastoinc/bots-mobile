@@ -365,7 +365,8 @@ class _WorkspaceState extends State<Workspace> {
     );
   }
 
-  /// Clears the badge here and, once per new reply, on other devices.
+  /// Clears the badge here and, once per opening and new reply, on other
+  /// devices.
   void seen(String id, String? thread) {
     unread.read((chat: id, parent: thread));
     final last = store
@@ -435,6 +436,8 @@ class _WorkspaceState extends State<Workspace> {
       draft = null;
       settings = false;
     });
+    // Tells the server again, in case it missed the last time.
+    newest.remove((id, thread));
     refresh(id);
   }
 
