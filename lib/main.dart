@@ -48,12 +48,28 @@ Future<(Api?, BlastoAccount?)> openAtLaunch(
     await SavedChats.retain(prefs, [for (final a in shared.accounts) a.id]);
     if (shared.active case final active?) {
       final api = await openSavedAccount(active, prefs, client);
+      if (api != null) await remember(prefs, api, active);
       return (api, api == null ? active : null);
     }
   } on Exception {
     // The last session below does not need the shared accounts.
   }
   return (await openSavedSession(prefs, client), null);
+}
+
+/// Notifications in the background belong to the account that was open last.
+/// Another Blasto app may have changed it.
+Future<void> remember(
+  SharedPreferences prefs,
+  Api api,
+  BlastoAccount account,
+) async {
+  for (final (key, value) in [
+    ('url', api.url),
+    ('blasto_url', account.blastoUrl),
+  ]) {
+    if (prefs.getString(key) != value) await prefs.setString(key, value);
+  }
 }
 
 class Bots extends StatefulWidget {
@@ -92,14 +108,9 @@ class _BotsState extends State<Bots> {
   /// Finds the server of an account without saved chats.
   Future<void> find(BlastoAccount account) async {
     final next = await restoreSharedAccount(account, widget.client);
-    if (next != null) await remember(next, account);
+    if (next != null) await remember(prefs, next, account);
     final last = next ?? await openSavedSession(prefs, widget.client);
     if (mounted) connect(last, false);
-  }
-
-  Future<void> remember(Api next, BlastoAccount account) async {
-    await prefs.setString('url', next.url);
-    await prefs.setString('blasto_url', account.blastoUrl);
   }
 
   /// Saves the tokens of a reopened session once the server accepts it.
@@ -166,7 +177,7 @@ class _BotsState extends State<Bots> {
             : await openSavedAccount(account, prefs, widget.client)) ??
         await restoreSharedAccount(account, widget.client);
     if (next == null) return false;
-    await remember(next, account);
+    await remember(prefs, next, account);
     connect(next, false);
     return true;
   }
