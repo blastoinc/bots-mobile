@@ -1925,8 +1925,11 @@ class _WorkspaceState extends State<Workspace> {
                             ],
                             row: (_, index) {
                               final i = index - below.length;
+                              // The loading row itself does not count. It moves
+                              // to the new end when a page arrives.
                               if (thread == null &&
                                   i > items.length - 10 &&
+                                  i < items.length &&
                                   store.hasOlder(chat.id)) {
                                 loadOlder(chat.id);
                               }

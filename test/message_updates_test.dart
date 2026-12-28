@@ -450,6 +450,7 @@ void main() {
       server.release('before');
       await frames(t);
       expect(t.getTopLeft(read).dy, moreOrLessEquals(place, epsilon: 1));
+      expect(server.askedWith('before'), hasLength(1));
 
       await scrollTo(t, 'Message 50');
       expect(find.text(l10n.replies(2)), findsOneWidget);
