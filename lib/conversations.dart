@@ -569,6 +569,10 @@ class Conversations {
             ? queued.putIfAbsent(key, () => [])
             : replies[key] ?? history(chat.id);
         if (!list.any((m) => m.id == sent.id)) list.add(sent);
+        // The next read brings nothing new, so it would not save this message.
+        if (identical(list, messages[chat.id])) {
+          saved.keepMessages(chat.id, list);
+        }
       }
       if (parent != null) {
         parents[result['id']] = parent;

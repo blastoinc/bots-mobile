@@ -183,6 +183,12 @@ void main() {
       await t.enterText(input, 'Later');
       await frames(t);
       final place = t.getTopLeft(read);
+      // These arrive below, and nobody has scrolled past them yet.
+      messages.addAll([
+        {'id': 'n1', 'sender': 'Atlas', 'text': 'New\n\nand\n\ntall'},
+        {'id': 'n2', 'sender': 'Atlas', 'text': 'Newest'},
+      ]);
+      await poll(t);
 
       for (final name in ['Nova', 'Atlas']) {
         await t.tap(find.byTooltip(l10n.menu));

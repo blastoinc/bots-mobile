@@ -59,6 +59,7 @@ void main() {
   late List<String> calls;
   late List<Json> messages;
   late int stateStatus;
+  late bool archived;
   // Hold back the answers of the server.
   Future<void>? stateHeld, chatHeld;
 
@@ -69,7 +70,12 @@ void main() {
       await stateHeld;
       return reply({
         'bots': [
-          {'id': 'a', 'name': 'Atlas', 'is_owner': true},
+          {
+            'id': 'a',
+            'name': 'Atlas',
+            'is_owner': true,
+            'archived': archived,
+          },
           {'id': 'b', 'name': 'Nova'},
         ],
         'rooms': [],
@@ -105,6 +111,7 @@ void main() {
       {'id': 'm', 'sender': 'Atlas', 'text': 'Saved reply'},
     ];
     stateStatus = 200;
+    archived = false;
     stateHeld = chatHeld = null;
     folder = Directory.systemTemp.createTempSync('saved_chats_test');
     SavedChats.folder = folder.path;
@@ -174,6 +181,15 @@ void main() {
       messages.add({'id': 'n', 'sender': 'Atlas', 'text': 'New reply'});
       await store.refresh('a');
       expect(file.readAsStringSync(), contains('New reply'));
+    });
+
+    test('keeps a sent message without another change', () async {
+      final prefs = await keepCopy();
+      final store = Conversations(prefs, connect())..restore();
+      await store.send(store.find('a')!, 'Hello', null, null);
+      await store.refresh('a');
+      final next = Conversations(prefs, connect())..restore();
+      expect(next.history('a').map((m) => m.text), ['Saved reply', 'Hello']);
     });
 
     test('keeps the newest messages of the chats read last', () async {
@@ -283,6 +299,17 @@ void main() {
       expect(calls, isEmpty);
     });
 
+    test('notifications follow the account that opens', () async {
+      final prefs = await keepCopy();
+      await SharedAccounts.instance.remember(person('ana'));
+      // Another account was open before.
+      await prefs.setString('url', 'https://old.example');
+      await prefs.setString('blasto_url', 'https://old.example');
+      await openAtLaunch(prefs, client);
+      expect(prefs.getString('url'), bots);
+      expect(prefs.getString('blasto_url'), bots);
+    });
+
     test('finds the server of an account without a copy', () async {
       final prefs = await keepCopy();
       await SharedAccounts.instance.remember(person('ben'));
@@ -354,22 +381,79 @@ void main() {
     addTearDown(t.view.reset);
   }
 
+  Future<void> show(
+    WidgetTester t,
+    SharedPreferences prefs,
+    Api api, {
+    String language = 'en',
+    Future<void> Function()? relocate,
+  }) async {
+    phone(t);
+    await t.pumpWidget(
+      MaterialApp(
+        locale: Locale(language),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        theme: theme(language == 'es'),
+        home: Workspace(
+          prefs,
+          api,
+          (_, _) {},
+          device: _NoPush(),
+          relocate: relocate,
+        ),
+      ),
+    );
+    await t.pump();
+  }
+
+  for (final chosen in [false, true]) {
+    testWidgets('a chat archived elsewhere ${chosen ? 'stays' : 'closes'} '
+        'after ${chosen ? 'the person' : 'the app'} opened it', (t) async {
+      final prefs = await keepCopy();
+      final state = Completer<void>();
+      stateHeld = state.future;
+      archived = true;
+      await show(t, prefs, await reopen());
+      expect(find.text('Saved reply'), findsOneWidget);
+      if (chosen) {
+        await t.tap(find.byTooltip('Menu'));
+        await frames(t);
+        await t.tap(
+          find.descendant(
+            of: find.byType(Drawer),
+            matching: find.text('Atlas'),
+          ),
+        );
+        await frames(t);
+      }
+      state.complete();
+      await frames(t);
+      expect(find.text('Saved reply'), chosen ? findsOneWidget : findsNothing);
+      expect(find.text(chosen ? 'Atlas' : 'Nova'), findsOneWidget);
+    });
+  }
+
+  testWidgets('retries look for a server that moved about once a minute', (
+    t,
+  ) async {
+    final prefs = await keepCopy();
+    stateStatus = 503;
+    var looks = 0;
+    await show(t, prefs, await reopen(), relocate: () async => looks++);
+    await frames(t);
+    expect(looks, 1);
+    await t.pump(const Duration(seconds: 50));
+    expect(looks, 1);
+    await t.pump(const Duration(seconds: 15));
+    expect(looks, 2);
+  });
+
   for (final language in ['en', 'es']) {
     final l10n = lookupAppLocalizations(Locale(language));
 
-    Future<void> open(WidgetTester t, SharedPreferences prefs, Api api) async {
-      phone(t);
-      await t.pumpWidget(
-        MaterialApp(
-          locale: Locale(language),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          theme: theme(language == 'es'),
-          home: Workspace(prefs, api, (_, _) {}, device: _NoPush()),
-        ),
-      );
-      await t.pump();
-    }
+    Future<void> open(WidgetTester t, SharedPreferences prefs, Api api) =>
+        show(t, prefs, api, language: language);
 
     testWidgets('saved chats show before the server answers in $language', (
       t,

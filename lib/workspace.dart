@@ -75,6 +75,10 @@ class _WorkspaceState extends State<Workspace> {
   Target? tapped;
   String? current, parent;
 
+  /// The chat the app opened by itself, until the server answers or the person
+  /// uses it.
+  String? picked;
+
   /// A new chat. The server creates it with the first message, so it never
   /// starts with old messages or links.
   Chat? draft;
@@ -83,6 +87,10 @@ class _WorkspaceState extends State<Workspace> {
   final drafts = <String, String>{};
   bool sidebarOpen = true;
   bool loadFailed = false, opening = false;
+
+  /// How often the workspace did not load since it last did, or since the
+  /// person tried again.
+  int failures = 0;
   bool settings = false, loading = true, leaving = false;
   final scaffold = GlobalKey<ScaffoldState>();
 
@@ -225,7 +233,10 @@ class _WorkspaceState extends State<Workspace> {
   /// Reads the workspace. Chats that are here show at once and stay while the
   /// server answers. A [quiet] try reports no error and keeps an earlier one.
   Future<void> load({bool quiet = false}) async {
-    if (!quiet) loadFailed = false;
+    if (!quiet) {
+      loadFailed = false;
+      failures = 0;
+    }
     if (opening) {
       update();
       return;
@@ -233,7 +244,9 @@ class _WorkspaceState extends State<Workspace> {
     opening = true;
     store.restore();
     // A new chat is not on the server yet.
-    final saved = draft != null ? null : current ??= nextActive()?.id;
+    final saved = draft != null
+        ? null
+        : current ??= picked = nextActive()?.id;
     setState(() => loading = store.chats.isEmpty);
     final reading = saved == null ? null : refresh(saved, quiet: true);
     // A tapped notification opens its chat without waiting for the server.
@@ -242,7 +255,13 @@ class _WorkspaceState extends State<Workspace> {
       await store.load();
       if (!mounted) return;
       loadFailed = false;
-      if (draft == null && store.find(current) == null) {
+      failures = 0;
+      final shown = store.find(current);
+      // It may have been archived on another device since it was saved here.
+      final stale =
+          picked == current && shown?.archived == true && nextActive() != null;
+      picked = null;
+      if (draft == null && (shown == null || stale)) {
         current = nextActive()?.id ?? store.chats.firstOrNull?.id;
         parent = null;
         // The message box is ready before the messages are.
@@ -265,7 +284,9 @@ class _WorkspaceState extends State<Workspace> {
       final refusal =
           e is ApiException && const {302, 401, 403}.contains(e.statusCode);
       if (!quiet || refusal) loadFailed = true;
-      if (mounted && !quiet) unawaited(widget.relocate?.call());
+      // The server may have moved. The app tries again every few seconds, but
+      // looks for another address only about once a minute.
+      if (mounted && failures++ % 10 == 0) unawaited(widget.relocate?.call());
       if (refusal) refused();
     } finally {
       opening = false;
@@ -351,13 +372,13 @@ class _WorkspaceState extends State<Workspace> {
     if (!mounted || widget.api == null || id == null) return;
     if (settings || hidden || covered || leaving) return;
     timer = Timer(
-      replying(id)
+      failures == 0 && replying(id)
           ? const Duration(milliseconds: 1500)
           : const Duration(seconds: 6),
       () {
         if (leaving || busySending(id)) {
           watch();
-        } else if (loadFailed && !opening) {
+        } else if (failures > 0 && !opening) {
           load(quiet: true);
         } else {
           refresh(id, quiet: true);
@@ -476,7 +497,7 @@ class _WorkspaceState extends State<Workspace> {
     setState(() {
       current = id;
       parent = thread;
-      draft = null;
+      draft = picked = null;
       settings = false;
     });
     // Tells the server again, in case it missed the last time.
@@ -1782,15 +1803,6 @@ class _WorkspaceState extends State<Workspace> {
             context.l10n.originalUnavailable,
           )
         : message(chat, root, root: true, ruled: items.isNotEmpty);
-    int? find(String id) {
-      final low = below.indexWhere((row) => row.key == ValueKey(id));
-      if (low >= 0) return low;
-      final i = items.indexWhere((m) => m.id == id);
-      if (i >= 0) return below.length + i;
-      return thread != null && id == (root?.id ?? 'original')
-          ? below.length + items.length
-          : null;
-    }
 
     return Column(
       children: [
@@ -1834,18 +1846,17 @@ class _WorkspaceState extends State<Workspace> {
                               : greeting(chat)
                         : MessageList(
                             key: ValueKey((chat.id, thread)),
-                            controller: scrolls.putIfAbsent(
-                              spot,
-                              ChatScroll.new,
-                            ),
+                            scroll: scrolls.putIfAbsent(spot, ChatScroll.new),
                             padding: EdgeInsets.symmetric(
                               horizontal: inset,
                               vertical: 12,
                             ),
-                            count:
-                                below.length +
-                                items.length +
-                                (thread == null ? 0 : 1),
+                            ids: [
+                              for (final row in below)
+                                (row.key! as ValueKey<String>).value,
+                              for (final m in items) m.id,
+                              if (thread != null) root?.id ?? 'original',
+                            ],
                             row: (_, index) {
                               final i = index - below.length;
                               return i < 0
@@ -1854,7 +1865,6 @@ class _WorkspaceState extends State<Workspace> {
                                   ? message(chat, items[i], ruled: i > 0)
                                   : top();
                             },
-                            find: find,
                           ),
                   ),
                   // Scrolls when a keyboard or large text leaves little room.
@@ -1980,6 +1990,7 @@ class _WorkspaceState extends State<Workspace> {
           ?.key;
       chat = store.find(id) ?? chat;
     }
+    picked = null;
     sending.add(spot);
     problems.remove(spot);
     update();
