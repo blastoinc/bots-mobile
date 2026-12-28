@@ -75,6 +75,10 @@ class _WorkspaceState extends State<Workspace> {
   Target? tapped;
   String? current, parent;
 
+  /// The chat the app opened by itself, until the server answers or the person
+  /// uses it.
+  String? picked;
+
   /// A new chat. The server creates it with the first message, so it never
   /// starts with old messages or links.
   Chat? draft;
@@ -83,6 +87,10 @@ class _WorkspaceState extends State<Workspace> {
   final drafts = <String, String>{};
   bool sidebarOpen = true;
   bool loadFailed = false, opening = false;
+
+  /// How often the workspace did not load since it last did, or since the
+  /// person tried again.
+  int failures = 0;
   bool settings = false, loading = true, leaving = false;
   final scaffold = GlobalKey<ScaffoldState>();
 
@@ -219,14 +227,17 @@ class _WorkspaceState extends State<Workspace> {
   /// Reads the workspace. Chats saved on this phone show at once and stay
   /// while the server answers. A [quiet] try keeps the last error on screen.
   Future<void> load({bool quiet = false}) async {
-    if (!quiet) loadFailed = false;
+    if (!quiet) {
+      loadFailed = false;
+      failures = 0;
+    }
     if (opening) {
       update();
       return;
     }
     opening = true;
     store.restore();
-    final saved = current ??= nextActive()?.id;
+    final saved = current ??= picked = nextActive()?.id;
     setState(() => loading = store.chats.isEmpty);
     final reading = saved == null ? null : refresh(saved, quiet: true);
     // A tapped notification opens its chat without waiting for the server.
@@ -235,7 +246,13 @@ class _WorkspaceState extends State<Workspace> {
       await store.load();
       if (!mounted) return;
       loadFailed = false;
-      if (draft == null && store.find(current) == null) {
+      failures = 0;
+      final shown = store.find(current);
+      // It may have been archived on another device since it was saved here.
+      final stale =
+          picked == current && shown?.archived == true && nextActive() != null;
+      picked = null;
+      if (draft == null && (shown == null || stale)) {
         current = nextActive()?.id ?? store.chats.firstOrNull?.id;
         parent = null;
         if (current != null) await refresh(current!);
@@ -254,7 +271,9 @@ class _WorkspaceState extends State<Workspace> {
       }
     } catch (e) {
       loadFailed = true;
-      if (mounted && !quiet) unawaited(widget.relocate?.call());
+      // The server may have moved. The app tries again every few seconds, but
+      // looks for another address only about once a minute.
+      if (mounted && failures++ % 10 == 0) unawaited(widget.relocate?.call());
       if (e is ApiException && const {302, 401, 403}.contains(e.statusCode)) {
         refused();
       }
@@ -458,7 +477,7 @@ class _WorkspaceState extends State<Workspace> {
     setState(() {
       current = id;
       parent = thread;
-      draft = null;
+      draft = picked = null;
       settings = false;
     });
     // Tells the server again, in case it missed the last time.
@@ -1913,6 +1932,7 @@ class _WorkspaceState extends State<Workspace> {
           ?.key;
       chat = store.find(id) ?? chat;
     }
+    picked = null;
     sending.add(spot);
     problems.remove(spot);
     update();
