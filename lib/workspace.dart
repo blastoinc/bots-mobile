@@ -1756,15 +1756,6 @@ class _WorkspaceState extends State<Workspace> {
             context.l10n.originalUnavailable,
           )
         : message(chat, root, root: true, ruled: items.isNotEmpty);
-    int? find(String id) {
-      final low = below.indexWhere((row) => row.key == ValueKey(id));
-      if (low >= 0) return low;
-      final i = items.indexWhere((m) => m.id == id);
-      if (i >= 0) return below.length + i;
-      return thread != null && id == (root?.id ?? 'original')
-          ? below.length + items.length
-          : null;
-    }
 
     return Column(
       children: [
@@ -1800,18 +1791,17 @@ class _WorkspaceState extends State<Workspace> {
                         ? greeting(chat)
                         : MessageList(
                             key: ValueKey((chat.id, thread)),
-                            controller: scrolls.putIfAbsent(
-                              spot,
-                              ChatScroll.new,
-                            ),
+                            scroll: scrolls.putIfAbsent(spot, ChatScroll.new),
                             padding: EdgeInsets.symmetric(
                               horizontal: inset,
                               vertical: 12,
                             ),
-                            count:
-                                below.length +
-                                items.length +
-                                (thread == null ? 0 : 1),
+                            ids: [
+                              for (final row in below)
+                                (row.key! as ValueKey<String>).value,
+                              for (final m in items) m.id,
+                              if (thread != null) root?.id ?? 'original',
+                            ],
                             row: (_, index) {
                               final i = index - below.length;
                               return i < 0
@@ -1820,7 +1810,6 @@ class _WorkspaceState extends State<Workspace> {
                                   ? message(chat, items[i], ruled: i > 0)
                                   : top();
                             },
-                            find: find,
                           ),
                   ),
                   // Scrolls when a keyboard or large text leaves little room.

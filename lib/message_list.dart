@@ -8,6 +8,11 @@ class ChatScroll extends ScrollController {
   ChatScroll() : super(keepScrollOffset: false);
   double _left = 0;
 
+  /// The lowest row on screen and where it starts, unless the chat follows new
+  /// ones. The heights of the rows below it may be unknown, so the scroll
+  /// position alone does not lead back to it.
+  ({String id, double start})? _row;
+
   @override
   double get initialScrollOffset => _left;
 
@@ -19,6 +24,7 @@ class ChatScroll extends ScrollController {
 
   void toNewest() {
     _left = 0;
+    _row = null;
     if (hasClients) jumpTo(0);
   }
 }
@@ -29,39 +35,61 @@ class ChatScroll extends ScrollController {
 class MessageList extends BoxScrollView {
   MessageList({
     super.key,
-    super.controller,
     super.padding,
-    required int count,
+    required this.scroll,
+    required this.ids,
     required IndexedWidgetBuilder row,
-    required int? Function(String id) find,
   }) : delegate = SliverChildBuilderDelegate(
          row,
-         childCount: count,
-         findChildIndexCallback: (key) => find((key as ValueKey<String>).value),
+         childCount: ids.length,
+         findChildIndexCallback: (key) {
+           final index = ids.indexOf((key as ValueKey<String>).value);
+           return index < 0 ? null : index;
+         },
        ),
        super(
+         controller: scroll,
          reverse: true,
          physics: const AlwaysScrollableScrollPhysics(),
-         semanticChildCount: count,
+         semanticChildCount: ids.length,
        );
+  final ChatScroll scroll;
+
+  /// The IDs of all rows, the newest first.
+  final List<String> ids;
   final SliverChildDelegate delegate;
 
   @override
-  Widget buildChildLayout(BuildContext context) => _Rows(delegate: delegate);
+  Widget buildChildLayout(BuildContext context) =>
+      _Rows(scroll, ids, delegate: delegate);
 }
 
 class _Rows extends SliverList {
-  const _Rows({required super.delegate});
+  const _Rows(this.scroll, this.ids, {required super.delegate});
+  final ChatScroll scroll;
+  final List<String> ids;
 
   @override
-  RenderSliverList createRenderObject(BuildContext context) =>
-      _RenderRows(childManager: context as SliverMultiBoxAdaptorElement);
+  RenderSliverList createRenderObject(BuildContext context) => _RenderRows(
+    scroll,
+    ids,
+    childManager: context as SliverMultiBoxAdaptorElement,
+  );
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderRows renderObject) {
+    renderObject
+      ..scroll = scroll
+      ..ids = ids;
+  }
 }
 
 /// [RenderSliverList] keeps the distance to the start of the list, which is the
 /// newest row here. This one keeps the rows on screen where they are.
 class _RenderRows extends RenderSliverList {
-  _RenderRows({required super.childManager});
+  _RenderRows(this.scroll, this.ids, {required super.childManager});
+  ChatScroll scroll;
+  List<String> ids;
 
   /// This close to the newest row, the list follows new ones.
   static const _follow = 48.0;
@@ -87,6 +115,12 @@ class _RenderRows extends RenderSliverList {
   @override
   void performLayout() {
     final offset = constraints.scrollOffset;
+    if (scroll._row case final row?
+        when firstChild == null && _shown.isEmpty && offset > _follow) {
+      // The chat opens again where it was left, laid out from the same row.
+      final index = ids.indexOf(row.id);
+      if (index >= 0) addInitialChild(index: index, layoutOffset: row.start);
+    }
     // The lowest of them that is still there stays in its place.
     final kept = offset <= _follow
         ? null
@@ -134,6 +168,11 @@ class _RenderRows extends RenderSliverList {
     }
     if (moved.abs() > .01) {
       geometry = SliverGeometry(scrollOffsetCorrection: moved);
+      return;
     }
+    final lowest = _shown.firstOrNull;
+    scroll._row = lowest == null || offset <= _follow
+        ? null
+        : (id: ids[lowest.index], start: lowest.start);
   }
 }
