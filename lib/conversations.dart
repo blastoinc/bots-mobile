@@ -8,6 +8,24 @@ import 'core/i18n/device_timezone.dart';
 import 'domain.dart';
 import 'saved_chats.dart';
 
+/// Changes to one chat that show before the server answers.
+class _Changes<T> {
+  _Changes(this.confirmed);
+
+  /// What the server said last. A refused change goes back to this, because
+  /// the state before it may be another change that is still on its way.
+  T confirmed;
+
+  /// The newest change, the newest one confirmed and those without an answer.
+  int newest = 0, known = 0;
+  final waiting = <int>{};
+
+  /// Takes a state that was read, unless a change was confirmed since.
+  void read(T state) {
+    if (known == 0) confirmed = state;
+  }
+}
+
 class Conversations {
   Conversations(this.prefs, this.api);
   final SharedPreferences prefs;
@@ -179,6 +197,13 @@ class Conversations {
       final (supported, archived) = await archive;
       conversationArchive = supported ?? chats.any((c) => c.archived);
       if (conversationArchive) archived.forEach(applyConversation);
+      for (final row in rows) {
+        final id = row['id'];
+        if (_editing[id] case final edits?) {
+          edits.read(Chat.read({...edits.confirmed.json, ...row}));
+        }
+        _archiving[id]?.read(conversationRecord(find(id)!));
+      }
       _keep();
     }
   }
@@ -262,39 +287,64 @@ class Conversations {
         : null;
   }
 
-  /// Counts the changes of each chat, so an old answer never undoes a new one.
-  final _archiving = <String, int>{};
+  /// Archive changes and edits on their way, by chat.
+  final _archiving = <String, _Changes<Json>>{};
+  final _editing = <String, _Changes<Chat>>{};
 
-  /// Changes the chat here at once, and back when the server refuses it.
-  Future<void> setArchived(Chat chat, bool archived) async {
-    final id = chat.id;
-    final version = _archiving[id] = (_archiving[id] ?? 0) + 1;
-    final before = {
-      'id': id,
-      'archived': chat.archived,
-      'archived_at': chat.archivedAt,
-    };
-    var after = {
-      'id': id,
+  /// Shows a change at once and sends it. An old answer never undoes a newer
+  /// change, and a refused one goes back to what the server confirmed.
+  Future<T> _change<T>(
+    Map<String, _Changes<T>> all,
+    String id, {
+    required T before,
+    required T after,
+    required Future<T> Function() send,
+    required void Function(T state) show,
+  }) async {
+    final changes = all.putIfAbsent(id, () => _Changes(before));
+    final version = ++changes.newest;
+    changes.waiting.add(version);
+    show(after);
+    try {
+      final state = await send();
+      if (version > changes.known) {
+        changes.known = version;
+        changes.confirmed = state;
+      }
+      return state;
+    } finally {
+      changes.waiting.remove(version);
+      if (changes.waiting.isEmpty) all.remove(id);
+      // The account may be gone from this phone by now.
+      if (find(id) != null) {
+        if (!changes.waiting.contains(changes.newest)) show(changes.confirmed);
+        save();
+      }
+    }
+  }
+
+  Future<void> setArchived(Chat chat, bool archived) {
+    final id = chat.id, before = conversationRecord(find(id) ?? chat);
+    final after = {
+      ...before,
       'archived': archived,
       'archived_at': archived ? DateTime.now().toUtc().toIso8601String() : null,
     };
-    applyConversation(after);
-    try {
-      final body = await api?.call(
-        conversationPath(id, archived ? 'archive' : 'unarchive'),
-        data: {},
-      );
-      if (body?['conversation'] case final Json conversation) {
-        after = conversation;
-      }
-    } catch (_) {
-      after = before;
-      rethrow;
-    } finally {
-      if (version == _archiving[id]) applyConversation(after);
-      save();
-    }
+    return _change<Json>(
+      _archiving,
+      id,
+      before: before,
+      after: after,
+      send: () async {
+        final body = await api?.call(
+          conversationPath(id, archived ? 'archive' : 'unarchive'),
+          data: {},
+        );
+        final conversation = body?['conversation'];
+        return conversation is Json ? conversation : after;
+      },
+      show: applyConversation,
+    );
   }
 
   /// Deletes messages and dependent rows. The bot or group stays.
@@ -340,28 +390,34 @@ class Conversations {
             : null
       : chat;
 
-  /// Creates or updates [chat] and returns the saved version. A change shows
-  /// here at once, and goes back when the server refuses it.
+  /// Creates or updates [chat] and returns the saved version.
   Future<Chat> edit(Chat chat, bool create) async {
-    final before = create ? null : find(chat.id);
-    if (before != null) _put(chat);
-    if (api != null) {
+    Future<Chat> send() async {
+      if (api == null) return chat;
       final collection = chat.group ? 'rooms' : 'bots';
-      try {
-        final result = await api!.call(
-          create ? collection : '$collection/${chat.id}',
-          update: !create,
-          data: chat.editData,
-        );
-        chat = Chat.read({...chat.json, ...result});
-      } catch (_) {
-        if (before != null && identical(find(chat.id), chat)) _put(before);
-        rethrow;
-      }
+      final result = await api!.call(
+        create ? collection : '$collection/${chat.id}',
+        update: !create,
+        data: chat.editData,
+      );
+      return Chat.read({...chat.json, ...result});
     }
-    _put(chat);
-    save();
-    return chat;
+
+    final before = create ? null : find(chat.id);
+    if (before == null) {
+      chat = await send();
+      _put(chat);
+      save();
+      return chat;
+    }
+    return _change(
+      _editing,
+      chat.id,
+      before: before,
+      after: chat,
+      send: send,
+      show: _put,
+    );
   }
 
   /// Puts [chat] in the place of the one with its ID. Edits never archive.

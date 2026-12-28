@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:bots_mobile/chat_status.dart';
+import 'package:bots_mobile/conversations.dart';
 import 'package:bots_mobile/domain.dart';
 import 'package:bots_mobile/l10n/app_localizations.dart';
 import 'package:bots_mobile/notifications.dart';
@@ -124,6 +125,86 @@ void main() {
       );
     }
   }
+
+  group('quick changes end at what the server confirmed', () {
+    const archive = 'POST /api/conversations/a/archive';
+    const restore = 'POST /api/conversations/a/unarchive';
+    const rename = 'PUT /api/bots/a';
+
+    Future<Conversations> open() async {
+      SharedPreferences.setMockInitialValues({});
+      final store = Conversations(
+        await SharedPreferences.getInstance(),
+        Api('https://bots.example', 'Bearer test', MockClient(server)),
+      );
+      await store.load();
+      return store;
+    }
+
+    Future<void> requests() => Future.delayed(const Duration(milliseconds: 20));
+
+    Future<void> ends(Future<void> change, int status) => expectLater(
+      change,
+      status == 200 ? completes : throwsA(isA<ApiException>()),
+    );
+
+    // The answers in the order they arrive, and whether the chat is archived.
+    for (final (answers, archived) in [
+      ({archive: 500, restore: 500}, false),
+      ({restore: 500, archive: 500}, false),
+      ({archive: 200, restore: 500}, true),
+      ({restore: 500, archive: 200}, true),
+      ({restore: 200, archive: 200}, false),
+    ]) {
+      test('archive and restore, $answers', () async {
+        final store = await open(), chat = store.find('a')!;
+        held[archive] = Completer();
+        held[restore] = Completer();
+        final done = [
+          ends(store.setArchived(chat, true), answers[archive]!),
+          ends(store.setArchived(chat, false), answers[restore]!),
+        ];
+        await requests();
+        expect(store.find('a')!.archived, isFalse);
+        for (final MapEntry(key: call, value: status) in answers.entries) {
+          answer(call, {}, status);
+          await requests();
+        }
+        await Future.wait(done);
+        expect(store.find('a')!.archived, archived);
+      });
+    }
+
+    for (final (status, name) in [(500, 'Atlas'), (200, 'Orion')]) {
+      test('two edits, $status and 500', () async {
+        final store = await open();
+        final first = held[rename] = Completer();
+        final done = [ends(store.edit(Chat('a', 'Orion', ''), false), status)];
+        await requests();
+        held[rename] = Completer();
+        done.add(ends(store.edit(Chat('a', 'Vega', ''), false), 500));
+        await requests();
+        first.complete(reply({}, status));
+        await requests();
+        expect(store.find('a')!.name, 'Vega');
+        answer(rename, {}, 500);
+        await Future.wait(done);
+        expect(store.find('a')!.name, name);
+      });
+    }
+
+    test('a read during an edit counts too', () async {
+      final store = await open();
+      held[rename] = Completer();
+      final done = ends(store.edit(Chat('a', 'Orion', ''), false), 500);
+      await requests();
+      bots[0] = {'id': 'a', 'name': 'Lyra'};
+      await store.load();
+      answer(rename, {}, 500);
+      await done;
+      expect(store.find('a')!.name, 'Lyra');
+    });
+  });
 
   for (final language in ['en', 'es']) {
     final l10n = lookupAppLocalizations(Locale(language));
