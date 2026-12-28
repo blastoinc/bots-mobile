@@ -147,7 +147,7 @@ void main() {
       await api.setBotScope('a/b', 'system_wide');
       expect((await spaces.spaces()).single.id, 'one');
       await spaces.createSpace('Team');
-      await spaces.addParticipant('s', email: 'user@blasto.dev');
+      await spaces.addParticipant('s', person: 'user@blasto.dev');
       await spaces.addParticipant('s', botId: 'a');
       await spaces.removeParticipant('s', 'participant');
       expect((await spaces.messages('s')).single.id, 'one');
@@ -179,6 +179,7 @@ void main() {
       });
       expect(jsonDecode(requests[3].body), {
         'kind': 'human',
+        'user_id': 'user@blasto.dev',
         'email': 'user@blasto.dev',
       });
       expect(jsonDecode(requests[4].body), {'kind': 'bot', 'bot_id': 'a'});

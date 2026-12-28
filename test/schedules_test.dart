@@ -187,6 +187,7 @@ void main() {
         'text': 'Daily digest',
         'timezone': 'America/New_York',
         'parent_id': 'm',
+        'send_mode': 'queue',
         'model': 'auto',
         'voice_model': voices.first.id,
       });
@@ -202,7 +203,11 @@ void main() {
 
   test('chat omits timezone when the native channel is unavailable', () async {
     final api = server((r) async {
-      expect(jsonDecode(r.body), {'text': 'Hello', 'model': 'auto'});
+      expect(jsonDecode(r.body), {
+        'text': 'Hello',
+        'send_mode': 'queue',
+        'model': 'auto',
+      });
       return response({'id': 'reply'});
     });
     await Conversations(prefs, api).send(

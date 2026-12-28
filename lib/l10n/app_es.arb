@@ -233,10 +233,9 @@
   "continueLabel": "Continuar",
   "loadFailed": "No se pudieron cargar los datos. Reintentar",
   "emptyFeed": "Aquí aún no hay nada",
-  "sharedSpaces": "Espacios compartidos",
+  "sharedSpaces": "Chats compartidos",
   "personalWorkspace": "Espacio de trabajo personal",
-  "newSpace": "Nuevo espacio",
-  "newSharedSpace": "Nuevo espacio compartido",
+  "newSharedSpace": "Nuevo chat compartido",
   "projectSharing": "Uso compartido de proyectos",
   "sharedWithMe": "Compartido conmigo",
   "manageProjects": "Gestionar mis proyectos compartidos",
@@ -255,7 +254,7 @@
   "email": "Correo electrónico",
   "addBot": "Añadir bot",
   "addHuman": "Añadir persona",
-  "messageSpace": "Enviar mensaje a este espacio",
+  "messageSpace": "Enviar mensaje a este chat",
   "unpinLabel": "Desfijar",
   "pinLabel": "Fijar",
   "restore": "Restaurar",
@@ -319,6 +318,8 @@
   "viewerRole": "lector",
   "editorRole": "editor",
   "memberRole": "miembro",
+  "adminRole": "administrador",
+  "collaboratorRole": "colaborador",
   "submittedStatus": "enviado",
   "connectBots": "Conectar Blasto Bots",
   "testBots": "Pruebe su dirección HTTPS de Blasto Bots.",
@@ -472,35 +473,35 @@
   "helpIntro": "Pregunte cómo usar Blasto Bots. Su pregunta y los mensajes recientes se envían a Blasto Bots y, si está conectado, a Blasto Core. Omita contraseñas y tokens.",
   "helpLocal": "Respuestas de las guías de este dispositivo",
   "helpSources": "Fragmentos de las guías",
-  "helpStartBody": "Ingrese su URL de Blasto e inicie sesión con Blasto Core. Un solo inicio de sesión funciona en todas las aplicaciones de Blasto. Para explorar con datos de ejemplo, abra Más opciones y elija Probar vista previa.\n\nAbra el menú y pulse + junto a Bots. Dele un nombre, un rol e instrucciones al bot. Guárdelo, abra su chat y pruebe una tarea pequeña. Revise el modelo y la respuesta antes de añadir el bot a un grupo. Pulse un mensaje para responder en un hilo. Pulse Nuevo chat para empezar de nuevo sin los mensajes anteriores. Mantenga pulsada una conversación, o abra su menú, para archivarla, restaurarla desde Archivados o eliminarla después de confirmar. Al eliminar se borran los mensajes y se conserva el bot o el grupo.\n\nPara compartir archivos, pulse + en el cuadro de mensaje y elija archivos o fotos. Puede añadir hasta 10 archivos y 50 MB por mensaje, incluidos imágenes, PDF, documentos, hojas de cálculo, código fuente, audio, video y archivos comprimidos. Los programas, scripts y páginas web están bloqueados. Pulse un archivo de un mensaje para guardarlo.",
-  "helpCoreBody": "Pida al administrador del espacio que vincule Blasto Bots con Blasto Core. En el teléfono, ingrese su URL de Blasto e inicie sesión con Blasto Core.\n\nEn Blasto Core, configure el proveedor de IA, el modelo y las credenciales de la cuenta vinculada al token de Core. La ayuda usa el proveedor configurado para su cuenta. Si no hay IA disponible, abra las guías citadas.",
+  "helpStartBody": "Ingrese su URL de Blasto e inicie sesión con Blasto Core. Un solo inicio de sesión funciona en todas las aplicaciones de Blasto. Para explorar con datos de ejemplo, abra Más opciones y elija Probar vista previa.\n\nAbra el menú y pulse + junto a Bots. Dele un nombre, un rol e instrucciones al bot. Guárdelo, abra su chat y pruebe una tarea pequeña con un resultado claro. Revise la respuesta antes de añadir el bot a un grupo. Pulse un mensaje para responder en un hilo. Pulse Nuevo chat para empezar de nuevo sin los mensajes anteriores.\n\nEl menú muestra sus bots, los chats recientes y los chats compartidos, con Nuevo chat y Búsqueda de chats encima. Un punto junto a cada chat muestra su estado: un anillo azul que gira mientras un bot trabaja, amarillo cuando necesita su respuesta y verde cuando terminó. Mantenga pulsada una conversación, o abra su menú, para compartirla, archivarla o eliminarla después de confirmar. Pulse Archivados para ver y restaurar los chats archivados. Al eliminar se borran los mensajes y se conserva el bot o el grupo. Abra Ajustes en la parte inferior del menú para elegir la apariencia y el idioma.\n\nPuede seguir escribiendo mientras un bot responde. Su mensaje espera en la cola y se envía cuando termina la respuesta. Los mensajes en cola se envían en orden, y antes de eso puede quitar uno. Si una respuesta tarda mucho, puede salir de la aplicación. La respuesta aparece en el mismo chat cuando está lista, hasta un día después.\n\nPara compartir archivos, pulse + en el cuadro de mensaje y elija archivos o fotos. Puede añadir hasta 10 archivos y 50 MB por mensaje, incluidos imágenes, PDF, documentos, hojas de cálculo, código fuente, audio, video y archivos comprimidos. Los programas, scripts y páginas web están bloqueados. Pulse un archivo de un mensaje para guardarlo.",
+  "helpCoreBody": "Pida al administrador del espacio que vincule Blasto Bots con Blasto Core. En el teléfono, ingrese su URL de Blasto e inicie sesión con Blasto Core.\n\nNo hay que elegir un modelo en el chat. Blasto Core elige el modelo de cada mensaje, salvo que su bot o espacio ya tenga uno configurado.\n\nAbra Ajustes y luego Claves de proveedores de IA para ver si usa una clave personal, la global o ninguna. Guarde su propia clave para darle prioridad. Elimínela para volver a la clave global si está disponible. Los propietarios y administradores pueden gestionar las claves globales cuando Blasto Core lo permite. Después de guardar la clave, solo verá una parte de ella. Nunca pegue claves en el chat.\n\nBlasto Core ejecuta las tareas programadas aunque la aplicación esté cerrada. En el chat de un bot, pruebe «revisar el correo cada día», o abra Programaciones en el menú para ver sus tareas.\n\nEl asistente de ayuda envía la conversación y las guías pertinentes a Core. Si no hay IA disponible, abra las guías citadas.",
   "helpAppsTitle": "Sincronizar Blasto Bots en el móvil y el ordenador",
-  "helpAppsBody": "Inicie sesión en el teléfono y el ordenador con la misma URL de Blasto y la misma cuenta. Un solo inicio de sesión funciona en todas las aplicaciones de Blasto.\n\nCompare sus bots y grupos. Si difieren, revise el servidor en Ajustes y compruebe que esté en el mismo espacio. Archive, restaure o elimine una conversación desde el menú del cajón. La vista previa usa datos de ejemplo. La conversación de ayuda se conserva en memoria hasta que salga de la ayuda.",
+  "helpAppsBody": "Inicie sesión en el teléfono y el ordenador con la misma URL de Blasto y la misma cuenta. Un solo inicio de sesión funciona en todas las aplicaciones de Blasto, y al cerrar sesión se cierran todas sus sesiones de Blasto.\n\nDescargue Blasto Bots Desktop desde https://blasto.dev/download/, abra el mismo espacio e inicie sesión. Compare sus bots y grupos. Si difieren, revise el servidor en Ajustes y compruebe que esté en el mismo espacio. Comparta, archive, restaure o elimine una conversación desde su menú. La vista previa usa datos de ejemplo. La conversación de ayuda se conserva en memoria hasta que salga de la ayuda.",
   "helpStartTitle": "Primeros pasos con Blasto Bots",
   "helpStartCategory": "Configuración",
   "helpStartSummary": "Cree un bot autónomo y pruebe su primera tarea.",
-  "helpStartKeywords": "crear,gestionar,bots,editar,instrucciones,autónomos,archivos,adjuntos,contexto,archivar,eliminar",
+  "helpStartKeywords": "estado,punto,crear,gestionar,bots,editar,instrucciones,autónomos,archivos,adjuntos,contexto,archivar,eliminar,buscar,compartir,cola,en cola,tema,idioma",
   "helpCoreTitle": "Conexión a Blasto Core y proveedores de IA por usuario",
   "helpCoreCategory": "Configuración",
   "helpCoreSummary": "Conecte su espacio y elija el proveedor de IA de su cuenta.",
-  "helpCoreKeywords": "conectar,proveedores,configuración,credenciales,autenticación",
-  "helpSpacesTitle": "Espacios compartidos, colaboración y sincronización con Blasto Vibe",
+  "helpCoreKeywords": "conectar,proveedores,configuración,credenciales,autenticación,claves,modelo,programar,tareas programadas,diaria",
+  "helpSpacesTitle": "Chats compartidos y trabajo en equipo",
   "helpSpacesCategory": "Trabajo en equipo",
-  "helpSpacesSummary": "Invite a personas y bots, asigne roles y consulte la actividad del proyecto.",
-  "helpSpacesBody": "Abra el menú y elija Espacios compartidos. Cree un espacio y añada participantes como personas o bots. Asigne a cada miembro los permisos mínimos necesarios. Mantenga el bot en su espacio salvo que necesite acceso a todo el sistema. Puede volver a limitarlo desde su editor.\n\nEn la versión web de Blasto Bots, vincule la conversación a un proyecto de Blasto Vibe. Consulte la actividad para ver las actualizaciones y marcas del bot. Si falla la sincronización, revise el enlace y la conexión con Vibe antes de reintentar.",
-  "helpSpacesKeywords": "salas,equipos,compartir,permisos,hitos",
-  "helpControlTitle": "Control del navegador, control remoto y trabajadores",
+  "helpSpacesSummary": "Comparta un chat con una persona y mantenga el trabajo en un solo espacio de equipo.",
+  "helpSpacesBody": "Abra el menú de una conversación y elija Compartir chat. Indique el ID o el correo electrónico de la persona que desea añadir. El chat compartido aparece en Chats compartidos en el menú. Las personas de ese chat pueden leerlo, y quienes pueden publicar pueden enviar mensajes.\n\nUse el botón junto a Chats compartidos para crear uno o para añadir y quitar personas y bots. Solo el propietario de un chat compartido puede añadir bots.\n\nSi un chat compartido no aparece, cierre el menú y vuelva a abrirlo. Después, compruebe que se añadió a la persona.",
+  "helpSpacesKeywords": "salas,equipos,compartir,permisos,chat",
+  "helpControlTitle": "Sesiones en vivo y equipos remotos",
   "helpControlCategory": "Operaciones",
-  "helpControlSummary": "Tome el control de una sesión en vivo y revise los trabajadores disponibles.",
-  "helpControlBody": "En la versión web de Blasto Bots, abra Navegador en directo desde la conversación. Compruebe quién controla la sesión. Tome el control y espere a que se indique el control humano antes de hacer clic o escribir. Devuelva el control cuando la IA pueda continuar.\n\nPara usar un escritorio remoto, abra el control remoto y seleccione el equipo. La vista previa independiente no puede rellenar credenciales. Si se bloquea la sesión, abra Trabajadores y revise la conexión, las sesiones activas y el espacio en disco antes de iniciar otra.",
-  "helpControlKeywords": "trabajador,telemetría,pantalla,1Password",
+  "helpControlSummary": "Apruebe una acción pendiente, o use Blasto Core para el navegador en vivo y los equipos remotos.",
+  "helpControlBody": "El navegador en vivo, el equipo remoto y el estado de los trabajadores se administran en Blasto Core. Abra Blasto Core desde el selector de aplicaciones cuando necesite una sesión en vivo, un equipo remoto o el estado de los trabajadores.\n\nBlasto Bots y Blasto Vibe usan las mismas máquinas. Para ver, añadir o pausar una, abra Ajustes y elija Máquinas. La página se abre en Blasto Core.\n\nCuando una acción necesita aprobación, la aplicación le pide aprobarla o denegarla. Revise el resumen antes de elegir. Las aprobaciones, los límites de uso y la parada de emergencia están en Blasto Core.\n\nSi se bloquea la sesión, pida al propietario de la instalación que revise Blasto Core. La toma de control del navegador permanece en Core, donde una persona puede tomar el control y devolverlo.",
+  "helpControlKeywords": "trabajador,máquina,máquinas,telemetría,pantalla,navegador,aprobaciones",
   "helpAppsCategory": "Configuración",
   "helpAppsSummary": "Vincule un teléfono u ordenador con el espacio correcto.",
   "helpAppsKeywords": "móvil,móviles,escritorio,android,ios,vincular,aplicación,archivar,eliminar",
   "helpSupportTitle": "Solución de problemas y soporte",
   "helpSupportCategory": "Operaciones",
   "helpSupportSummary": "Investigue la falta de respuestas e informe de un problema de forma segura.",
-  "helpSupportBody": "Si un bot deja de responder, busque preguntas pendientes en el hilo. Revise la dirección del servidor en Ajustes. Ante un error de autenticación, revise el token y el proyecto. Si se agota el tiempo de espera, compruebe el estado del trabajador y si la tarea sigue en curso antes de reenviarla.\n\nSi persiste el problema, indique al propietario de la instalación la acción, el espacio, la hora aproximada y el error exacto. Oculte las credenciales y las conversaciones privadas en las capturas.",
+  "helpSupportBody": "Si un bot deja de responder, busque preguntas pendientes en el hilo. Revise la dirección del servidor en Ajustes. Ante un error de autenticación, pida al propietario de la instalación que revise el token y el proyecto. Si el chat indica que el proveedor de IA no tiene la sesión iniciada, pida al propietario que vuelva a iniciarla en el nodo. Si se agota el tiempo de espera, pregunte si la tarea sigue en curso antes de reenviarla.\n\nUn mensaje aparece en el chat en cuanto lo envía. Se ve atenuado hasta que Blasto Bots lo guarda. Si no se puede enviar, desaparece del chat, se muestra un error, y su texto y los archivos adjuntos vuelven al cuadro de mensaje. Revise el chat antes de volver a enviarlo.\n\nSi persiste el problema, indique al propietario de la instalación la acción, el espacio y la hora aproximada. Oculte las credenciales y las conversaciones privadas en las capturas.",
   "helpSupportKeywords": "errores,sin conexión,fallo,ayuda",
   "attachFiles": "Adjuntar archivos",
   "attachPreview": "Conecte un servidor para adjuntar archivos",
@@ -660,6 +661,9 @@
       }
     }
   },
+  "chatWorking": "Trabajando",
+  "chatNeedsInput": "Necesita su respuesta",
+  "chatDone": "Terminado",
   "statusThinking": "Pensando...",
   "statusWorking": "Trabajando...",
   "statusConnecting": "Conectando...",
@@ -688,5 +692,83 @@
   "noteAccess": "Blasto Core no aceptó este espacio de trabajo. Compruebe la conexión.",
   "noteVibe": "Este mensaje no se añadió a la actividad de Blasto Vibe.",
   "noteProviderSignedOut": "El proveedor de IA no ha iniciado sesión en el trabajador. Pida al propietario que vuelva a iniciar sesión.",
-  "noteWorkerFailed": "El trabajador no pudo terminar esta solicitud. Inténtelo de nuevo."
+  "noteWorkerFailed": "El trabajador no pudo terminar esta solicitud. Inténtelo de nuevo.",
+  "queueMessage": "Poner en cola",
+  "actionCancelled": "Acción cancelada.",
+  "statusStillWorking": "Seguimos trabajando en ello...",
+  "statusAskingBot": "Consultando con {name}...",
+  "@statusAskingBot": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "statusReadingFiles": "Leyendo archivos...",
+  "pendingApprovals": "Aprobaciones pendientes",
+  "approvalRequired": "Esta acción necesita aprobación.",
+  "deny": "Denegar",
+  "approveAndRun": "Aprobar y ejecutar",
+  "shareChat": "Compartir chat",
+  "sharePerson": "Persona para añadir",
+  "searchChats": "Búsqueda de chats",
+  "activeChats": "Chats activos",
+  "noMatchingChats": "No hay chats coincidentes",
+  "manageSharedChats": "Administrar chats compartidos",
+  "stoppedReply": "Detenido",
+  "nextUp": "Siguiente",
+  "queuedMessage": "En cola",
+  "removeQueued": "Quitar de la cola",
+  "machines": "Máquinas",
+  "machinesHint": "Los bots trabajan en las máquinas de Blasto Core.",
+  "moreInCore": "Más en Blasto Core",
+  "yourAccount": "Su cuenta",
+  "licenseTitle": "Licencia y prueba",
+  "licenseActive": "Activa",
+  "licenseSelfHosted": "Esta instalación usa su propia licencia.",
+  "licenseUnavailable": "La verificación de la licencia no está disponible temporalmente. Vuelva a intentarlo en breve.",
+  "aiKeys": "Claves de proveedores de IA",
+  "aiKeyScope": "Administrar claves para",
+  "aiPersonalKeys": "Mi cuenta",
+  "aiGlobalKeys": "Valores globales",
+  "aiPersonalOverride": "Clave personal",
+  "aiGlobalDefault": "Clave global predeterminada",
+  "aiNotConfigured": "Sin configurar",
+  "aiUnavailable": "No disponible",
+  "aiChecking": "Consultando…",
+  "aiNewKey": "Nueva clave de API",
+  "aiClearGlobal": "Eliminar clave global",
+  "aiClearUser": "Eliminar clave personal",
+  "aiSetGlobal": "Establecer clave global",
+  "aiConfirmSet": "¿Desea establecer la clave global de {provider}? Este cambio afecta a quienes usan la clave predeterminada.",
+  "@aiConfirmSet": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "aiConfirmGlobal": "¿Desea eliminar la clave global de {provider}? Quienes no tengan una clave personal podrían perder el acceso.",
+  "@aiConfirmGlobal": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "aiConfirmUser": "¿Desea eliminar su clave personal de {provider} y usar la clave global si está disponible?",
+  "@aiConfirmUser": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "aiPersonalHelp": "Su clave personal tiene prioridad para este proveedor. Elimínela para usar la clave global si está disponible. Blasto Core almacena las claves y solo muestra una parte de cada una.",
+  "aiGlobalHelp": "Las claves globales se aplican a quienes no tienen una clave personal. Si cambia una clave global, las claves personales se conservarán.",
+  "aiKeySaved": "Se guardó la clave.",
+  "aiKeyCleared": "Se eliminó la clave.",
+  "aiKeyInvalid": "Ingrese una clave de API válida.",
+  "aiKeysUnavailable": "Las claves de IA no están disponibles en esta conexión con Blasto Core.",
+  "aiKeyDenied": "No tiene permiso para administrar esta clave."
 }

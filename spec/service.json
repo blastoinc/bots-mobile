@@ -35,7 +35,7 @@
   "kind": "service",
   "service": "bots-app",
   "repo": "blastoinc/bots-mobile",
-  "revision": 5,
+  "revision": 6,
   "purpose": "Blasto Bots mobile: the thin Flutter client for iOS and Android. Chat, voice and collaboration through the Blasto Bots Worker API.",
   "runtime": [
     "flutter",
@@ -105,8 +105,13 @@
   },
   "invariants": [
     {
+      "id": "chat-status-dot",
+      "rule": "The menu shows the status of each chat that the server reports in activity: a turning blue ring for working, a yellow dot for needs_input and a green dot for done, each with a localized label for screen readers. A chat without a status, an unknown status and older servers show none. Read GET /api/state/unread when the menu opens and while it stays on screen, every 1.5 seconds while a bot works and otherwise every 6 seconds.",
+      "severity": "must"
+    },
+    {
       "id": "chat-first-layout",
-      "rule": "The main screen shows only the menu, title, New chat, transcript and composer. The drawer holds chats, bots, Shared Spaces, Schedules, Archived, theme, language, Settings and account. Conversation rows expose Archive, Restore and Delete from the menu, long-press and swipe. Delete asks for confirmation, removes messages and keeps the bot or group. If the open conversation is archived or deleted, the client selects another active conversation or the new chat state. From 1024 px wide it is a sidebar that collapses. Approvals and questions appear in the chat. Hidden operations, browser, source control, secrets, learned context and extra chat chrome are gone.",
+      "rule": "The main screen shows only the menu, title, New chat, transcript and composer. The drawer holds New chat, Search chats, Archived, Schedules, Mark all read when something is unread, Bots, Recents, Shared chats and Settings with the account menu. Theme and language are in Settings. Archived chats replace the list until the person returns to Active chats. Conversation rows expose Archive, Restore and Delete from the menu, long-press and swipe, and Share chat from the menu and long-press. Delete asks for confirmation, removes messages and keeps the bot or group. If the open conversation is archived or deleted, the client selects another active conversation or the new chat state. From 1024 px wide it is a sidebar that collapses. Approvals and questions appear in the chat. Hidden operations, browser, source control, secrets, learned context and extra chat chrome are gone.",
       "severity": "must"
     },
     {
@@ -116,7 +121,22 @@
     },
     {
       "id": "plain-chat-status",
-      "rule": "Chat progress is one short phrase such as Thinking..., Working... or Connecting.... Chat errors never show HTTP codes, tokens or context details.",
+      "rule": "Chat progress is one short phrase such as Thinking..., Working... or Connecting.... It says only what the app knows: a file on the message, a handoff to another bot or a wait over 20 seconds. Stopped replies, handoffs, system notes and schedule names are labeled as on the web. Chat errors never show HTTP codes, tokens or context details.",
+      "severity": "must"
+    },
+    {
+      "id": "queued-messages",
+      "rule": "Send every message with send_mode queue, so it waits its turn while a bot replies. Show it at once, put it back in the composer when the send fails, and let the person remove it while it waits. Queues, progress and unsent text belong to one chat or reply thread. The app reads the open chat every 1.5 seconds during a reply and every 6 seconds otherwise, never in the background, and never queues a message on the device while offline.",
+      "severity": "must"
+    },
+    {
+      "id": "approval-in-chat",
+      "rule": "When a write returns 409 approval_required with a pending approval, show its summary and send the same request once more with approval_id after the person approves on this device. Never do this for car voice, trust routes, dry runs or a request that already has an approval_id, and never retry after a denial.",
+      "severity": "must"
+    },
+    {
+      "id": "core-settings",
+      "rule": "Settings shows AI provider keys, the account ID, the license, and links to Machines and Blasto Core when the workspace shares its Core address. Keys go to Bots only, leave the screen when sent and come back as a masked hint. Only people the server marks with can_manage_global_ai_keys see the global scope, and every global change asks for confirmation.",
       "severity": "must"
     },
     {
@@ -161,7 +181,7 @@
     },
     {
       "id": "shared-space-identity",
-      "rule": "Shared spaces show clearly who is human and who is a bot.",
+      "rule": "Shared spaces, called Shared chats in the app, show clearly who is human and who is a bot. Share chat creates one with the chat's bots and one person. The owner cannot be removed, and people without can_post see no message box.",
       "severity": "must"
     },
     {
@@ -317,7 +337,19 @@
           "path": "/api/push/unregister"
         }
       ],
-      "fallback_behavior": "Offline Preview mode with sample data when disconnected; unavailable capabilities are hidden or disabled. Chat always sends automatic model routing. Default missing archived to false and archived_at to null. Hide Archive, Restore and Delete unless capabilities.conversation_archive is true. GET /api/conversations accepts archived=false|true|all and defaults to active conversations."
+      "optional_endpoints": [
+        {"method": "GET", "path": "/api/threads/{id}/messages", "query": ["parent_id"], "response": ["parent", "messages", "thinking", "queued"]},
+        {"method": "POST", "path": "/api/threads/{id}/messages", "request": ["send_mode", "approval_id"], "response": ["queued"]},
+        {"method": "DELETE", "path": "/api/threads/{id}/queue/{messageId}", "query": ["parent_id"], "response": ["queued"]},
+        {"method": "POST", "path": "/api/threads/{id}/read", "request": ["parent_id"]},
+        {"method": "POST", "path": "/api/trust/approvals/{id}/approve", "request": ["surface"], "response": ["approval"]},
+        {"method": "POST", "path": "/api/trust/approvals/{id}/deny", "request": ["surface"], "response": ["approval"]},
+        {"method": "GET", "path": "/api/ai/keys/{scope}/{provider}", "response": ["configured", "source", "hint", "user_override", "global_configured"]},
+        {"method": "PUT", "path": "/api/ai/keys/{scope}/{provider}", "request": ["api_key"]},
+        {"method": "DELETE", "path": "/api/ai/keys/{scope}/{provider}"},
+        {"method": "GET", "path": "/api/license/status", "response": ["valid", "mode", "plan", "status"]}
+      ],
+      "fallback_behavior": "Offline Preview mode with sample data when disconnected; unavailable capabilities are hidden or disabled. Chat always sends automatic model routing and send_mode queue. Servers without queues or reply threads ignore send_mode and parent_id, and the app then reads replies from the chat history. Default missing archived to false and archived_at to null. Hide Archive, Restore and Delete unless capabilities.conversation_archive is true. GET /api/conversations accepts archived=false|true|all and defaults to active conversations."
     },
     {
       "service": "bots",
@@ -389,9 +421,16 @@
         }
       ],
       "optional_endpoints": [
+        {"method": "POST", "path": "/api/spaces/{id}/participants", "request": ["kind", "user_id", "email", "bot_id", "role"]},
+        {"method": "DELETE", "path": "/api/spaces/{id}/participants/{participantId}"},
         {"method": "GET", "path": "/api/app-switcher"},
         {"method": "GET", "path": "/api/entitlements"},
-        {"method": "GET", "path": "/api/state/unread"},
+        {
+          "method": "GET",
+          "path": "/api/state/unread",
+          "response": ["activity"],
+          "notes": "Optional activity maps a bot or group ID to working, needs_input or done. GET /api/state carries it in unread. Read again while the menu is on screen."
+        },
         {"method": "GET", "path": "/api/setup/walkthrough"},
         {
           "method": "POST",

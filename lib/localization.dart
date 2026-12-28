@@ -42,6 +42,7 @@ extension LocalizedContext on BuildContext {
   /// A short reason a chat request failed, without status codes.
   String requestError(Object e) => switch (e) {
     AttachmentError() => attachmentError(e),
+    ActionCancelled() => l10n.actionCancelled,
     ApiException(:final serverMessage) => serverMessage ?? l10n.requestFailed,
     _ => l10n.unreachable,
   };
@@ -75,6 +76,8 @@ extension LocalizedLabels on AppLocalizations {
     'viewer' => viewerRole,
     'editor' => editorRole,
     'member' => memberRole,
+    'admin' => adminRole,
+    'collaborator' => collaboratorRole,
     'submitted' => submittedStatus,
     _ => value,
   };

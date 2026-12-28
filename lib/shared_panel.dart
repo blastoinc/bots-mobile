@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
@@ -40,7 +43,8 @@ Widget scopeBadge(BuildContext context, String scope) {
 Future<void> _open(BuildContext context, Widget page) =>
     Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => page));
 
-Future<String?> _input(BuildContext context, String title, String label) {
+/// Asks for one line of text.
+Future<String?> askText(BuildContext context, String title, String label) {
   var value = '';
   return showDialog<String>(
     context: context,
@@ -78,12 +82,16 @@ class FeedPage<T> extends StatefulWidget {
     this.header,
     this.footer,
     this.backLabel,
+    this.every,
   });
   final String title;
   final String? backLabel;
   final Future<List<T>> Function() load;
   final Widget Function(T, Submit) tile;
   final Widget Function(Submit)? header, footer;
+
+  /// How often new items are read while the page is open.
+  final Duration? every;
 
   @override
   State<FeedPage<T>> createState() => _FeedPageState<T>();
@@ -92,6 +100,37 @@ class FeedPage<T> extends StatefulWidget {
 class _FeedPageState<T> extends State<FeedPage<T>> {
   late Future<List<T>> items = widget.load();
   bool busy = false;
+  Timer? timer;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.every case final every?) {
+      timer = Timer.periodic(every, (_) => check());
+    }
+  }
+
+  @override
+  void dispose() {
+    timer?.cancel();
+    super.dispose();
+  }
+
+  /// Reads new items without a spinner or an error.
+  Future<void> check() async {
+    final state = WidgetsBinding.instance.lifecycleState;
+    if (busy || (state != null && state != AppLifecycleState.resumed)) return;
+    final shown = items;
+    try {
+      final next = await widget.load();
+      if (!mounted || busy || items != shown) return;
+      setState(() {
+        items = SynchronousFuture(next);
+      });
+    } catch (_) {
+      // The next check tries again.
+    }
+  }
 
   void reload() {
     setState(() {
@@ -186,6 +225,10 @@ class _FeedPageState<T> extends State<FeedPage<T>> {
 Widget _spaceBody(SpaceMessage m) =>
     m.author.isBot ? ChatMarkdown(m.content) : Text(m.content);
 
+/// The messages and participants of one shared chat.
+Widget sharedChat(SpacesClient client, SharedSpace space) =>
+    _Thread(client, space, pickAttachments);
+
 class SharedSpacesPage extends StatelessWidget {
   const SharedSpacesPage(
     this.client, {
@@ -211,9 +254,9 @@ class SharedSpacesPage extends StatelessWidget {
       children: [
         TextButton.icon(
           icon: const Icon(Icons.add),
-          label: Text(context.l10n.newSpace),
+          label: Text(context.l10n.newSharedSpace),
           onPressed: () async {
-            final name = await _input(
+            final name = await askText(
               context,
               context.l10n.newSharedSpace,
               context.l10n.nameLabel,
@@ -244,7 +287,7 @@ class SharedSpacesPage extends StatelessWidget {
         icon: const Icon(Icons.manage_accounts_outlined),
         label: Text(context.l10n.manageProjects),
         onPressed: () async {
-          final id = await _input(
+          final id = await askText(
             context,
             context.l10n.manageShares,
             context.l10n.projectId,
@@ -270,7 +313,7 @@ class SharedSpacesPage extends StatelessWidget {
                   icon: const Icon(Icons.person_add_outlined),
                   label: Text(context.l10n.addViewer),
                   onPressed: () async {
-                    final user = await _input(
+                    final user = await askText(
                       context,
                       context.l10n.shareProject,
                       context.l10n.userId,
@@ -329,7 +372,8 @@ class _ThreadState extends State<_Thread> with AttachmentDraft<_Thread> {
             context.l10n.label(p.role),
           ),
         ),
-        trailing: p.role == 'owner'
+        // The server never removes the owner.
+        trailing: p.role == 'owner' || p.id == widget.space.ownerUserId
             ? null
             : IconButton(
                 tooltip: context.l10n.removeParticipant,
@@ -343,16 +387,16 @@ class _ThreadState extends State<_Thread> with AttachmentDraft<_Thread> {
           for (final bot in [false, true])
             TextButton(
               onPressed: () async {
-                final value = await _input(
+                final value = await askText(
                   context,
                   context.l10n.addParticipant,
-                  bot ? context.l10n.botId : context.l10n.email,
+                  bot ? context.l10n.botId : context.l10n.sharePerson,
                 );
                 if (value != null) {
                   await submit(
                     () => client.addParticipant(
                       id,
-                      email: bot ? null : value,
+                      person: bot ? null : value,
                       botId: bot ? value : null,
                     ),
                   );
@@ -396,7 +440,8 @@ class _ThreadState extends State<_Thread> with AttachmentDraft<_Thread> {
       trailing: const Icon(Icons.group_outlined),
       onTap: () => _open(context, participants()),
     ),
-    footer: (submit) => Padding(
+    every: const Duration(seconds: 6),
+    footer: !widget.space.canPost ? null : (submit) => Padding(
       padding: const EdgeInsets.all(12),
       child: Column(
         mainAxisSize: MainAxisSize.min,

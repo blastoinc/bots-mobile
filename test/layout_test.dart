@@ -197,8 +197,8 @@ void main() {
     }
   });
 
-  testWidgets('theme and language change from the drawer', (t) async {
-    setView(t, const Size(390, 844));
+  testWidgets('theme and language change in Settings', (t) async {
+    setView(t, const Size(390, 1400));
     SharedPreferences.setMockInitialValues({
       'preview': true,
       'theme_preference': 'light',
@@ -207,13 +207,16 @@ void main() {
     await t.pumpWidget(Bots(prefs));
     await t.pumpAndSettle();
     await tap(t, find.byTooltip('Menu'));
-    await tap(t, find.byTooltip('Theme'));
-    await tap(t, find.text('Dark'));
+    expect(find.byTooltip('Theme'), findsNothing);
+    expect(find.byTooltip('Language'), findsNothing);
+    await tap(t, find.text('Settings'));
+    await tap(t, find.text('Light'));
+    await tap(t, find.text('Dark').last);
     expect(prefs.getString('theme_preference'), 'dark');
-    await tap(t, find.byTooltip('Language'));
-    await tap(t, find.text('Español'));
+    await tap(t, find.text('System Default'));
+    await tap(t, find.text('Español').last);
     expect(prefs.getString('locale'), 'es');
-    expect(find.text('Ajustes'), findsOneWidget);
+    expect(find.text('Idioma'), findsOneWidget);
   });
 
   group('new chat', () {

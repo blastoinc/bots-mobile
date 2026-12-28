@@ -163,7 +163,6 @@ class _BotsState extends State<Bots> {
                 api,
                 connect,
                 themes: themes,
-                locales: locales,
                 key: ValueKey(api),
                 addAccount: addAccount,
                 switchAccount: switchAccount,
@@ -480,8 +479,7 @@ class _SetupState extends State<Setup> {
                             Text(
                               l10n.appTitle,
                               textAlign: TextAlign.center,
-                              style: replyStyle(context)
-                                  .copyWith(fontSize: 28, height: 1.25),
+                              style: headingStyle(context, 30),
                             ),
                             if (widget.coreEnded && status == null)
                               Text(

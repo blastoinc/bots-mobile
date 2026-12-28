@@ -177,7 +177,6 @@ class SwitcherMark extends StatelessWidget {
                     child: Text(
                       context.l10n.switcher_sheet_title,
                       style: const TextStyle(
-                        fontFamily: 'Inter',
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
                       ),
@@ -229,7 +228,6 @@ class SwitcherMark extends StatelessWidget {
                 child: Text(
                   app.name,
                   style: TextStyle(
-                    fontFamily: 'Inter',
                     fontSize: 16,
                     fontWeight: current ? FontWeight.w600 : FontWeight.w500,
                   ),

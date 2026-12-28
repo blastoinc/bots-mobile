@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'dart:math' show min;
+import 'dart:math' show max, min;
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -14,13 +14,14 @@ import 'chat_status.dart';
 import 'composer.dart';
 import 'conversations.dart';
 import 'core/i18n/date_time_format.dart';
-import 'core/i18n/locale_controller.dart';
+import 'core_settings.dart';
 import 'core_sso.dart';
 import 'domain.dart';
 import 'editor.dart';
 import 'help_screen.dart';
 import 'localization.dart';
 import 'notifications.dart';
+import 'ops_panel.dart';
 import 'qr_login.dart';
 import 'qr_scan.dart';
 import 'questions.dart';
@@ -41,7 +42,6 @@ class Workspace extends StatefulWidget {
     this.device,
     this.serverSettings,
     this.themes,
-    this.locales,
     this.addAccount,
     this.switchAccount,
     this.scanQr,
@@ -50,7 +50,6 @@ class Workspace extends StatefulWidget {
   final Api? api;
   final Connect connect;
   final ThemeController? themes;
-  final LocaleController? locales;
   final Widget? serverSettings;
   final PushDevice? device;
   final Future<void> Function()? addAccount;
@@ -77,11 +76,28 @@ class _WorkspaceState extends State<Workspace> {
   bool loadFailed = false;
   bool settings = false, loading = true, leaving = false;
   final scaffold = GlobalKey<ScaffoldState>();
-  final sending = <String>{};
 
-  /// Why the last message in a chat was not sent. Shown above its composer.
-  final problems = <String, String>{};
+  /// Messages on their way to the server, by [place].
+  final outgoing = <(String, String?), List<Message>>{};
+  final sending = <(String, String?)>[];
+
+  /// Messages that failed after their composer closed, by [place].
+  final unsent = <(String, String?), UnsentMessage>{};
+
+  /// Why the last message in a [place] was not sent. Shown above its composer.
+  final problems = <(String, String?), String>{};
+
+  /// The newest bot message shown in each chat and reply thread.
+  final newest = <(String, String?), String>{};
+  List<SharedSpace> spaces = const [];
+  bool showArchived = false, searching = false, hidden = false;
+
+  /// Another page is over the chat.
+  bool covered = false;
+  bool menuOpen = false;
+  final search = TextEditingController();
   Timer? timer;
+  Timer? menuTimer;
   Timer? revisionTimer;
   late final switcher = SwitcherController(widget.api);
   BlastoAccounts accounts = const BlastoAccounts();
@@ -98,6 +114,11 @@ class _WorkspaceState extends State<Workspace> {
   AppLifecycleListener? lifecycle;
   Chat? get active => draft ?? store.find(current);
 
+  /// A chat or one of its reply threads. A new chat keeps its place after the
+  /// server creates it.
+  (String, String?) place(Chat chat, String? thread) =>
+      (drafts[chat.id] ?? chat.id, thread);
+
   /// Room for a chat and its thread side by side.
   bool get wide => MediaQuery.sizeOf(context).width >= 760;
 
@@ -106,6 +127,7 @@ class _WorkspaceState extends State<Workspace> {
   @override
   void initState() {
     super.initState();
+    widget.api?.onApproval = decide;
     unread.addListener(update);
     switcher.addListener(update);
     unawaited(switcher.refresh());
@@ -113,10 +135,17 @@ class _WorkspaceState extends State<Workspace> {
     monitorSwitcher();
     lifecycle = AppLifecycleListener(
       onInactive: () => revisionTimer?.cancel(),
+      onHide: () {
+        hidden = true;
+        timer?.cancel();
+      },
       onResume: () async {
+        hidden = false;
         monitorSwitcher();
         unawaited(switcher.refresh(resumed: true));
         unawaited(loadAccounts());
+        unawaited(loadSpaces());
+        unawaited(watchMenu());
         await widget.prefs.reload();
         if (!mounted) return;
         unread.restore();
@@ -131,6 +160,8 @@ class _WorkspaceState extends State<Workspace> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     voice.useAppLanguage(context.l10n.localeName);
+    // A wider window keeps the menu on screen.
+    if (!loading) unawaited(watchMenu());
   }
 
   void update() {
@@ -140,10 +171,13 @@ class _WorkspaceState extends State<Workspace> {
   @override
   void dispose() {
     timer?.cancel();
+    menuTimer?.cancel();
     lifecycle?.dispose();
     revisionTimer?.cancel();
+    widget.api?.onApproval = null;
     switcher.removeListener(update);
     switcher.dispose();
+    search.dispose();
     voice.dispose();
     unread.dispose();
     push?.dispose();
@@ -170,6 +204,8 @@ class _WorkspaceState extends State<Workspace> {
       if (!mounted || widget.api == null) return;
       // The chat is ready. Notifications can finish setting up behind it.
       setState(() => loading = false);
+      unawaited(loadSpaces());
+      unawaited(watchMenu());
       final device = widget.device ?? await FirebaseDevice.load();
       if (!mounted) return;
       push = PushNotificationService(
@@ -190,22 +226,126 @@ class _WorkspaceState extends State<Workspace> {
     }
   }
 
-  Future<void> refresh(String id) async {
+  /// Shared chats for the navigation. Servers without them show none.
+  Future<void> loadSpaces() async {
+    final api = widget.api;
+    if (api == null) return;
     try {
-      await store.refresh(id);
-      if (!mounted) return;
-      if (id == current) {
-        if (!settings) unread.read((chat: id, parent: null));
-        if (parent != null) unread.read((chat: id, parent: parent));
-        timer?.cancel();
-        if (store.thinking.contains(id)) {
-          timer = Timer(const Duration(seconds: 2), () => refresh(id));
-        }
-      }
-      update();
-    } catch (e) {
-      fail(e);
+      final next = await SpacesClient(api).spaces();
+      if (mounted) setState(() => spaces = next);
+    } catch (_) {
+      // The shared chats page explains errors.
     }
+  }
+
+  /// Reads a chat and its open reply thread. A [quiet] read runs by itself, so
+  /// it never reports an error.
+  Future<void> refresh(String id, {bool quiet = false}) async {
+    final thread = id == current ? parent : null;
+    var again = true;
+    try {
+      await Future.wait([
+        store.refresh(id),
+        if (thread != null) store.refreshThread(id, thread),
+      ]);
+      if (!mounted) return;
+      if (id == current && !settings && !covered && !hidden) {
+        seen(id, null);
+        // A thread opened during this read has not loaded yet.
+        if (thread != null && thread == parent) seen(id, thread);
+      }
+    } catch (e) {
+      if (!quiet) fail(e);
+      // The chat was deleted or is no longer shared with this person.
+      again =
+          e is! ApiException || (e.statusCode != 403 && e.statusCode != 404);
+    }
+    update();
+    if (id == current && again) watch();
+  }
+
+  /// Late replies, scheduled messages and queued messages arrive on their own,
+  /// so the open chat checks for them.
+  void watch() {
+    timer?.cancel();
+    final id = current;
+    if (!mounted || widget.api == null || id == null) return;
+    if (settings || hidden || covered || leaving) return;
+    final busy = store.replying(id, null) || store.replying(id, parent);
+    timer = Timer(
+      busy ? const Duration(milliseconds: 1500) : const Duration(seconds: 6),
+      () => leaving || busySending(id) ? watch() : refresh(id, quiet: true),
+    );
+  }
+
+  /// This chat has a message on its way. Reading it now could miss that one.
+  bool busySending(String id) =>
+      sending.any((spot) => spot.$1 == (drafts[id] ?? id));
+
+  /// Keeps the status of the chats current while the menu is on screen.
+  Future<void> watchMenu() async {
+    bool shown() =>
+        mounted &&
+        !hidden &&
+        !covered &&
+        !leaving &&
+        (docked ? sidebarOpen : menuOpen);
+    menuTimer?.cancel();
+    if (widget.api == null || !shown()) return;
+    await store.loadActivity();
+    if (!shown()) return;
+    update();
+    menuTimer?.cancel();
+    menuTimer = Timer(
+      store.activity.containsValue('working')
+          ? const Duration(milliseconds: 1500)
+          : const Duration(seconds: 6),
+      watchMenu,
+    );
+  }
+
+  /// Clears the badge here and, once per opening and new reply, on other
+  /// devices.
+  void seen(String id, String? thread) {
+    unread.read((chat: id, parent: thread));
+    final last = store
+        .thread(id, thread)
+        .where((m) => m.sender != 'You' && !m.system)
+        .lastOrNull;
+    if (last == null || newest[(id, thread)] == last.id) return;
+    newest[(id, thread)] = last.id;
+    unawaited(store.markRead(id, thread));
+  }
+
+  /// Shows an action that waits for a person. True once it is approved.
+  Future<bool> decide(Approval approval) async {
+    if (!mounted) return false;
+    final l10n = context.l10n;
+    final approve = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.pendingApprovals),
+        content: Text(approval.summary ?? l10n.approvalRequired),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l10n.deny),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l10n.approveAndRun),
+          ),
+        ],
+      ),
+    );
+    if (approve == null) return false;
+    final id = Uri.encodeComponent(approval.id);
+    final result = await widget.api!.call(
+      'trust/approvals/$id/${approve ? 'approve' : 'deny'}',
+      data: {'surface': 'mobile'},
+    );
+    final decided = result['approval'];
+    return approve && decided is Json && decided['status'] == 'approved';
   }
 
   void notification(Target t, bool opened) {
@@ -219,6 +359,7 @@ class _WorkspaceState extends State<Workspace> {
   }
 
   void open(String id, [String? thread]) {
+    timer?.cancel();
     scaffold.currentState?.closeDrawer();
     if (store.find(id) == null) {
       fail(context.l10n.conversationUnavailable);
@@ -230,6 +371,8 @@ class _WorkspaceState extends State<Workspace> {
       draft = null;
       settings = false;
     });
+    // Tells the server again, in case it missed the last time.
+    newest.remove((id, thread));
     refresh(id);
   }
 
@@ -372,16 +515,50 @@ class _WorkspaceState extends State<Workspace> {
       fail(e);
     } finally {
       if (mounted) setState(() => leaving = false);
+      watch();
     }
   }
 
   Widget count(int n, Widget child) =>
       Badge.count(count: n, isLabelVisible: n > 0, child: child);
 
-  /// Closes the drawer and opens a full page.
-  void showPage(Widget page) {
+  /// Closes the drawer and opens a full page. New replies in the chat below
+  /// stay unread until it closes.
+  Future<void> showPage(Widget page) async {
     scaffold.currentState?.closeDrawer();
-    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+    covered = true;
+    await Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => page));
+    covered = false;
+    if (current case final id? when mounted && !settings) {
+      unawaited(refresh(id, quiet: true));
+    }
+    unawaited(watchMenu());
+  }
+
+  /// Opens a shared chat page. Names and members can change there.
+  Future<void> showShared(Widget page) async {
+    await showPage(page);
+    await loadSpaces();
+  }
+
+  /// Shares a chat's bots with one person in a new shared chat.
+  Future<void> shareChat(Chat chat) async {
+    final l10n = context.l10n;
+    final person = await askText(context, l10n.shareChat, l10n.sharePerson);
+    if (person == null || !mounted) return;
+    final client = SpacesClient(widget.api!);
+    try {
+      final space = await client.shareChat(
+        chat.name,
+        chat.members ?? [chat.id],
+        person,
+      );
+      if (mounted) await showShared(sharedChat(client, space));
+    } catch (e) {
+      fail(e);
+      await loadSpaces();
+    }
   }
 
   Widget row(
@@ -453,6 +630,11 @@ class _WorkspaceState extends State<Workspace> {
       value: () => edit(chat.group, chat),
       child: Text(context.l10n.edit),
     ),
+    if (widget.api != null && !identical(chat, draft))
+      PopupMenuItem(
+        value: () => shareChat(chat),
+        child: Text(context.l10n.shareChat),
+      ),
     if (store.conversationArchive && !identical(chat, draft)) ...[
       PopupMenuItem(
         value: () => chat.archived ? restoreChat(chat) : archiveChat(chat),
@@ -560,6 +742,16 @@ class _WorkspaceState extends State<Workspace> {
   Widget chatRow(Chat chat, {bool threads = true, String section = 'chat'}) {
     final selected = current == chat.id && !settings;
     final unreadCount = unread.conversation(chat.id);
+    final name = Row(
+      children: [
+        StatusDot(
+          selected && store.replying(chat.id, null)
+              ? 'working'
+              : store.activity[chat.id],
+        ),
+        Expanded(child: line(chat.name)),
+      ],
+    );
     final archivedAt = chat.archived
         ? formatTimestamp(chat.archivedAt, context.l10n.localeName)
         : null;
@@ -568,11 +760,11 @@ class _WorkspaceState extends State<Workspace> {
         Builder(
           builder: (context) => row(
             archivedAt == null
-                ? line(chat.name)
+                ? name
                 : Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      line(chat.name),
+                      name,
                       Text(
                         archivedAt,
                         maxLines: 1,
@@ -673,25 +865,80 @@ class _WorkspaceState extends State<Workspace> {
     );
   }
 
+  /// A row until it is tapped, so the message box stays the main field.
+  Widget searchRow(bool ready) {
+    final l10n = context.l10n;
+    if (!searching) {
+      return row(
+        line(l10n.searchChats),
+        leading: const Icon(Icons.search, size: 20),
+        onTap: ready ? () => setState(() => searching = true) : null,
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: TextField(
+        controller: search,
+        autofocus: true,
+        textInputAction: TextInputAction.search,
+        decoration: InputDecoration(
+          hintText: l10n.searchChats,
+          prefixIcon: const Icon(Icons.search, size: 20),
+          suffixIcon: IconButton(
+            tooltip: l10n.close,
+            icon: const Icon(Icons.close, size: 20),
+            onPressed: () => setState(() {
+              searching = false;
+              search.clear();
+            }),
+          ),
+        ),
+        onChanged: (_) => update(),
+      ),
+    );
+  }
+
   Widget sidebar() {
     final l10n = context.l10n;
     final ready = !loading && !loadFailed && !leaving;
-    List<Chat> pinnedFirst(Iterable<Chat> chats) => [
-      ...chats.where((c) => c.pin),
-      ...chats.where((c) => !c.pin),
-    ];
+    final query = search.text.trim().toLowerCase();
+    bool matches(String text) => text.toLowerCase().contains(query);
+    List<Chat> shown(Iterable<Chat> chats) {
+      final found = chats.where((c) => matches('${c.name} ${c.role}'));
+      return [...found.where((c) => c.pin), ...found.where((c) => !c.pin)];
+    }
+
+    final archive = store.conversationArchive && showArchived;
+    final bots = shown(store.bots.where((c) => !c.archived));
+    final recents = shown(
+      store.chats.reversed.where((c) => c.group && !c.archived),
+    );
+    final archived = shown(store.archived);
+    final shared = spaces.where((s) => matches(s.name)).toList();
+    Widget note(String text) => Padding(
+      padding: const EdgeInsets.fromLTRB(10, 8, 10, 4),
+      child: Text(
+        text,
+        style: TextStyle(color: BlastoPalette.of(context).muted, fontSize: 13),
+      ),
+    );
     final list = [
       row(
         line(l10n.newChat),
         leading: const Icon(Icons.edit_square, size: 20),
         onTap: ready ? newChat : null,
       ),
-      if (widget.api case final api?) ...[
+      searchRow(ready),
+      if (store.conversationArchive)
         row(
-          line(l10n.sharedSpaces),
-          leading: const Icon(Icons.workspaces_outline, size: 20),
-          onTap: () => showPage(SharedSpacesPage(SpacesClient(api))),
+          line(archive ? l10n.activeChats : l10n.archived),
+          leading: Icon(
+            archive ? Icons.chat_bubble_outline : Icons.archive_outlined,
+            size: 20,
+          ),
+          onTap: () => setState(() => showArchived = !showArchived),
         ),
+      if (widget.api case final api?)
         row(
           line(l10n.schedules),
           leading: const Icon(Icons.event_repeat, size: 20),
@@ -706,52 +953,60 @@ class _WorkspaceState extends State<Workspace> {
                 )
               : null,
         ),
-      ],
       if (unread.total > 0)
         row(
           line(l10n.markRead),
           leading: count(unread.total, const Icon(Icons.done_all, size: 20)),
           onTap: unread.clear,
         ),
-      heading(
-        l10n.bots,
-        PopupMenuButton<bool>(
-          tooltip: l10n.create,
-          enabled: ready,
-          icon: const Icon(Icons.add, size: 20),
-          onSelected: edit,
-          itemBuilder: (_) => [
-            PopupMenuItem(value: false, child: Text(l10n.newBot)),
-            PopupMenuItem(value: true, child: Text(l10n.newGroup)),
-          ],
-        ),
-      ),
-      for (final chat in pinnedFirst(store.bots.where((c) => !c.archived)))
-        chatRow(chat, section: 'bot'),
-      if (store.chats.any((c) => c.group && !c.archived)) heading(l10n.recents),
-      for (final chat in pinnedFirst(
-        store.chats.reversed.where((c) => c.group && !c.archived),
-      ))
-        chatRow(chat, section: 'room'),
-      if (store.conversationArchive) ...[
+      if (archive) ...[
         heading(l10n.archived),
-        if (store.archived.isEmpty)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(10, 8, 10, 4),
-            child: Text(
-              l10n.noArchived,
-              style: TextStyle(
-                color: BlastoPalette.of(context).muted,
-                fontSize: 13,
-              ),
-            ),
-          )
+        if (archived.isEmpty)
+          note(query.isEmpty ? l10n.noArchived : l10n.noMatchingChats)
         else
-          for (final chat in store.archived)
+          for (final chat in archived)
             chatRow(chat, threads: false, section: 'archived'),
+      ] else ...[
+        heading(
+          l10n.bots,
+          PopupMenuButton<bool>(
+            tooltip: l10n.create,
+            enabled: ready,
+            icon: const Icon(Icons.add, size: 20),
+            onSelected: edit,
+            itemBuilder: (_) => [
+              PopupMenuItem(value: false, child: Text(l10n.newBot)),
+              PopupMenuItem(value: true, child: Text(l10n.newGroup)),
+            ],
+          ),
+        ),
+        for (final chat in bots) chatRow(chat, section: 'bot'),
+        if (recents.isNotEmpty) heading(l10n.recents),
+        for (final chat in recents) chatRow(chat, section: 'room'),
+        if (widget.api case final api?) ...[
+          heading(
+            l10n.sharedSpaces,
+            IconButton(
+              tooltip: l10n.manageSharedChats,
+              icon: const Icon(Icons.group_add_outlined, size: 20),
+              onPressed: () => showShared(SharedSpacesPage(SpacesClient(api))),
+            ),
+          ),
+          for (final space in shared)
+            row(
+              line(space.name),
+              leading: const Icon(Icons.groups_outlined, size: 20),
+              onTap: () => showShared(sharedChat(SpacesClient(api), space)),
+            ),
+        ],
+        if (query.isNotEmpty &&
+            bots.isEmpty &&
+            recents.isEmpty &&
+            shared.isEmpty)
+          note(l10n.noMatchingChats),
       ],
     ];
-    final footer = [const Divider(height: 9), quickSettings(), account()];
+    final footer = [const Divider(height: 9), settingsRow()];
     const padding = EdgeInsets.symmetric(horizontal: 8);
     return Material(
       color: BlastoPalette.of(context).sunken,
@@ -803,51 +1058,21 @@ class _WorkspaceState extends State<Workspace> {
     );
   }
 
-  /// Settings, with one-tap theme and language menus.
-  Widget quickSettings() {
-    final l10n = context.l10n;
-    return row(
-      line(l10n.settings),
-      leading: const Icon(Icons.settings_outlined, size: 20),
-      selected: settings,
-      onTap: () {
-        scaffold.currentState?.closeDrawer();
-        setState(() {
-          settings = true;
-          parent = null;
-        });
-      },
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (widget.themes case final themes?)
-            PopupMenuButton<String>(
-              tooltip: l10n.theme,
-              icon: const Icon(Icons.contrast, size: 20),
-              initialValue: themes.preference,
-              onSelected: themes.select,
-              itemBuilder: (_) => [
-                PopupMenuItem(value: 'system', child: Text(l10n.themeSystem)),
-                PopupMenuItem(value: 'light', child: Text(l10n.themeLight)),
-                PopupMenuItem(value: 'dark', child: Text(l10n.themeDark)),
-              ],
-            ),
-          if (widget.locales case final locales?)
-            PopupMenuButton<String>(
-              tooltip: l10n.language,
-              icon: const Icon(Icons.language, size: 20),
-              initialValue: locales.value?.languageCode ?? '',
-              onSelected: locales.select,
-              itemBuilder: (_) => [
-                PopupMenuItem(value: '', child: Text(l10n.systemDefault)),
-                PopupMenuItem(value: 'en', child: Text(l10n.english)),
-                PopupMenuItem(value: 'es', child: Text(l10n.spanish)),
-              ],
-            ),
-        ],
-      ),
-    );
-  }
+  /// Settings, with the account menu at its end.
+  Widget settingsRow() => row(
+    line(context.l10n.settings),
+    leading: const Icon(Icons.settings_outlined, size: 20),
+    selected: settings,
+    onTap: () {
+      timer?.cancel();
+      scaffold.currentState?.closeDrawer();
+      setState(() {
+        settings = true;
+        parent = null;
+      });
+    },
+    trailing: account(),
+  );
 
   bool get canLeave => !leaving && push?.busy != true;
 
@@ -976,21 +1201,19 @@ class _WorkspaceState extends State<Workspace> {
         if (widget.api != null)
           PopupMenuItem(value: 'signout', child: Text(signOutLabel)),
       ],
-      child: row(
-        line(name),
-        leading: CircleAvatar(
-          radius: 13,
-          backgroundColor: palette.ink,
-          foregroundColor: palette.canvas,
-          child: Text(
-            name.characters.first.toUpperCase(),
-            textScaler: TextScaler.noScaling,
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+      child: SizedBox.square(
+        dimension: touchTarget,
+        child: Center(
+          child: CircleAvatar(
+            radius: 13,
+            backgroundColor: palette.ink,
+            foregroundColor: palette.canvas,
+            child: Text(
+              name.characters.first.toUpperCase(),
+              textScaler: TextScaler.noScaling,
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+            ),
           ),
-        ),
-        trailing: const Padding(
-          padding: EdgeInsets.only(right: 12),
-          child: Icon(Icons.unfold_more, size: 18),
         ),
       ),
     );
@@ -1064,6 +1287,13 @@ class _WorkspaceState extends State<Workspace> {
           onTap: leaving ? null : () => showPage(HelpScreen(widget.api)),
         ),
         ?widget.serverSettings,
+        if (widget.api case final api?)
+          CoreSettings(
+            api,
+            switcher,
+            userId: store.userId,
+            managesGlobalKeys: store.managesGlobalKeys,
+          ),
         if (store.bots.isNotEmpty)
           ExpansionTile(
             title: Text(context.l10n.systemVisibility),
@@ -1099,27 +1329,56 @@ class _WorkspaceState extends State<Workspace> {
     ),
   );
 
-  Widget message(Chat chat, Message m, {bool root = false}) {
+  /// Focused Dark draws a line under a [ruled] reply, as the web app does.
+  Widget message(
+    Chat chat,
+    Message m, {
+    bool root = false,
+    bool ruled = false,
+  }) {
+    final palette = BlastoPalette.of(context);
+    if (m.system) {
+      return Padding(
+        key: ValueKey(m.id),
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: ChatMarkdown(
+          context.messageText(m, false),
+          style: TextStyle(color: palette.muted, fontSize: 13),
+        ),
+      );
+    }
     final mine = m.sender == 'You';
     final bot = mine
         ? null
         : store.bots.where((b) => b.name == m.sender).firstOrNull;
-    final palette = BlastoPalette.of(context);
-    final thread = store.history(chat.id).where((v) => v.parent == m.id);
-    final replies = thread.length;
+    final thread = store.thread(chat.id, m.id);
+    final replies = max(thread.length, m.replyCount);
     final question = mine ? null : m.question;
+    // Older answers are replies. Others follow the question.
     final response = question == null
         ? null
         : thread.where((v) => v.sender == 'You').firstOrNull;
+    final answered =
+        response != null ||
+        m.replyCount > 0 ||
+        (question != null &&
+            store
+                .thread(chat.id, m.parent)
+                .skipWhile((v) => v.id != m.id)
+                .any((v) => v.sender == 'You'));
     final n = unread.count((chat: chat.id, parent: m.id));
     // Only name the bot when more than one can answer.
-    final named = !mine && store.partner(chat) == null;
+    final named = !mine && (m.to != null || store.partner(chat) == null);
+    final name = m.to == null ? m.sender : '${m.sender} → ${m.to}';
+    // The server keeps one level of replies. Older ones allow more.
+    final leaf =
+        m.parent != null && store.replies.containsKey((chat.id, m.parent));
     final style = mine
         ? TextStyle(color: palette.ink, fontSize: 16, height: 1.5)
         : replyStyle(context);
     final content = InkWell(
       borderRadius: BorderRadius.circular(radiusBubble),
-      onTap: root ? null : () => open(chat.id, m.id),
+      onTap: root || leaf ? null : () => open(chat.id, m.id),
       child: Padding(
         padding: mine
             ? const EdgeInsets.symmetric(horizontal: 16, vertical: 10)
@@ -1141,7 +1400,7 @@ class _WorkspaceState extends State<Workspace> {
                     ),
                   Flexible(
                     child: Text(
-                      m.sender,
+                      name,
                       style: TextStyle(
                         color: palette.muted,
                         fontSize: 14,
@@ -1163,17 +1422,25 @@ class _WorkspaceState extends State<Workspace> {
                     ),
             if (m.attachments.isNotEmpty)
               AttachmentChips(m.attachments, widget.api),
-            if (question != null && response != null) ...[
+            if (m.interrupted) StatusPill(context.l10n.stoppedReply),
+            if (question != null && answered) ...[
               Text(context.l10n.sample(question.question), style: style),
-              Text(
-                context.l10n.yourAnswer(response.text),
-                style: Theme.of(context).textTheme.labelLarge,
-              ),
+              if (response != null)
+                Text(
+                  context.l10n.yourAnswer(response.text),
+                  style: Theme.of(context).textTheme.labelLarge,
+                ),
             ] else if (question != null)
               QuestionCard(
                 question,
-                (text) => send(chat, m.id, text, null),
+                // Answer where the question was asked, so the bot goes on here.
+                (text) => send(chat, root ? m.id : m.parent, text, null),
                 key: ValueKey(m.id),
+              ),
+            if (m.scheduleName case final schedule?)
+              Text(
+                schedule,
+                style: TextStyle(color: palette.muted, fontSize: 13),
               ),
             if (!root && (replies > 0 || n > 0))
               Padding(
@@ -1191,8 +1458,7 @@ class _WorkspaceState extends State<Workspace> {
         ),
       ),
     );
-    return Padding(
-      key: ValueKey(m.id),
+    final row = Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Align(
         alignment: mine
@@ -1210,7 +1476,7 @@ class _WorkspaceState extends State<Workspace> {
                   ? context.l10n.you
                   : named
                   ? null
-                  : m.sender,
+                  : name,
               child: Material(
                 color: mine ? palette.alt : Colors.transparent,
                 shape: RoundedRectangleBorder(
@@ -1222,6 +1488,16 @@ class _WorkspaceState extends State<Workspace> {
           ),
         ),
       ),
+    );
+    final rule = ruled && !mine && palette.dark;
+    return DecoratedBox(
+      key: ValueKey(m.id),
+      decoration: BoxDecoration(
+        border: rule ? Border(bottom: BorderSide(color: palette.line)) : null,
+      ),
+      child: rule
+          ? Padding(padding: const EdgeInsets.only(bottom: 16), child: row)
+          : row,
     );
   }
 
@@ -1252,7 +1528,7 @@ class _WorkspaceState extends State<Workspace> {
             Text(
               context.l10n.greeting,
               textAlign: TextAlign.center,
-              style: replyStyle(context).copyWith(fontSize: 26, height: 1.25),
+              style: headingStyle(context, 28),
             ),
             if (choose && bot != null)
               PopupMenuButton<Chat>(
@@ -1289,19 +1565,25 @@ class _WorkspaceState extends State<Workspace> {
   }
 
   Widget pane(Chat chat, String? thread) {
-    final all = store.history(chat.id);
-    final root = all.where((m) => m.id == thread).firstOrNull;
-    final items = all
-        .where((m) => m.parent == thread)
-        .toList()
-        .reversed
-        .toList();
-    final status = store.thinking.contains(chat.id)
-        ? context.l10n.statusThinking
-        : sending.contains(chat.id)
+    final root = store
+        .history(chat.id)
+        .where((m) => m.id == thread)
+        .firstOrNull;
+    final items = store.thread(chat.id, thread).reversed.toList();
+    final spot = place(chat, thread);
+    final outbox = outgoing[spot] ?? const <Message>[];
+    final queued = store.queued[(chat.id, thread)] ?? const <Message>[];
+    final replying = store.replying(chat.id, thread);
+    final status = replying
+        ? replyProgress(
+            context.l10n,
+            store.tail(chat.id, thread),
+            store.waited(chat.id, thread),
+          )
+        : outbox.isNotEmpty || sending.contains(spot)
         ? context.l10n.statusWorking
         : null;
-    final problem = problems[chat.id];
+    final problem = problems[spot];
     return Column(
       children: [
         if (thread != null)
@@ -1330,6 +1612,7 @@ class _WorkspaceState extends State<Workspace> {
                     child:
                         thread == null &&
                             items.isEmpty &&
+                            queued.isEmpty &&
                             status == null &&
                             problem == null
                         ? greeting(chat)
@@ -1352,6 +1635,19 @@ class _WorkspaceState extends State<Workspace> {
                                     ),
                                   ),
                                 ),
+                              // The list is reversed, so the newest is first.
+                              ...[
+                                for (final (i, m) in queued.indexed)
+                                  waitingRow(chat, thread, m, i, sent: true),
+                                if (replying)
+                                  for (final (i, m) in outbox.indexed)
+                                    waitingRow(
+                                      chat,
+                                      thread,
+                                      m,
+                                      queued.length + i,
+                                    ),
+                              ].reversed,
                               if (status != null)
                                 Align(
                                   alignment: AlignmentDirectional.centerStart,
@@ -1360,9 +1656,23 @@ class _WorkspaceState extends State<Workspace> {
                                     child: ChatStatus(status),
                                   ),
                                 ),
-                              for (final m in items) message(chat, m),
+                              if (!replying)
+                                for (final m in outbox.reversed)
+                                  Opacity(
+                                    opacity: .6,
+                                    child: IgnorePointer(
+                                      child: message(chat, m, root: true),
+                                    ),
+                                  ),
+                              for (final (i, m) in items.indexed)
+                                message(chat, m, ruled: i > 0),
                               if (root != null)
-                                message(chat, root, root: true)
+                                message(
+                                  chat,
+                                  root,
+                                  root: true,
+                                  ruled: items.isNotEmpty,
+                                )
                               else if (thread != null)
                                 Text(context.l10n.originalUnavailable),
                             ],
@@ -1390,9 +1700,21 @@ class _WorkspaceState extends State<Workspace> {
                               attachmentIds: attachmentIds,
                             ),
                             bot: store.partner(chat),
+                            waiting: replying,
+                            unsent: unsent.putIfAbsent(spot, UnsentMessage.new),
+                            onSending: (message, sending) {
+                              final list = outgoing.putIfAbsent(spot, () => []);
+                              if (sending) {
+                                problems.remove(spot);
+                                list.add(message);
+                              } else {
+                                list.remove(message);
+                              }
+                              update();
+                            },
                             // The server only accepts files for chats it has.
                             threadId: identical(chat, draft) ? null : chat.id,
-                            key: ValueKey((drafts[chat.id] ?? chat.id, thread)),
+                            key: ValueKey(spot),
                           ),
                         ],
                       ),
@@ -1407,6 +1729,47 @@ class _WorkspaceState extends State<Workspace> {
     );
   }
 
+  /// A message that goes out after the current reply.
+  Widget waitingRow(
+    Chat chat,
+    String? thread,
+    Message m,
+    int index, {
+    bool sent = false,
+  }) => Padding(
+    key: ValueKey('queue:${m.id}'),
+    padding: const EdgeInsets.only(top: 8),
+    child: Row(
+      spacing: 8,
+      children: [
+        StatusPill(
+          index == 0 ? context.l10n.nextUp : context.l10n.queuedMessage,
+          status: BlastoStatus.queued,
+        ),
+        Expanded(child: line(context.messageText(m, false))),
+        if (sent)
+          IconButton(
+            tooltip: context.l10n.removeQueued,
+            icon: const Icon(Icons.close, size: 20),
+            onPressed: () => unqueue(chat, thread, m),
+          )
+        else
+          const SizedBox(height: touchTarget),
+      ],
+    ),
+  );
+
+  Future<void> unqueue(Chat chat, String? thread, Message m) async {
+    try {
+      await store.removeQueued(chat.id, thread, m.id);
+      update();
+    } catch (e) {
+      // It may have gone out already.
+      fail(e);
+      await refresh(chat.id, quiet: true);
+    }
+  }
+
   Future<bool> send(
     Chat chat,
     String? thread,
@@ -1414,14 +1777,21 @@ class _WorkspaceState extends State<Workspace> {
     Model? voice, {
     List<String> attachmentIds = const [],
   }) async {
-    final started = chat.id;
-    if (!sending.add(started)) return false;
-    problems.remove(started);
+    final spot = place(chat, thread);
+    if (store.find(chat.id) == null) {
+      // An earlier message may have created this chat in the meantime.
+      final id = drafts.entries
+          .where((e) => e.value == chat.id)
+          .firstOrNull
+          ?.key;
+      chat = store.find(id) ?? chat;
+    }
+    sending.add(spot);
+    problems.remove(spot);
     update();
     try {
       if (store.find(chat.id) == null) {
         chat = await create(chat, text);
-        sending.add(chat.id);
         update();
       }
       await store.send(
@@ -1431,13 +1801,13 @@ class _WorkspaceState extends State<Workspace> {
         voice,
         attachmentIds: attachmentIds,
       );
-      if (mounted) await refresh(chat.id);
+      if (mounted) await refresh(chat.id, quiet: true);
       return true;
     } catch (e) {
-      if (mounted) problems[chat.id] = context.requestError(e);
+      if (mounted) problems[spot] = context.requestError(e);
       return false;
     } finally {
-      sending.removeAll({started, chat.id});
+      sending.remove(spot);
       update();
     }
   }
@@ -1498,6 +1868,11 @@ class _WorkspaceState extends State<Workspace> {
       },
       child: Scaffold(
         key: scaffold,
+        onDrawerChanged: (open) {
+          menuOpen = open;
+          unawaited(watchMenu());
+          if (open) unawaited(loadSpaces());
+        },
         drawer: docked
             ? null
             : Drawer(
@@ -1582,9 +1957,11 @@ class _WorkspaceState extends State<Workspace> {
             IconButton(
               tooltip: l10n.menu,
               icon: count(unread.total, const Icon(Icons.menu)),
-              onPressed: () => docked
-                  ? setState(() => sidebarOpen = true)
-                  : scaffold.currentState!.openDrawer(),
+              onPressed: () {
+                if (!docked) return scaffold.currentState!.openDrawer();
+                setState(() => sidebarOpen = true);
+                unawaited(watchMenu());
+              },
             ),
           Expanded(
             child: Padding(
