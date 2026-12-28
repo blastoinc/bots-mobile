@@ -120,6 +120,11 @@
       "severity": "must"
     },
     {
+      "id": "message-list",
+      "rule": "A chat builds only the message rows near the screen, and a message that did not change is not built again. What a person reads stays in place when messages arrive, change or leave. Within 48 px of the newest message, the chat follows new ones. Each chat and reply thread keeps its scroll position and its unsent text while the workspace is open. Sending a message or tapping a notification shows the newest message. Answers above 50 KB are decoded in an isolate.",
+      "severity": "must"
+    },
+    {
       "id": "fresh-new-chat",
       "rule": "New chat never reuses a conversation, its history or its Vibe link. It stays on the device until the first message, then POST /api/rooms creates it with one bot. A retry after a failed send uses that same empty chat.",
       "severity": "must"

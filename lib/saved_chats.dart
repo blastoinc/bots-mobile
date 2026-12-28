@@ -143,6 +143,9 @@ class SavedChats {
     });
   }
 
+  /// Whether [chat] is the last one read.
+  bool isNewest(String chat) => _recent.firstOrNull == chat;
+
   List<Message> messages(String chat) {
     final saved = _recent.contains(chat) ? _decode(_readFile(chat)) : null;
     return [

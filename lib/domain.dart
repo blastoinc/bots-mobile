@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show compute, visibleForTesting;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -300,6 +301,17 @@ class Api {
     return res;
   }
 
+  static const _large = 50 * 1024;
+
+  static Object? _decode(Uint8List bytes) => jsonDecode(utf8.decode(bytes));
+
+  /// Reads a large answer beside the screen's work, so nothing stutters. The
+  /// switch costs more than it saves for a small one. Widget tests replace this,
+  /// because their clock does not wait for an isolate.
+  @visibleForTesting
+  static Future<Object?> Function(Uint8List bytes) decodeLarge = (bytes) =>
+      compute(_decode, bytes);
+
   static Json? _errorBody(http.Response res) {
     try {
       final body = jsonDecode(utf8.decode(res.bodyBytes));
@@ -316,9 +328,12 @@ class Api {
       req.body = jsonEncode(data);
     }
     final res = await _send(req);
-    final decoded = res.bodyBytes.isEmpty
+    final bytes = res.bodyBytes;
+    final decoded = bytes.isEmpty
         ? <String, dynamic>{}
-        : jsonDecode(utf8.decode(res.bodyBytes));
+        : bytes.length > _large
+        ? await decodeLarge(bytes)
+        : _decode(bytes);
     final body = decoded is List
         ? <String, dynamic>{req.url.pathSegments.last: decoded}
         : decoded as Json;
@@ -465,6 +480,18 @@ class Chat {
   );
 }
 
+bool _sameJson(Object? a, Object? b) => switch ((a, b)) {
+  (final Map a, final Map b) =>
+    a.length == b.length &&
+        a.entries.every(
+          (e) => b.containsKey(e.key) && _sameJson(e.value, b[e.key]),
+        ),
+  (final List a, final List b) =>
+    a.length == b.length &&
+        a.indexed.every((e) => _sameJson(e.$2, b[e.$1])),
+  _ => a == b,
+};
+
 class Message {
   Message(
     this.id,
@@ -505,6 +532,10 @@ class Message {
     if (system) 'sender_type': 'system',
     if (replyCount > 0) 'reply_count': replyCount,
   };
+
+  /// Whether [other] shows the same.
+  bool same(Message other) => _sameJson(json, other.json);
+
   factory Message.read(Json j) {
     final human = j['human_question'];
     final raw =

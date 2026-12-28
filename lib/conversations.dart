@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show listEquals, mapEquals;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'attachments.dart';
@@ -43,6 +44,9 @@ class Conversations {
   /// Archive, restore and delete are available in Preview and when the server
   /// advertises conversation_archive.
   late bool conversationArchive = api == null;
+
+  /// Counts what reads changed, so the screen is only drawn again for that.
+  int changes = 0;
 
   /// Context usage reported by the server, by conversation and reply thread.
   final usage = <(String, String?), ContextUsage?>{};
@@ -372,7 +376,7 @@ class Conversations {
     bool changed = false;
     // Older servers return replies here too. Their flat histories associate
     // each bot response with the preceding user turn.
-    final history = <Message>[];
+    final rows = <Message>[];
     for (final Json j in body['messages']) {
       final id = j['id'];
       if (j['sender_type'] == 'user' || j['sender'] == 'You') {
@@ -383,10 +387,13 @@ class Conversations {
         parents[id] = p;
         changed = true;
       }
-      history.add(Message.read({...j, 'parent_id': p}));
+      rows.add(Message.read({...j, 'parent_id': p}));
     }
-    messages[chat] = history;
-    saved.keepMessages(chat, history);
+    final before = history(chat), list = _update(before, rows);
+    messages[chat] = list;
+    if (!identical(list, before) || !saved.isNewest(chat)) {
+      saved.keepMessages(chat, list);
+    }
     _report(chat, null, body);
     _progress(chat, null, body);
     if (changed) save();
@@ -402,34 +409,48 @@ class Conversations {
     );
     // Older servers ignore parent_id and send every message with the chat.
     if (version != _requests[key] || body['parent'] is! Json) return;
-    replies[key] = [
+    replies[key] = _update(replies[key], [
       for (final Json j in body['messages'])
         Message.read({...j, 'parent_id': parent}),
-    ];
+    ]);
     _report(chat, parent, body);
     _progress(chat, parent, body);
+  }
+
+  /// The messages after a read. One that did not change stays the same object,
+  /// so its row is not built again. Without any change the list stays as well.
+  List<Message> _update(List<Message>? before, List<Message> after) {
+    final known = {for (final m in before ?? const <Message>[]) m.id: m};
+    final list = [
+      for (final m in after)
+        if (known[m.id] case final old? when old.same(m)) old else m,
+    ];
+    if (before != null && listEquals(before, list)) return before;
+    changes++;
+    return list;
   }
 
   void _progress(String chat, String? parent, Json body) {
     final key = (chat, parent);
     if (body['thinking'] == true) {
-      thinking.add(key);
+      if (thinking.add(key)) changes++;
       final id = tail(chat, parent)?.id;
       if (!_waiting.containsKey(key) || _waiting[key]!.$1 != id) {
         _waiting[key] = (id, DateTime.now());
       }
     } else {
-      thinking.remove(key);
+      if (thinking.remove(key)) changes++;
       _waiting.remove(key);
     }
     _queue(key, body['queued']);
   }
 
-  void _queue((String, String?) key, Object? rows) => queued[key] = [
-    if (rows is List)
-      for (final j in rows.whereType<Json>())
-        Message.read({...j, 'sender_type': 'user', 'parent_id': key.$2}),
-  ];
+  void _queue((String, String?) key, Object? rows) =>
+      queued[key] = _update(queued[key], [
+        if (rows is List)
+          for (final j in rows.whereType<Json>())
+            Message.read({...j, 'sender_type': 'user', 'parent_id': key.$2}),
+      ]);
 
   /// Takes back a message that has not gone out yet.
   Future<void> removeQueued(String chat, String? parent, String id) async {
@@ -454,11 +475,14 @@ class Conversations {
 
   void _readActivity(Object? unread) {
     final found = unread is Json ? unread['activity'] : null;
-    activity = {
+    final next = <String, String>{
       if (found is Json)
         for (final MapEntry(:key, :value) in found.entries)
           if (value is String) key: value,
     };
+    if (mapEquals(activity, next)) return;
+    activity = next;
+    changes++;
   }
 
   /// Tells the server that this person has seen a chat or reply thread.
