@@ -108,6 +108,9 @@ class _WorkspaceState extends State<Workspace> {
   /// same row again costs nothing.
   final rows = Expando<(Object, Widget)>(), roots = Expando<(Object, Widget)>();
 
+  /// The chats and reply threads that were read, or could not be.
+  final tried = <(String, String?)>{};
+
   /// [Conversations.changes] when the screen was drawn last.
   int drawn = 0;
 
@@ -170,16 +173,19 @@ class _WorkspaceState extends State<Workspace> {
         timer?.cancel();
       },
       onResume: () async {
+        final away = hidden;
         hidden = false;
         monitorSwitcher();
         unawaited(switcher.refresh(resumed: true));
         unawaited(loadAccounts());
-        unawaited(loadSpaces());
         unawaited(watchMenu());
         await widget.prefs.reload();
         if (!mounted) return;
         unread.restore();
         update();
+        // Reads the open chat and the list, and leaves them on screen.
+        if (away && !opening) return load(quiet: true);
+        unawaited(loadSpaces());
         if (current != null && !settings) await refresh(current!);
       },
     );
@@ -224,8 +230,8 @@ class _WorkspaceState extends State<Workspace> {
     );
   }
 
-  /// Reads the workspace. Chats saved on this phone show at once and stay
-  /// while the server answers. A [quiet] try keeps the last error on screen.
+  /// Reads the workspace. Chats that are here show at once and stay while the
+  /// server answers. A [quiet] try reports no error and keeps an earlier one.
   Future<void> load({bool quiet = false}) async {
     if (!quiet) {
       loadFailed = false;
@@ -237,7 +243,10 @@ class _WorkspaceState extends State<Workspace> {
     }
     opening = true;
     store.restore();
-    final saved = current ??= picked = nextActive()?.id;
+    // A new chat is not on the server yet.
+    final saved = draft != null
+        ? null
+        : current ??= picked = nextActive()?.id;
     setState(() => loading = store.chats.isEmpty);
     final reading = saved == null ? null : refresh(saved, quiet: true);
     // A tapped notification opens its chat without waiting for the server.
@@ -255,6 +264,8 @@ class _WorkspaceState extends State<Workspace> {
       if (draft == null && (shown == null || stale)) {
         current = nextActive()?.id ?? store.chats.firstOrNull?.id;
         parent = null;
+        // The message box is ready before the messages are.
+        setState(() => loading = false);
         if (current != null) await refresh(current!);
       } else if (reading != null && !await reading && current == saved) {
         await refresh(saved!);
@@ -270,13 +281,13 @@ class _WorkspaceState extends State<Workspace> {
         openTapped(target);
       }
     } catch (e) {
-      loadFailed = true;
+      final refusal =
+          e is ApiException && const {302, 401, 403}.contains(e.statusCode);
+      if (!quiet || refusal) loadFailed = true;
       // The server may have moved. The app tries again every few seconds, but
       // looks for another address only about once a minute.
       if (mounted && failures++ % 10 == 0) unawaited(widget.relocate?.call());
-      if (e is ApiException && const {302, 401, 403}.contains(e.statusCode)) {
-        refused();
-      }
+      if (refusal) refused();
     } finally {
       opening = false;
       if (mounted) setState(() => loading = false);
@@ -345,8 +356,10 @@ class _WorkspaceState extends State<Workspace> {
       again =
           e is! ApiException || (e.statusCode != 403 && e.statusCode != 404);
     }
+    final first =
+        tried.add((id, null)) | (thread != null && tried.add((id, thread)));
     // The status of a reply also changes with the time.
-    if (store.changes != drawn || replying(id)) update();
+    if (first || store.changes != drawn || replying(id)) update();
     if (id == current && again) watch();
     return done;
   }
@@ -359,13 +372,13 @@ class _WorkspaceState extends State<Workspace> {
     if (!mounted || widget.api == null || id == null) return;
     if (settings || hidden || covered || leaving) return;
     timer = Timer(
-      replying(id)
+      failures == 0 && replying(id)
           ? const Duration(milliseconds: 1500)
           : const Duration(seconds: 6),
       () {
         if (leaving || busySending(id)) {
           watch();
-        } else if (loadFailed && !opening) {
+        } else if (failures > 0 && !opening) {
           load(quiet: true);
         } else {
           refresh(id, quiet: true);
@@ -457,7 +470,14 @@ class _WorkspaceState extends State<Workspace> {
       }
     } else {
       unread.receive(t);
-      if (current == t.chat && !settings) refresh(t.chat);
+      // Coming back to the app reads everything.
+      if (hidden) return;
+      if (store.find(t.chat) == null) {
+        unawaited(load(quiet: true));
+        return;
+      }
+      if (current == t.chat && !settings) refresh(t.chat, quiet: true);
+      unawaited(store.loadActivity().then((_) => update()));
     }
   }
 
@@ -542,10 +562,17 @@ class _WorkspaceState extends State<Workspace> {
           Editor(group, store.bots, old, preview: widget.api == null),
     );
     if (result == null || !mounted) return;
+    final saving = store.edit(result, old == null);
+    // A change shows at once. A new chat gets its ID from the server.
+    final shown = store.find(result.id) != null;
+    if (shown) open(result.id);
     try {
-      final saved = await store.edit(result, old == null);
-      if (mounted) open(saved.id);
+      final saved = await saving;
+      if (!mounted || shown) return update();
+      tried.add((saved.id, null));
+      open(saved.id);
     } catch (e) {
+      update();
       fail(e);
     }
   }
@@ -773,24 +800,30 @@ class _WorkspaceState extends State<Workspace> {
   }
 
   Future<void> archiveChat(Chat chat) async {
+    final archiving = store.setArchived(chat, true);
+    final left = current == chat.id;
+    leaveConversation(chat.id);
+    final next = active?.id;
+    update();
     try {
-      await store.setArchived(chat, true);
-      if (!mounted) return;
-      leaveConversation(chat.id);
-      update();
+      await archiving;
     } catch (e) {
+      // Back to the chat, unless the person went on to another one.
+      if (mounted && left && active?.id == next) open(chat.id);
       fail(e);
     }
+    update();
   }
 
   Future<void> restoreChat(Chat chat) async {
+    final restoring = store.setArchived(chat, false);
+    update();
     try {
-      await store.setArchived(chat, false);
-      if (!mounted) return;
-      update();
+      await restoring;
     } catch (e) {
       fail(e);
     }
+    update();
   }
 
   Future<bool> confirmDelete(Chat chat) async {
@@ -1090,6 +1123,7 @@ class _WorkspaceState extends State<Workspace> {
             ],
           ),
         ),
+        if (loading) const LoadingRows(padding: EdgeInsets.all(10)),
         for (final chat in bots) chatRow(chat, section: 'bot'),
         if (recents.isNotEmpty) heading(l10n.recents),
         for (final chat in recents) chatRow(chat, section: 'room'),
@@ -1564,7 +1598,7 @@ class _WorkspaceState extends State<Workspace> {
               QuestionCard(
                 question,
                 // Answer where the question was asked, so the bot goes on here.
-                (text) => send(chat, root ? m.id : m.parent, text, null),
+                (text) => answer(chat, root ? m.id : m.parent, text),
                 key: ValueKey(m.id),
               ),
             if (m.scheduleName case final schedule?)
@@ -1715,6 +1749,13 @@ class _WorkspaceState extends State<Workspace> {
         ? context.l10n.statusWorking
         : null;
     final problem = problems[spot];
+    // Nothing is known about the messages yet. An empty chat would mislead.
+    final waiting =
+        widget.api != null &&
+        items.isEmpty &&
+        !identical(chat, draft) &&
+        !tried.contains((chat.id, thread)) &&
+        (thread == null || (root?.replyCount ?? 0) > 0);
     // The list is reversed, so the newest is first.
     final below = <Widget>[
       if (problem != null)
@@ -1749,6 +1790,12 @@ class _WorkspaceState extends State<Workspace> {
             opacity: .6,
             child: IgnorePointer(child: message(chat, m, root: true)),
           ),
+      if (waiting && thread != null)
+        LoadingRows(
+          key: const ValueKey('loading'),
+          label: context.l10n.statusConnecting,
+          padding: const EdgeInsets.symmetric(vertical: 12),
+        ),
     ];
     Widget top() => root == null
         ? Text(
@@ -1788,7 +1835,15 @@ class _WorkspaceState extends State<Workspace> {
                             queued.isEmpty &&
                             status == null &&
                             problem == null
-                        ? greeting(chat)
+                        ? waiting
+                              ? LoadingRows(
+                                  label: context.l10n.statusConnecting,
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: inset,
+                                    vertical: 16,
+                                  ),
+                                )
+                              : greeting(chat)
                         : MessageList(
                             key: ValueKey((chat.id, thread)),
                             scroll: scrolls.putIfAbsent(spot, ChatScroll.new),
@@ -1836,17 +1891,8 @@ class _WorkspaceState extends State<Workspace> {
                             bot: store.partner(chat),
                             waiting: replying,
                             unsent: unsent.putIfAbsent(spot, UnsentMessage.new),
-                            onSending: (message, sending) {
-                              final list = outgoing.putIfAbsent(spot, () => []);
-                              if (sending) {
-                                problems.remove(spot);
-                                list.add(message);
-                                scrolls[spot]?.toNewest();
-                              } else {
-                                list.remove(message);
-                              }
-                              update();
-                            },
+                            onSending: (message, sending) =>
+                                track(spot, message, sending),
                             // The server only accepts files for chats it has.
                             threadId: identical(chat, draft) ? null : chat.id,
                             key: ValueKey(spot),
@@ -1903,6 +1949,29 @@ class _WorkspaceState extends State<Workspace> {
       fail(e);
       await refresh(chat.id, quiet: true);
     }
+  }
+
+  /// Shows a message from the moment it is sent until it is done.
+  void track((String, String?) spot, Message message, bool sending) {
+    final list = outgoing.putIfAbsent(spot, () => []);
+    if (sending) {
+      problems.remove(spot);
+      list.add(message);
+      scrolls[spot]?.toNewest();
+    } else {
+      list.remove(message);
+    }
+    update();
+  }
+
+  /// Sends the answer to a question. Like any message, it shows at once.
+  Future<bool> answer(Chat chat, String? thread, String text) async {
+    final spot = place(chat, thread);
+    final message = Message('sending-${store.id()}', 'You', text);
+    track(spot, message, true);
+    final sent = await send(chat, thread, text, null);
+    track(spot, message, false);
+    return sent;
   }
 
   Future<bool> send(
@@ -2039,10 +2108,8 @@ class _WorkspaceState extends State<Workspace> {
                             child: settings
                                 ? preferences()
                                 : loading
-                                ? Center(
-                                    child: ChatStatus(
-                                      context.l10n.statusConnecting,
-                                    ),
+                                ? LoadingRows(
+                                    label: context.l10n.statusConnecting,
                                   )
                                 : failed
                                 ? Center(

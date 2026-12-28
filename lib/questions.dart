@@ -132,17 +132,14 @@ class QuestionCard extends StatefulWidget {
 
 class _QuestionCardState extends State<QuestionCard> {
   late Object? value = widget.question.initial;
-  bool busy = false, sent = false;
+  bool sent = false;
+
+  /// The answer counts as sent at once, until it turns out that it was not.
   Future<void> submit() async {
-    setState(() => busy = true);
+    setState(() => sent = true);
     final v = value;
     final ok = await widget.submit(v is List ? v.join(', ') : '$v');
-    if (mounted) {
-      setState(() {
-        busy = false;
-        sent = ok;
-      });
-    }
+    if (mounted && !ok) setState(() => sent = false);
   }
 
   @override
@@ -150,9 +147,14 @@ class _QuestionCardState extends State<QuestionCard> {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       QuestionField(widget.question, value, (v) => setState(() => value = v)),
-      FilledButton(
-        onPressed: busy || sent || !answered(value) ? null : submit,
-        child: Text(sent ? context.l10n.submitted : context.l10n.submit),
+      // A second tap must not reach the message behind, which opens its replies.
+      GestureDetector(
+        onTap: () {},
+        excludeFromSemantics: true,
+        child: FilledButton(
+          onPressed: sent || !answered(value) ? null : submit,
+          child: Text(sent ? context.l10n.submitted : context.l10n.submit),
+        ),
       ),
     ],
   );
