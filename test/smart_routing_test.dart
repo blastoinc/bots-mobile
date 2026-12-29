@@ -34,9 +34,8 @@ void main() {
       ),
     );
     final chat = Chat('a', 'Atlas', '');
-    await store.send(chat, 'Hi', null, null);
-    await store.send(chat, 'Hi', 'p', null);
-    await store.send(chat, 'Hi', null, voices.first);
+    await store.send(chat, 'Hi', null);
+    await store.send(chat, 'Hi', 'p');
     expect(bodies, [
       {'text': 'Hi', 'send_mode': 'queue', 'model': 'auto'},
       {
@@ -44,12 +43,6 @@ void main() {
         'parent_id': 'p',
         'send_mode': 'queue',
         'model': 'auto',
-      },
-      {
-        'text': 'Hi',
-        'send_mode': 'queue',
-        'model': 'auto',
-        'voice_model': voices.first.id,
       },
     ]);
   });
@@ -80,14 +73,14 @@ void main() {
   }
 
   testWidgets('composer hides model and voice pickers', (t) async {
-    final sent = <Model?>[];
+    final sent = <String>[];
     await show(
       t,
       Composer(
         null,
         Chat('a', 'Atlas', ''),
-        (text, voice, {attachmentIds = const []}) async {
-          sent.add(voice);
+        (text, {attachmentIds = const []}) async {
+          sent.add(text);
           return true;
         },
       ),
@@ -96,7 +89,7 @@ void main() {
     expect(find.byTooltip('Voice model'), findsNothing);
     await t.enterText(find.byType(TextField), 'Hi');
     await tap(t, find.byTooltip('Send'));
-    expect(sent, [null]);
+    expect(sent, ['Hi']);
   });
 
   group('editor', () {

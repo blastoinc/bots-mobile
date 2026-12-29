@@ -189,7 +189,6 @@ void main() {
         'parent_id': 'm',
         'send_mode': 'queue',
         'model': 'auto',
-        'voice_model': voices.first.id,
       });
       return response({'id': 'reply'});
     });
@@ -197,7 +196,6 @@ void main() {
       Chat('b', 'Atlas', ''),
       'Daily digest',
       'm',
-      voices.first,
     );
   });
 
@@ -210,9 +208,7 @@ void main() {
       });
       return response({'id': 'reply'});
     });
-    await Conversations(prefs, api).send(
-      Chat('b', 'Atlas', ''), 'Hello', null, null,
-    );
+    await Conversations(prefs, api).send(Chat('b', 'Atlas', ''), 'Hello', null);
   });
 
   Future<void> showPage(WidgetTester t, Api api, [String lang = 'en']) async {

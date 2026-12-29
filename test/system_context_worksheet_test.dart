@@ -104,7 +104,7 @@ void main() {
       final store = Conversations(await SharedPreferences.getInstance(), api);
       await store.refresh('nova');
       expect(store.history('nova').single.question!.initial, 'a');
-      await store.send(Chat('nova', 'Nova', ''), 'a', 'm', null);
+      await store.send(Chat('nova', 'Nova', ''), 'a', 'm');
       expect(store.parents['reply'], 'm');
     },
   );

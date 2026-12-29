@@ -12,7 +12,6 @@ import 'attachments.dart';
 import 'core/i18n/languages.dart';
 import 'core_sso.dart';
 
-part 'model_catalog.dart';
 part 'planning_models.dart';
 
 const apiVersion = '2026-12-22';

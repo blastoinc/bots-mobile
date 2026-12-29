@@ -95,12 +95,7 @@ class Composer extends StatefulWidget {
 
   /// Reports a message when it leaves the composer and when it is done.
   final void Function(Message message, bool sending)? onSending;
-  final Future<bool> Function(
-    String,
-    Model?, {
-    List<String> attachmentIds,
-  })
-  send;
+  final Future<bool> Function(String, {List<String> attachmentIds}) send;
   @override
   State<Composer> createState() => _ComposerState();
 }
@@ -163,7 +158,6 @@ class _ComposerState extends State<Composer> with AttachmentDraft<Composer> {
   Future<void> submit() async {
     final text = draft.text.trim(), sent = files;
     if ((text.isEmpty && sent.isEmpty) || busy || recording) return;
-    final voice = conversation ? voices.first : null;
     final message = Message(
       'sending-${DateTime.now().microsecondsSinceEpoch}',
       'You',
@@ -197,7 +191,7 @@ class _ComposerState extends State<Composer> with AttachmentDraft<Composer> {
         sent: sent,
         threadId: widget.threadId,
       );
-      ok = await widget.send(text, voice, attachmentIds: ids);
+      ok = await widget.send(text, attachmentIds: ids);
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
@@ -265,7 +259,7 @@ class _ComposerState extends State<Composer> with AttachmentDraft<Composer> {
             'audio': base64Encode(audio),
             'format': 'pcm16le',
             'sample_rate': 16000,
-            'model': voices.first.id,
+            'model': 'auto',
           },
         );
         if (mounted) draft.text = result['text'];
