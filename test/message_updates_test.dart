@@ -302,7 +302,7 @@ void main() {
     test('and puts a sent message behind earlier ones', () async {
       await store.refresh('a');
       server.put('n', {'text': 'Before'});
-      await store.send(Chat('a', 'Atlas', ''), 'Hello', null, null);
+      await store.send(Chat('a', 'Atlas', ''), 'Hello', null);
       expect(ids().last, 'sent');
       await store.refresh('a');
       expect(ids(), [...range(70, 120), 'n', 'sent']);

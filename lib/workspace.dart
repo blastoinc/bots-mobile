@@ -1959,11 +1959,10 @@ class _WorkspaceState extends State<Workspace> {
                           Composer(
                             widget.api,
                             chat,
-                            (text, voice, {attachmentIds = const []}) => send(
+                            (text, {attachmentIds = const []}) => send(
                               chat,
                               thread,
                               text,
-                              voice,
                               attachmentIds: attachmentIds,
                             ),
                             bot: store.partner(chat),
@@ -2047,7 +2046,7 @@ class _WorkspaceState extends State<Workspace> {
     final spot = place(chat, thread);
     final message = Message('sending-${store.id()}', 'You', text);
     track(spot, message, true);
-    final sent = await send(chat, thread, text, null);
+    final sent = await send(chat, thread, text);
     track(spot, message, false);
     return sent;
   }
@@ -2055,8 +2054,7 @@ class _WorkspaceState extends State<Workspace> {
   Future<bool> send(
     Chat chat,
     String? thread,
-    String text,
-    Model? voice, {
+    String text, {
     List<String> attachmentIds = const [],
   }) async {
     final spot = place(chat, thread);
@@ -2081,7 +2079,6 @@ class _WorkspaceState extends State<Workspace> {
         chat,
         text,
         thread,
-        voice,
         attachmentIds: attachmentIds,
       );
       if (mounted) await refresh(chat.id, quiet: true);

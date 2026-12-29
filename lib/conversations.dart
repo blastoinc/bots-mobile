@@ -790,8 +790,7 @@ class Conversations {
   Future<void> send(
     Chat chat,
     String text,
-    String? parent,
-    Model? voice, {
+    String? parent, {
     List<String> attachmentIds = const [],
   }) async {
     if (api != null) {
@@ -808,8 +807,7 @@ class Conversations {
           'parent_id': ?parent,
           // Waits its turn if a bot is already replying.
           'send_mode': 'queue',
-          'model': Model.auto.id,
-          'voice_model': ?voice?.id,
+          'model': 'auto',
         },
       );
       _report(chat.id, parent, result);
