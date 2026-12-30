@@ -49,11 +49,12 @@ class _ScheduleEditorState extends State<ScheduleEditor> {
   late int day = original?.day ?? 1;
   late int unit = (original?.everyMinutes ?? 30) % 60 == 0 ? 60 : 1;
   late String every = '${(original?.everyMinutes ?? 30) ~/ unit}';
-  late String end = old?.endsAt != null
+  late final String originalEnd = old?.endsAt != null
       ? 'date'
       : old?.maxRuns != null
       ? 'runs'
       : 'never';
+  late String end = originalEnd;
   late final DateTime? originalDay = switch (old?.endsAt) {
     final at? => DateUtils.dateOnly(DateTime.parse(at).toLocal()),
     _ => null,
@@ -98,8 +99,10 @@ class _ScheduleEditorState extends State<ScheduleEditor> {
     };
   }
 
-  /// Holds only what changed, so a server without ends never sees one.
+  /// Holds only what changed, so a server without ends never sees one. A second
+  /// limit stays until another kind of end is picked.
   Json endChange() {
+    final picked = end != originalEnd;
     final endsAt = end != 'date'
         ? null
         : lastDay == originalDay
@@ -109,8 +112,9 @@ class _ScheduleEditorState extends State<ScheduleEditor> {
               .toIso8601String();
     final maxRuns = end == 'runs' ? int.parse(runs) : null;
     return {
-      if (endsAt != old?.endsAt) 'ends_at': endsAt,
-      if (maxRuns != old?.maxRuns) 'max_runs': maxRuns,
+      if (endsAt != old?.endsAt && (picked || end == 'date')) 'ends_at': endsAt,
+      if (maxRuns != old?.maxRuns && (picked || end == 'runs'))
+        'max_runs': maxRuns,
     };
   }
 

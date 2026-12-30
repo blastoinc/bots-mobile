@@ -321,6 +321,26 @@ void main() {
     expect(find.text('Update Blasto Core.'), findsOneWidget);
   });
 
+  testWidgets('a second limit stays until another end is picked', (t) async {
+    final both = {...item, 'ends_at': '2099-03-31T12:00:00Z', 'max_runs': 20};
+    final writes = <Object?>[];
+    await showPage(t, server((r) async {
+      if (r.url.path == '/api/capabilities') return response(flexible);
+      if (r.method == 'GET') return response({'schedules': [both]});
+      writes.add(jsonDecode(r.body));
+      return response({'schedule': both});
+    }));
+    await tap(t, 'Edit');
+    await t.enterText(find.byType(TextFormField).first, 'Mail');
+    await tap(t, 'Save');
+    expect(writes.last, {'name': 'Mail'});
+    await tap(t, 'Edit');
+    await tap(t, 'On a date');
+    await tap(t, 'Never');
+    await tap(t, 'Save');
+    expect(writes.last, {'ends_at': null, 'max_runs': null});
+  });
+
   testWidgets('an ended schedule can only start again with a new end', (
     t,
   ) async {
