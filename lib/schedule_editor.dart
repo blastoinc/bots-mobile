@@ -173,11 +173,13 @@ class _ScheduleEditorState extends State<ScheduleEditor> {
 
   Future<void> pickLastDay() async {
     final today = DateUtils.dateOnly(DateTime.now());
+    final limit = DateTime(today.year + 10, today.month, today.day);
     final selected = await showDatePicker(
       context: context,
       initialDate: lastDay.isBefore(today) ? today : lastDay,
       firstDate: today,
-      lastDate: DateTime(today.year + 10, today.month, today.day),
+      // The saved day may be further away, and the picker must reach it.
+      lastDate: lastDay.isAfter(limit) ? lastDay : limit,
     );
     if (selected != null && mounted) setState(() => lastDay = selected);
   }

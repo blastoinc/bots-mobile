@@ -335,6 +335,12 @@ void main() {
     await tap(t, 'Save');
     expect(writes.last, {'name': 'Mail'});
     await tap(t, 'Edit');
+    // The picker opens on a saved day that is many years away.
+    await tap(t, 'Last day');
+    final picker = find.byType(DatePickerDialog);
+    expect(picker, findsOneWidget);
+    await t.tap(find.descendant(of: picker, matching: find.text('Cancel')));
+    await t.pumpAndSettle();
     await tap(t, 'On a date');
     await tap(t, 'Never');
     await tap(t, 'Save');
