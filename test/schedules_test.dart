@@ -18,6 +18,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 const flags = {
   'capabilities': {'schedules': true, 'schedules_api_version': 'v1'},
 };
+const flexible = {
+  'capabilities': {
+    'schedules': true,
+    'schedules_api_version': 'v1',
+    'flexible_schedules': true,
+  },
+};
 const run = {
   'run_id': 'r',
   'schedule_id': 's',
@@ -78,8 +85,8 @@ void main() {
         'time': '08:30',
         'weekday': 3,
         'timezone': 'America/New_York',
-      }).weekday,
-      3,
+      }).weekdays,
+      {3},
     );
     expect(schedule.lastRun!.jobId, 'j');
     expect(schedule.lastRun!.startedAt, run['started_at']);
@@ -89,7 +96,18 @@ void main() {
     });
     expect(sparse.prompt, 'Report');
     expect(sparse.trigger.time, '08:30');
-    expect(sparse.trigger.weekday, 2);
+    expect(sparse.trigger.weekdays, {2});
+    expect(sparse.endsAt, isNull);
+    expect(sparse.runCount, 0);
+    // The server counts from 0 for Sunday.
+    Set<int> days(Json trigger) => ScheduleTrigger.fromJson(trigger).weekdays;
+    expect(days({'kind': 'weekly', 'weekday': 0}), {DateTime.sunday});
+    expect(days({'kind': 'weekly', 'weekday': 1, 'weekdays': [0, 1, 5]}), {
+      DateTime.monday,
+      DateTime.friday,
+      DateTime.sunday,
+    });
+    expect(ScheduleTrigger.fromJson({'every_seconds': 600}).everyMinutes, 10);
     expect(sparse.nextRunAt, isNull);
     expect(sparse.lastRun, isNull);
     expect(sparse.conversationId, isNull);
@@ -217,11 +235,12 @@ void main() {
     t.view.devicePixelRatio = 1;
     t.view.physicalSize = const Size(390, 900);
     addTearDown(t.view.reset);
+    final atlas = Chat('b', 'Atlas', '');
     await t.pumpWidget(MaterialApp(
       locale: Locale(lang),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      home: SchedulesPage(ScheduleClient(api), [Chat('b', 'Atlas', '')]),
+      home: SchedulesPage(ScheduleClient(api), atlas, [atlas]),
     ));
     await t.pumpAndSettle();
   }
@@ -275,15 +294,85 @@ void main() {
     await t.enterText(find.byType(TextFormField).at(1), 'Summarize');
     await tap(t, 'Daily');
     await tap(t, 'Weekly');
-    expect(find.text('Day'), findsOneWidget);
-    expect(find.text(formatWeekday(1, 'en')), findsWidgets);
+    expect(find.text('Days'), findsOneWidget);
+    // This server keeps one day and no end.
+    expect(find.text('Ends'), findsNothing);
+    await tap(t, formatWeekday(DateTime.friday, 'en'));
+    await tap(t, formatWeekday(DateTime.sunday, 'en'));
     await tap(t, 'Save');
     expect(jsonDecode(writes.single.body)['trigger'], {
       'kind': 'weekly',
       'time': '09:00',
       'timezone': 'America/New_York',
-      'weekday': 1,
+      'weekday': 0,
     });
+    expect(find.textContaining(formatWeekday(7, 'en')), findsOneWidget);
+  });
+
+  testWidgets('a refused schedule shows the reason from the server', (t) async {
+    await showPage(t, server((r) async {
+      if (r.url.path == '/api/capabilities') return response(flags);
+      if (r.method == 'GET') return response({'schedules': [item]});
+      return response({'ok': false, 'error': 'Update Blasto Core.'}, 409);
+    }));
+    await tap(t, 'Edit');
+    await t.enterText(find.byType(TextFormField).first, 'Report');
+    await tap(t, 'Save');
+    expect(find.text('Update Blasto Core.'), findsOneWidget);
+  });
+
+  testWidgets('a second limit stays until another end is picked', (t) async {
+    final both = {...item, 'ends_at': '2099-03-31T12:00:00Z', 'max_runs': 20};
+    final writes = <Object?>[];
+    await showPage(t, server((r) async {
+      if (r.url.path == '/api/capabilities') return response(flexible);
+      if (r.method == 'GET') return response({'schedules': [both]});
+      writes.add(jsonDecode(r.body));
+      return response({'schedule': both});
+    }));
+    await tap(t, 'Edit');
+    await t.enterText(find.byType(TextFormField).first, 'Mail');
+    await tap(t, 'Save');
+    expect(writes.last, {'name': 'Mail'});
+    await tap(t, 'Edit');
+    // The picker opens on a saved day that is many years away.
+    await tap(t, 'Last day');
+    final picker = find.byType(DatePickerDialog);
+    expect(picker, findsOneWidget);
+    await t.tap(find.descendant(of: picker, matching: find.text('Cancel')));
+    await t.pumpAndSettle();
+    await tap(t, 'On a date');
+    await tap(t, 'Never');
+    await tap(t, 'Save');
+    expect(writes.last, {'ends_at': null, 'max_runs': null});
+  });
+
+  testWidgets('an ended schedule can only start again with a new end', (
+    t,
+  ) async {
+    final ended = {
+      ...item,
+      'status': 'paused',
+      'next_run_at': null,
+      'max_runs': 3,
+      'run_count': 3,
+      'ended_at': '2026-10-23T13:00:00Z',
+    };
+    final writes = <http.Request>[];
+    await showPage(t, server((r) async {
+      if (r.url.path == '/api/capabilities') return response(flexible);
+      if (r.method == 'GET') return response({'schedules': [ended]});
+      writes.add(r);
+      return response({'schedule': item});
+    }));
+    expect(find.textContaining('Ended '), findsOneWidget);
+    expect(find.text('Resume'), findsNothing);
+    await tap(t, 'Edit');
+    await tap(t, 'After a number of runs');
+    await tap(t, 'Never');
+    await tap(t, 'Save');
+    expect(jsonDecode(writes.single.body), {'max_runs': null});
+    expect(find.text('Pause'), findsOneWidget);
   });
 
   testWidgets('edit a name without rewriting a schedule in another time zone', (
@@ -354,9 +443,7 @@ void main() {
       });
       final createdAt = formatTimestamp('09:00', lang)!;
       expect(
-        find.text(
-          es ? 'Atlas · A diario a las $createdAt' : 'Atlas · Daily at $createdAt',
-        ),
+        find.text(es ? 'A diario a las $createdAt' : 'Daily at $createdAt'),
         findsOneWidget,
       );
       expect(find.text(es ? 'Activa' : 'Active'), findsOneWidget);
@@ -378,6 +465,82 @@ void main() {
         find.text(es ? 'Aún no hay tareas programadas' : 'No scheduled tasks yet'),
         findsOneWidget,
       );
+    });
+
+    testWidgets('every timing and end can be chosen in $lang', (t) async {
+      final writes = <Json>[];
+      var saved = <String, dynamic>{...item};
+      await showPage(t, server((r) async {
+        if (r.url.path == '/api/capabilities') return response(flexible);
+        if (r.method == 'GET') {
+          expect(r.url.path, '/api/bots/b/schedules');
+          return response({'schedules': []});
+        }
+        final body = jsonDecode(r.body) as Json;
+        writes.add(body);
+        saved = {...saved, ...body};
+        return response({'schedule': saved}, r.method == 'POST' ? 201 : 200);
+      }), lang);
+      final l10n = lookupAppLocalizations(Locale(lang));
+      expect(find.text('${l10n.schedules} · Atlas'), findsOneWidget);
+      await tap(t, l10n.newSchedule);
+      await t.enterText(find.byKey(ValueKey(l10n.schedulePrompt)), 'Check mail');
+      await tap(t, l10n.scheduleDaily);
+      await tap(t, l10n.scheduleInterval);
+      await t.enterText(find.byKey(ValueKey(l10n.scheduleEvery)), '4');
+      await tap(t, l10n.save);
+      expect(find.text(l10n.scheduleTooOften), findsOneWidget);
+      expect(writes, isEmpty);
+      await t.enterText(find.byKey(ValueKey(l10n.scheduleEvery)), '5');
+      await tap(t, l10n.endNever);
+      await tap(t, l10n.endDate);
+      // A month from today, through the end of that day.
+      final now = DateTime.now();
+      final last = DateTime(now.year, now.month + 1, now.day, 23, 59, 59);
+      expect(find.text(formatDate(last, lang)), findsOneWidget);
+      await tap(t, l10n.save);
+      expect(writes.last['trigger'], {'kind': 'interval', 'every_minutes': 5});
+      expect(writes.last['ends_at'], last.toUtc().toIso8601String());
+      expect(writes.last.containsKey('max_runs'), isFalse);
+      expect(find.text(l10n.everyMinutes('5')), findsOneWidget);
+      final shown = formatTimestamp(writes.last['ends_at'], lang)!;
+      expect(find.text(l10n.endsAt(shown)), findsOneWidget);
+
+      await tap(t, l10n.edit);
+      await tap(t, l10n.scheduleInterval);
+      await tap(t, l10n.scheduleWeekly);
+      await tap(t, formatWeekday(DateTime.sunday, lang));
+      await tap(t, l10n.endDate);
+      await tap(t, l10n.endRuns);
+      await t.enterText(find.byKey(ValueKey(l10n.endCount)), '20');
+      await tap(t, l10n.save);
+      expect(writes.last, {
+        'trigger': {
+          'kind': 'weekly',
+          'time': '09:00',
+          'timezone': 'America/New_York',
+          'weekdays': [0, 1],
+        },
+        'ends_at': null,
+        'max_runs': 20,
+      });
+      expect(find.text(l10n.runsOf('0', '20')), findsOneWidget);
+
+      await tap(t, l10n.edit);
+      await tap(t, l10n.scheduleWeekly);
+      await tap(t, l10n.scheduleMonthly);
+      expect(find.text(l10n.scheduleShortMonth), findsOneWidget);
+      await tap(t, l10n.save);
+      expect(writes.last, {
+        'trigger': {
+          'kind': 'monthly',
+          'time': '09:00',
+          'timezone': 'America/New_York',
+          'day': 1,
+        },
+      });
+      final nine = formatTimestamp('09:00', lang)!;
+      expect(find.text(l10n.monthlyAt('1', nine)), findsOneWidget);
     });
 
     testWidgets('tap pause, resume, run now and recent runs in $lang', (t) async {
@@ -406,7 +569,7 @@ void main() {
       }), lang);
       final wallTime = formatTimestamp('17:08', lang)!;
       final cadence = es ? 'A diario a las' : 'Daily at';
-      expect(find.text('Atlas · $cadence $wallTime'), findsOneWidget);
+      expect(find.text('$cadence $wallTime'), findsOneWidget);
       expect(find.textContaining('Europe/Madrid'), findsNothing);
       final next = formatTimestamp(item['next_run_at'], lang)!;
       expect(find.textContaining(next), findsOneWidget);

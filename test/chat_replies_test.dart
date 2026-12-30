@@ -77,7 +77,7 @@ void main() {
     if (path == '/api/state') {
       return reply({
         'bots': [
-          {'id': 'a', 'name': 'Atlas'},
+          {'id': 'a', 'name': 'Atlas', 'is_owner': true},
           {'id': 'b', 'name': 'Nova'},
         ],
         'rooms': [],
@@ -391,15 +391,27 @@ void main() {
     ) async {
       await open(t, language);
       expect(reads, hasLength(1));
+      // Schedules belong to a bot, so the menu has none of its own.
       await t.tap(find.byTooltip(l10n.menu));
       await frames(t);
+      expect(find.text(l10n.schedules), findsNothing);
+      await t.longPress(
+        find.descendant(of: find.byType(Drawer), matching: find.text('Atlas')),
+      );
+      await frames(t);
+      await t.tap(find.widgetWithText(PopupMenuItem<VoidCallback>, l10n.edit));
+      await frames(t);
+      await t.ensureVisible(find.text(l10n.schedules));
       await t.tap(find.text(l10n.schedules));
       await frames(t);
+      expect(find.text('${l10n.schedules} · Atlas'), findsOneWidget);
       messages.add({'id': 'late', 'sender': 'Atlas', 'text': 'Late reply'});
       await t.pump(const Duration(seconds: 7));
       await frames(t);
       expect(reads, hasLength(1));
       await t.tap(find.byType(CloseButton));
+      await frames(t);
+      await t.tap(find.text(l10n.cancel));
       await frames(t);
       expect(find.text('Late reply'), findsOneWidget);
       expect(reads, hasLength(2));

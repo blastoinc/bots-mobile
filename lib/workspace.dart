@@ -607,10 +607,20 @@ class _WorkspaceState extends State<Workspace> {
 
   Future<void> edit(bool group, [Chat? old]) async {
     scaffold.currentState?.closeDrawer();
+    final api = widget.api;
     final result = await showDialog<Chat>(
       context: context,
-      builder: (_) =>
-          Editor(group, store.bots, old, preview: widget.api == null),
+      builder: (_) => Editor(
+        group,
+        store.bots,
+        old,
+        preview: api == null,
+        schedules: api == null || group || old == null || !store.owns(old)
+            ? null
+            : () => showPage(
+                SchedulesPage(ScheduleClient(api), old, store.chats),
+              ),
+      ),
     );
     if (result == null || !mounted) return;
     final saving = store.edit(result, old == null);
@@ -1128,21 +1138,6 @@ class _WorkspaceState extends State<Workspace> {
             size: 20,
           ),
           onTap: () => setState(() => showArchived = !showArchived),
-        ),
-      if (widget.api case final api?)
-        row(
-          line(l10n.schedules),
-          leading: const Icon(Icons.event_repeat, size: 20),
-          onTap: ready
-              ? () => showPage(
-                  SchedulesPage(
-                    ScheduleClient(api),
-                    store.chats
-                        .where((chat) => chat.group || store.owns(chat))
-                        .toList(),
-                  ),
-                )
-              : null,
         ),
       if (unread.total > 0)
         row(

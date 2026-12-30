@@ -111,7 +111,7 @@
     },
     {
       "id": "chat-first-layout",
-      "rule": "The main screen shows only the menu, title, New chat, transcript and composer. The drawer holds New chat, Search chats, Archived, Schedules, Mark all read when something is unread, Bots, Recents, Shared chats and Settings with the account menu. Theme and language are in Settings. Archived chats replace the list until the person returns to Active chats. Conversation rows expose Archive, Restore and Delete from the menu, long-press and swipe, and Share chat from the menu and long-press. Delete asks for confirmation, removes messages and keeps the bot or group. If the open conversation is archived or deleted, the client selects another active conversation or the new chat state. From 1024 px wide it is a sidebar that collapses. Approvals and questions appear in the chat. Hidden operations, browser, source control, secrets, learned context and extra chat chrome are gone.",
+      "rule": "The main screen shows only the menu, title, New chat, transcript and composer. The drawer holds New chat, Search chats, Archived, Mark all read when something is unread, Bots, Recents, Shared chats and Settings with the account menu. Theme and language are in Settings. Archived chats replace the list until the person returns to Active chats. Conversation rows expose Archive, Restore and Delete from the menu, long-press and swipe, and Share chat from the menu and long-press. Delete asks for confirmation, removes messages and keeps the bot or group. If the open conversation is archived or deleted, the client selects another active conversation or the new chat state. From 1024 px wide it is a sidebar that collapses. Approvals and questions appear in the chat. Hidden operations, browser, source control, secrets, learned context and extra chat chrome are gone.",
       "severity": "must"
     },
     {
@@ -186,7 +186,7 @@
     },
     {
       "id": "scheduled-tasks",
-      "rule": "Follow spec/schedules.blasto.json. Blasto Core owns scheduling through Bots. The Schedules view pauses and resumes on a single tap without speech. Never queue offline writes. The timezone field on POST /api/threads/{id}/messages is optional.",
+      "rule": "Follow spec/schedules.blasto.json. Blasto Core owns scheduling through Bots. Schedules open from the editor of each bot, and the menu has no workspace-wide list. The Schedules view pauses and resumes on a single tap without speech. Never queue offline writes. The timezone field on POST /api/threads/{id}/messages is optional.",
       "severity": "must"
     },
     {
@@ -264,7 +264,7 @@
         {"method": "POST", "path": "/api/bots/{botId}/schedules/{scheduleId}/run"},
         {"method": "GET", "path": "/api/bots/{botId}/schedules/{scheduleId}/runs"}
       ],
-      "fallback_behavior": "Keep Preview and chat usable. Disable schedule actions unless discovery advertises schedules true and schedules_api_version v1. Never retry a write automatically."
+      "fallback_behavior": "Keep Preview and chat usable. Disable schedule actions unless discovery advertises schedules true and schedules_api_version v1. Without flexible_schedules true, offer only daily and single-day weekly timing without an end. Never retry a write automatically."
     },
     {
       "service": "bots",

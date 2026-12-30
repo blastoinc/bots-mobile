@@ -62,9 +62,13 @@ class Editor extends StatefulWidget {
     this.bots,
     this.old, {
     this.preview = false,
+    this.schedules,
     super.key,
   });
   final bool preview;
+
+  /// Opens the schedules of the bot being edited.
+  final VoidCallback? schedules;
   final bool group;
   final List<Chat> bots;
   final Chat? old;
@@ -218,6 +222,13 @@ class _EditorState extends State<Editor> {
                 ),
               if (error != null) Text(error!),
             ],
+            if (widget.schedules case final open?)
+              ListTile(
+                leading: const Icon(Icons.event_repeat),
+                title: Text(context.l10n.schedules),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: open,
+              ),
             SwitchListTile(
               title: Text(context.l10n.pinned),
               value: pin,
