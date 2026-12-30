@@ -14,19 +14,35 @@ class ScheduleRun {
   final String? jobId, startedAt, error;
 }
 
+/// The server counts weekdays from 0 for Sunday, Dart from 1 for Monday to 7.
+int _weekday(Object? value) => switch (value) {
+  0 => DateTime.sunday,
+  final num day when day >= 1 && day <= 7 => day.toInt(),
+  _ => DateTime.monday,
+};
+
 class ScheduleTrigger {
   ScheduleTrigger.fromJson(Json json)
     : kind = json['kind'] ?? '',
       time = json['time'] ?? '',
       timezone = json['timezone'] ?? 'UTC',
-      weekday = switch (json['weekday']) {
-        final int day when day >= 1 && day <= 7 => day,
-        final num day when day >= 1 && day <= 7 => day.toInt(),
-        _ => 1,
-      };
+      everyMinutes = switch ((json['every_minutes'], json['every_seconds'])) {
+        (final num minutes, _) => minutes.toInt(),
+        (_, final num seconds) => seconds ~/ 60,
+        _ => 30,
+      },
+      weekdays = switch (json['weekdays']) {
+        final List<dynamic> days when days.isNotEmpty =>
+          days.map(_weekday).toSet(),
+        _ => {_weekday(json['weekday'])},
+      },
+      day = json['day'] is num ? (json['day'] as num).toInt() : 1;
 
   final String kind, time, timezone;
-  final int weekday;
+  final int everyMinutes, day;
+
+  /// Monday is 1 and Sunday is 7, as in [DateTime.weekday].
+  final Set<int> weekdays;
 }
 
 class Schedule {
@@ -47,12 +63,19 @@ class Schedule {
       nextRunAt = json['next_run_at'],
       createdAt = json['created_at'],
       updatedAt = json['updated_at'],
+      endsAt = json['ends_at'],
+      endedAt = json['ended_at'],
+      maxRuns = json['max_runs'],
+      runCount = json['run_count'] ?? 0,
       lastRun = json['last_run'] is Json
           ? ScheduleRun.fromJson(json['last_run'])
           : null;
 
   final String id, name, project, ownerUserId, botId, workspaceId, status;
   final String? conversationId, triggerLabel, nextRunAt, createdAt, updatedAt;
+  final String? endsAt, endedAt;
+  final int? maxRuns;
+  final int runCount;
   final Json task;
   final ScheduleTrigger trigger;
   final ScheduleRun? lastRun;
@@ -65,9 +88,13 @@ class ScheduleClient {
   ScheduleClient(this.api);
   final Api api;
 
+  /// The server takes intervals, several weekdays, monthly timing and an end.
+  bool flexible = false;
+
   Future<bool> available() async {
     try {
       final flags = (await api.call('capabilities'))['capabilities'];
+      flexible = flags is Json && flags['flexible_schedules'] == true;
       return flags is Json &&
           flags['schedules'] == true &&
           flags['schedules_api_version'] == 'v1';

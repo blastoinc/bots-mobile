@@ -5,7 +5,7 @@
   "api_version": "v1",
   "interface": "bots.schedules.v1",
   "authentication": "Use the signed-in Bots session. Bots checks workspace, bot and schedule ownership and validates private chat destinations.",
-  "discovery": "GET /api/capabilities must advertise capabilities.schedules true and capabilities.schedules_api_version v1 before enabling management.",
+  "discovery": "GET /api/capabilities must advertise capabilities.schedules true and capabilities.schedules_api_version v1 before enabling management. Offer intervals, several weekdays, monthly timing and an end only when it also advertises capabilities.flexible_schedules true.",
   "capabilities": ["schedules", "schedules_api_version"],
   "envelope": {
     "success": ["ok", "api_version"],
@@ -13,10 +13,10 @@
     "fields": "Top-level fields. Require successful v1 responses for schedule operations. Ignore additive fields."
   },
   "contracts": {
-    "Input": "Optional name, task, trigger and optional conversation_id. Creation requires task and trigger. PATCH retains omitted fields. Send a null conversation_id to remove chat delivery.",
+    "Input": "Optional name, task, trigger, optional conversation_id, and optional ends_at and max_runs. Null clears either one. Creation requires task and trigger. PATCH retains omitted fields. Send a null conversation_id to remove chat delivery.",
     "Task": "Prompt string or object with prompt and optional kind (research, code or plan). Bots supplies routing defaults.",
-    "Trigger": "Daily with a wall time HH:MM, or weekly with a wall time HH:MM and weekday 1 to 7. Send the device time zone when creating a schedule or changing its time. Omit an unchanged trigger so a name or prompt edit keeps the saved time zone.",
-    "Schedule": "id, name, project, owner_user_id, task, source (kind bots, bot_id, workspace_id and optional conversation_id), trigger, optional trigger_label, status active or paused, nullable next_run_at, created_at, updated_at and nullable last_run.",
+    "Trigger": "Interval with every_minutes, 5 or more. Daily, weekly or monthly with a wall time HH:MM. Weekly has weekday, or weekdays with several days, from 0 for Sunday to 6. Monthly has day 1 to 31, and a shorter month runs on its last day. Send the device time zone when creating a schedule or changing its time. Omit an unchanged trigger so a name or prompt edit keeps the saved time zone.",
+    "Schedule": "id, name, project, owner_user_id, task, source (kind bots, bot_id, workspace_id and optional conversation_id), trigger, optional trigger_label, status active or paused, nullable next_run_at, created_at, updated_at, nullable last_run, and optional ends_at, max_runs, run_count and ended_at. An ended schedule is paused with ended_at set.",
     "Run": "run_id, schedule_id, nullable job_id, triggered_by (manual or schedule), status (submitted or failed), started_at and optional error."
   },
   "routes": {
@@ -36,7 +36,7 @@
   },
   "invariants": [
     "Only Blasto Core schedules and dispatches work. Use Bots for all requests. No device timers, persisted schedules, offline writes or automatic retries of mutations.",
-    "Offer Schedules from the signed-in workspace for bots the user owns. Disable actions without v1 support. Pause or resume on a single tap without microphone access. Confirm deletion explicitly.",
-    "Offer Daily and Weekly only, in the device time zone. Localize controls, status and trigger summaries in English and Spanish. Format server instants and wall times with the shared locale formatter. Do not show a time zone field."
+    "Offer Schedules in the editor of each bot the user owns, showing only the schedules of that bot. The menu has no workspace-wide list. Disable actions without v1 support. Pause or resume on a single tap without microphone access. Confirm deletion explicitly. An ended schedule has no resume and starts again with a new trigger or end.",
+    "Offer Daily and Weekly with one day always, and Every few minutes or hours, several weekdays, Monthly and Ends with flexible_schedules. Use the device time zone, and count the last day in full. Send only what changed. Localize controls, status and trigger summaries in English and Spanish. Format server instants and wall times with the shared locale formatter. Do not show a time zone field."
   ]
 }

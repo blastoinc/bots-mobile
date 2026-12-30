@@ -19,10 +19,20 @@ String _summary(Schedule schedule, AppLocalizations strings) {
     case 'daily':
       return strings.dailyAt(time ?? strings.unknown);
     case 'weekly':
+      final days = trigger.weekdays.toList()..sort();
       return strings.weeklyAt(
-        formatWeekday(trigger.weekday, strings.localeName),
+        days.map((day) => formatWeekday(day, strings.localeName)).join(', '),
         time ?? strings.unknown,
       );
+    case 'monthly':
+      return strings.monthlyAt('${trigger.day}', time ?? strings.unknown);
+    case 'interval':
+      final minutes = trigger.everyMinutes;
+      return minutes == 60
+          ? strings.everyHour
+          : minutes % 60 == 0
+          ? strings.everyHours('${minutes ~/ 60}')
+          : strings.everyMinutes('$minutes');
     default:
       return schedule.triggerLabel ?? strings.unknown;
   }
@@ -38,10 +48,25 @@ String _status(ScheduleRun run, AppLocalizations strings) =>
       _ => strings.unknownStatus,
     };
 
+/// When the schedule stops, or when it did.
+String? _end(Schedule schedule, AppLocalizations strings) {
+  String? format(String? value) => formatTimestamp(value, strings.localeName);
+  if (format(schedule.endedAt) case final time?) return strings.endedAt(time);
+  if (format(schedule.endsAt) case final time?) return strings.endsAt(time);
+  if (schedule.maxRuns case final total?) {
+    return strings.runsOf('${schedule.runCount}', '$total');
+  }
+  return null;
+}
+
+/// The schedules of one bot.
 class SchedulesPage extends StatefulWidget {
-  const SchedulesPage(this.client, this.chats, {super.key});
+  const SchedulesPage(this.client, this.bot, this.chats, {super.key});
 
   final ScheduleClient client;
+  final Chat bot;
+
+  /// Where results can go: the bot's own chat and its groups.
   final List<Chat> chats;
 
   @override
@@ -64,7 +89,7 @@ class _SchedulesPageState extends State<SchedulesPage> {
     setState(() => loading = true);
     try {
       unavailable = !await client.available();
-      items = unavailable ? null : await client.list();
+      items = unavailable ? null : await client.forBot(widget.bot.id);
     } catch (e) {
       unavailable = e is ApiException && e.statusCode == 503;
       items = null;
@@ -96,8 +121,13 @@ class _SchedulesPageState extends State<SchedulesPage> {
     final saved = await showDialog<Schedule>(
       context: context,
       barrierDismissible: false,
-      builder: (_) =>
-          ScheduleEditor(client, widget.chats, schedule, zone ?? 'UTC'),
+      builder: (_) => ScheduleEditor(
+        client,
+        widget.bot,
+        widget.chats,
+        schedule,
+        zone ?? 'UTC',
+      ),
     );
     if (saved == null || !mounted) return;
     if (schedule == null) {
@@ -201,12 +231,12 @@ class _SchedulesPageState extends State<SchedulesPage> {
 
   Widget card(Schedule schedule) {
     final strings = context.l10n;
-    final bot = widget.chats.where((c) => c.id == schedule.botId).firstOrNull;
     final next = formatTimestamp(schedule.nextRunAt, strings.localeName);
     final last = schedule.lastRun;
     final started = formatTimestamp(last?.startedAt, strings.localeName);
     final title = schedule.name.isEmpty ? schedule.prompt : schedule.name;
-    final botName = bot?.name ?? schedule.botId;
+    final end = _end(schedule, strings);
+    final ended = schedule.endedAt != null;
     final active = schedule.status == 'active';
     final disabled = locked || schedule.id.isEmpty || schedule.botId.isEmpty;
     final knownStatus = schedule.paused || active;
@@ -234,7 +264,8 @@ class _SchedulesPageState extends State<SchedulesPage> {
                 ),
               ],
             ),
-            Text(strings.detailPair(botName, _summary(schedule, strings))),
+            Text(_summary(schedule, strings)),
+            if (end != null) Text(end),
             const SizedBox(height: 8),
             Text(
               next == null
@@ -258,16 +289,18 @@ class _SchedulesPageState extends State<SchedulesPage> {
                       : () => change(() => edit(schedule)),
                   child: Text(strings.edit),
                 ),
-                TextButton(
-                  onPressed: disabled || !knownStatus
-                      ? null
-                      : () => change(() => toggle(schedule)),
-                  child: Text(
-                    schedule.paused
-                        ? strings.resumeSchedule
-                        : strings.pauseSchedule,
+                // A schedule that ended starts again with a new end.
+                if (!ended)
+                  TextButton(
+                    onPressed: disabled || !knownStatus
+                        ? null
+                        : () => change(() => toggle(schedule)),
+                    child: Text(
+                      schedule.paused
+                          ? strings.resumeSchedule
+                          : strings.pauseSchedule,
+                    ),
                   ),
-                ),
                 TextButton(
                   onPressed: disabled
                       ? null
@@ -297,8 +330,8 @@ class _SchedulesPageState extends State<SchedulesPage> {
   Widget build(BuildContext context) {
     final strings = context.l10n;
     final schedules = items;
-    final hasBots = widget.chats.any((chat) => !chat.group);
-    return OpsPanel(strings.schedules, locked ? null : load, [
+    final title = strings.detailPair(strings.schedules, widget.bot.name);
+    return OpsPanel(title, locked ? null : load, [
       // What was read before stays until the next answer.
       if (loading && schedules == null)
         LoadingRows(
@@ -314,16 +347,14 @@ class _SchedulesPageState extends State<SchedulesPage> {
         if (locked && ModalRoute.isCurrentOf(context) == true)
           const LinearProgressIndicator(),
         FilledButton.icon(
-          onPressed: locked || !hasBots ? null : () => change(edit),
+          onPressed: locked ? null : () => change(edit),
           icon: const Icon(Icons.add),
           label: Text(strings.newSchedule),
         ),
-        if (!hasBots || schedules.isEmpty)
+        if (schedules.isEmpty)
           Padding(
             padding: const EdgeInsets.all(24),
-            child: Text(
-              hasBots ? strings.noSchedules : strings.scheduleNeedsBot,
-            ),
+            child: Text(strings.noSchedules),
           ),
         for (final schedule in schedules) card(schedule),
       ],
