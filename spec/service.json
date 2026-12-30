@@ -156,7 +156,7 @@
     },
     {
       "id": "core-settings",
-      "rule": "Settings shows AI provider keys, the account ID, the license, and links to Machines and Blasto Core when the workspace shares its Core address. Keys go to Bots only, leave the screen when sent and come back as a masked hint. Only people the server marks with can_manage_global_ai_keys see the global scope, and every global change asks for confirmation.",
+      "rule": "Settings shows AI provider keys, the account ID and links to Machines and Blasto Core when the workspace shares its Core address. Keys go to Bots only, leave the screen when sent and come back as a masked hint. Only people the server marks with can_manage_global_ai_keys see the global scope, and every global change asks for confirmation.",
       "severity": "must"
     },
     {
@@ -366,8 +366,7 @@
         {"method": "POST", "path": "/api/trust/approvals/{id}/deny", "request": ["surface"], "response": ["approval"]},
         {"method": "GET", "path": "/api/ai/keys/{scope}/{provider}", "response": ["configured", "source", "hint", "user_override", "global_configured"]},
         {"method": "PUT", "path": "/api/ai/keys/{scope}/{provider}", "request": ["api_key"]},
-        {"method": "DELETE", "path": "/api/ai/keys/{scope}/{provider}"},
-        {"method": "GET", "path": "/api/license/status", "response": ["valid", "mode", "plan", "status"]}
+        {"method": "DELETE", "path": "/api/ai/keys/{scope}/{provider}"}
       ],
       "fallback_behavior": "Offline Preview mode with sample data when disconnected; unavailable capabilities are hidden or disabled. Chat always sends automatic model routing and send_mode queue. Servers without queues or reply threads ignore send_mode and parent_id, and the app then reads replies from the chat history. Default missing archived to false and archived_at to null. Hide Archive, Restore and Delete unless capabilities.conversation_archive is true. GET /api/conversations accepts archived=false|true|all and defaults to active conversations."
     },

@@ -95,6 +95,8 @@ void main() {
     )!;
     expect(parsed.apps.map((app) => app.id), ['bots', 'core']);
     expect(parsed.revision, 4);
+    final admin = {...row('admin', 'Blasto Admin'), 'uri_scheme': null};
+    expect(SwitcherPayload.parse(payload(apps: [admin]))!.apps, isEmpty);
   });
 
   test(
@@ -148,7 +150,7 @@ void main() {
   );
 
   test(
-    'cache is session scoped and suspension invalidates pending reads',
+    'cache is session scoped and only a refused switcher read clears it',
     () async {
       final pending = Completer<http.Response>();
       var status = 200;
@@ -175,9 +177,12 @@ void main() {
       status = 0;
       final read = controller.refresh();
       await expectLater(api.call('state'), throwsA(isA<ApiException>()));
+      expect(controller.apps, same(cached));
       pending.complete(success());
       await read;
-      expect(controller.suspended, isTrue);
+      expect(controller.apps, hasLength(3));
+      status = 402;
+      await controller.refresh();
       expect(controller.apps, isEmpty);
       expect(await controller.open(cached[1]), isFalse);
       status = 503;
@@ -273,7 +278,7 @@ void main() {
           locale: Locale(lang),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(appBar: SwitcherBar(controller)),
+          home: Scaffold(appBar: AppBar(title: SwitcherMark(controller))),
         ),
       );
       await t.pumpAndSettle();

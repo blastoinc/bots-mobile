@@ -27,23 +27,6 @@ class _BrandIcon extends StatelessWidget {
   );
 }
 
-class SwitcherBar extends StatelessWidget implements PreferredSizeWidget {
-  const SwitcherBar(this.controller, {super.key});
-  final SwitcherController controller;
-
-  @override
-  Size get preferredSize => const Size.fromHeight(56);
-
-  @override
-  Widget build(BuildContext context) => AppBar(
-    automaticallyImplyLeading: false,
-    centerTitle: false,
-    titleSpacing: 4,
-    toolbarHeight: 56,
-    title: SwitcherMark(controller),
-  );
-}
-
 /// The Blasto Bots mark. It opens the app switcher when there is a choice.
 class SwitcherMark extends StatelessWidget {
   const SwitcherMark(this.controller, {super.key});

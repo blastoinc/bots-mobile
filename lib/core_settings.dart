@@ -28,22 +28,6 @@ class CoreSettings extends StatefulWidget {
 }
 
 class _CoreSettingsState extends State<CoreSettings> {
-  late final Future<Json> license = widget.api.call('license/status');
-
-  String licenseText(AsyncSnapshot<Json> snapshot) {
-    if (snapshot.connectionState != ConnectionState.done) return '';
-    final status = snapshot.data;
-    if (status == null || status['valid'] != true) {
-      return context.l10n.licenseUnavailable;
-    }
-    if (status['mode'] == 'self_hosted') return context.l10n.licenseSelfHosted;
-    // A valid license is always active.
-    return [
-      status['plan'],
-      context.l10n.licenseActive,
-    ].whereType<String>().join(' · ');
-  }
-
   Future<void> open(Uri url) async {
     try {
       if (await widget.launch(url, mode: LaunchMode.inAppBrowserView)) return;
@@ -81,13 +65,6 @@ class _CoreSettingsState extends State<CoreSettings> {
         ),
         if (widget.userId case final id?)
           ListTile(title: Text(l10n.yourAccount), subtitle: SelectableText(id)),
-        FutureBuilder(
-          future: license,
-          builder: (context, snapshot) => ListTile(
-            title: Text(l10n.licenseTitle),
-            subtitle: Text(licenseText(snapshot)),
-          ),
-        ),
         ListTile(
           title: Text(l10n.machines),
           subtitle: Text(l10n.machinesHint),

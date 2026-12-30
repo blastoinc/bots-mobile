@@ -2114,30 +2114,6 @@ class _WorkspaceState extends State<Workspace> {
 
   @override
   Widget build(BuildContext context) {
-    if (switcher.suspended) {
-      return Scaffold(
-        appBar: SwitcherBar(switcher),
-        body: SafeArea(
-          child: Center(
-            child: ListView(
-              shrinkWrap: true,
-              padding: const EdgeInsets.all(24),
-              children: [
-                Text(context.l10n.billingBody),
-                TextButton(
-                  onPressed: () => switcher.refresh(),
-                  child: Text(context.l10n.switcher_retry),
-                ),
-                TextButton(
-                  onPressed: leaving ? null : () => leave(true),
-                  child: Text(context.l10n.signOut),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-    }
     drawn = store.changes;
     final chat = active;
     final split = wide && parent != null && !settings && chat != null;
