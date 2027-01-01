@@ -15,12 +15,12 @@ import 'package:url_launcher/url_launcher.dart';
 
 void main() {
   late List<List<Object?>> calls;
-  late Json license;
+  late List<String> paths;
   late bool core, allowed;
   late Map<String, Json> keys;
   setUp(() {
     calls = [];
-    license = {'valid': true, 'plan': 'Team', 'status': 'active'};
+    paths = [];
     core = allowed = true;
     keys = {};
   });
@@ -39,10 +39,9 @@ void main() {
     'Bearer test',
     MockClient((r) async {
       final path = r.url.path;
+      paths.add(path);
       Object body = {};
-      if (path.endsWith('/license/status')) {
-        body = license;
-      } else if (path.endsWith('/app-switcher')) {
+      if (path.endsWith('/app-switcher')) {
         body = {
           'api_version': '1',
           'switcher': {
@@ -98,7 +97,7 @@ void main() {
   for (final language in ['en', 'es']) {
     final l10n = lookupAppLocalizations(Locale(language));
 
-    testWidgets('Settings shows the license and opens Core in $language', (
+    testWidgets('Settings shows the account and opens Core in $language', (
       t,
     ) async {
       final opened = <Uri>[];
@@ -121,7 +120,7 @@ void main() {
       );
       await show(t, language, page());
       expect(find.text('user-1'), findsOneWidget);
-      expect(find.text('Team · ${l10n.licenseActive}'), findsOneWidget);
+      expect(paths, ['/api/app-switcher']);
       await t.tap(find.text(l10n.machines));
       await t.pumpAndSettle();
       await t.tap(find.text(l10n.moreInCore));
@@ -133,17 +132,11 @@ void main() {
 
       // Nothing to open when the workspace does not share its Core address.
       core = false;
-      license = {'valid': true, 'mode': 'self_hosted'};
       await switcher.refresh();
       await show(t, language, page());
-      expect(find.text(l10n.licenseSelfHosted), findsOneWidget);
       expect(find.byIcon(Icons.open_in_new), findsNothing);
       await t.tap(find.text(l10n.machines));
       expect(opened, hasLength(2));
-
-      license = {'valid': false};
-      await show(t, language, page());
-      expect(find.text(l10n.licenseUnavailable), findsOneWidget);
 
       await t.tap(find.text(l10n.aiKeys));
       await t.pumpAndSettle();

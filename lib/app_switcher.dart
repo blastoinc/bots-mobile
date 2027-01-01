@@ -11,7 +11,6 @@ const _brands = <String, (String, String?)>{
   'vibe': ('Blasto Vibe', 'blasto-vibe://'),
   'pulse': ('Blasto Pulse', 'blasto-pulse://'),
   'bots': ('Blasto Bots', 'blasto-bots://'),
-  'admin': ('Blasto Admin', null),
 };
 
 final _origin = RegExp(
@@ -129,7 +128,6 @@ class SwitcherPayload {
 /// Owned by one authenticated workspace. No state survives account changes.
 class SwitcherController extends ChangeNotifier {
   SwitcherController(this._api) {
-    _api?.onSuspended = _suspend;
     _api?.onSwitcherRevision = _revision;
     _api?.onSessionEnd = clear;
   }
@@ -137,30 +135,18 @@ class SwitcherController extends ChangeNotifier {
   final Api? _api;
   SwitcherPayload? _cache;
   List<SwitcherApp> get apps => _cache?.apps ?? const [];
-  bool get suspended => _suspended;
-  bool _suspended = false;
   bool _ended = false;
   int _generation = 0;
   DateTime? _lastFetch;
 
-  void _suspend() {
-    _suspended = true;
-    _invalidate();
-  }
-
-  void _invalidate() {
-    _generation++;
-    _cache = null;
-    notifyListeners();
-  }
-
   void clear() {
     if (!_ended) {
       _ended = true;
-      _api?.onSuspended = null;
       _api?.onSwitcherRevision = null;
       _api?.onSessionEnd = null;
-      _invalidate();
+      _generation++;
+      _cache = null;
+      notifyListeners();
     }
   }
 
@@ -218,10 +204,6 @@ class SwitcherController extends ChangeNotifier {
       if (error.statusCode >= 500) {
         return;
       }
-      if (error.statusCode == 402 && request == _generation) {
-        _suspend();
-        return;
-      }
     } on FormatException {
       // Discard incompatible responses.
     } on TypeError {
@@ -231,9 +213,6 @@ class SwitcherController extends ChangeNotifier {
     }
     if (request == _generation) {
       _cache = next;
-      if (next != null) {
-        _suspended = false;
-      }
       notifyListeners();
     }
   }
