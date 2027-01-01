@@ -22,8 +22,8 @@ Choose **System**, **Light** or **Dark** in **Settings**. System follows the
 device. The choice is saved on this device and, when the signed-in
 Bots server can reach Blasto Core, synced as `theme_preference`.
 
-**Settings** also has your AI provider keys, the license, and links to Machines
-and Blasto Core.
+**Settings** also has your AI provider keys and links to Machines and
+Blasto Core.
 
 Open **Settings → Voice & Car Mode** to try spoken bot commands in English or
 Spanish. See [CarPlay, Siri and Android Auto setup](docs/CAR_VOICE.md) for

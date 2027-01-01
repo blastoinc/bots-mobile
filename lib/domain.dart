@@ -113,7 +113,6 @@ class Api {
   CoreSession? core;
   String Function()? language;
   void Function(Json)? onState;
-  VoidCallback? onSuspended;
   VoidCallback? onSessionEnd;
   ValueChanged<int>? onSwitcherRevision;
 
@@ -275,11 +274,6 @@ class Api {
     }
     if (res.statusCode >= 300) {
       final error = _errorBody(res);
-      if (res.statusCode == 402 &&
-          (error?['code'] == 'LICENSE_SUSPENDED' ||
-              error?['error'] == 'suspended_unpaid')) {
-        onSuspended?.call();
-      }
       final detail = error?['error'];
       final message = detail is Json ? detail['message'] : detail;
       throw ApiException(
